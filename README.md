@@ -375,3 +375,19 @@ Si encuentras una vulnerabilidad, **no abras un issue público**: repórtala en 
 ## Licencia
 
 [Apache-2.0](LICENSE) © 2026 Juan Castillo
+
+<!-- Tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+
+## Autor
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AmeChat/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/author-light-es.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/linkedin-es.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20AmeChat%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/whatsapp-es.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/telegram-es.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/email-es.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/website-es.svg" height="36"></a>
+
+</div>

@@ -2,6 +2,10 @@
 
 Este repositorio se desarrolla a partir de issues, en buena parte con agentes (WarCodex). Este archivo documenta las **convenciones** del repo: formato, pruebas, verificación e informes. El alcance de cada tarea lo define su issue.
 
+README and analytics follow https://github.com/jmmana/.github/blob/main/STANDARD.md: the download
+cards, and the Built by section come from the `badges` branch, drawn every
+hour by `.github/workflows/showcase.yml`. Change their look in jmmana/.github, not here.
+
 La documentación en [`docs/`](docs/) es el contrato. Antes de escribir código, lee el issue completo y los documentos que enlaza.
 
 ## Entorno del agente
