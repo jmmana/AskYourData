@@ -1,8 +1,5 @@
 <div align="center">
 
-[![Leer en español](https://img.shields.io/badge/Leer_en_espa%C3%B1ol-30363D?style=for-the-badge)](README.md)
-[![English](https://img.shields.io/badge/English-8B5CF6?style=for-the-badge)](README.en.md)
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
   <img alt="ChatIApp" src="docs/assets/logo-light.svg" width="380">
@@ -12,6 +9,10 @@
 
 ChatIApp is an AI chat that **reasons about your question, asks for what's missing and writes safe SQL** against your database, using the AI provider of your choice.
 
+<!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://github.com/jmmana/AmeChat/tree/main/docs"><img alt="Docs" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-docs.svg" height="36"></a>
+<a href="https://github.com/jmmana/AmeChat/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-release-v0-1-0.svg" height="36"></a>
+
 [![CI](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](LICENSE)
 [![Version](https://img.shields.io/badge/version-v0.1.0-8B5CF6)](https://github.com/jmmana/ChatIApp/releases/tag/v0.1.0)
@@ -19,6 +20,8 @@ ChatIApp is an AI chat that **reasons about your question, asks for what's missi
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](docs/ARQUITECTURA.md)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](docs/INTERFAZ.md)
 [![PRs](https://img.shields.io/badge/PRs-welcome-22C55E)](CONTRIBUTING.md)
+
+[Español](README.md) · **English**
 
 <img src="docs/assets/hero.en.svg" alt="A ChatIApp conversation: the user asks how much they sold, ChatIApp asks for the period, the user answers this month and ChatIApp shows the validated SQL and the sales total" width="100%">
 

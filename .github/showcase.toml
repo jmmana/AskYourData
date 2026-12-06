@@ -6,3 +6,14 @@ analytics = ""
 # download cards and chart (pypi = ["chatiapp"], npm = ["@chatiapp/client"]).
 [packages]
 
+
+[[buttons]]
+label = "Docs"
+label_es = "Documentación"
+icon = "book"
+url = "https://github.com/jmmana/AmeChat/tree/main/docs"
+
+[[buttons]]
+label = "Release v0.1.0"
+icon = "github"
+url = "https://github.com/jmmana/AmeChat/releases/tag/v0.1.0"

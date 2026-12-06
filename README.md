@@ -1,8 +1,5 @@
 <div align="center">
 
-[![Español](https://img.shields.io/badge/Espa%C3%B1ol-8B5CF6?style=for-the-badge)](README.md)
-[![Read in English](https://img.shields.io/badge/Read_in_English-30363D?style=for-the-badge)](README.en.md)
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
   <img alt="ChatIApp" src="docs/assets/logo-light.svg" width="380">
@@ -12,6 +9,10 @@
 
 ChatIApp es un chat de IA que **razona tu pregunta, te pide lo que falta y escribe SQL seguro** sobre tu base de datos, con el proveedor de IA que tú elijas.
 
+<!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://github.com/jmmana/AmeChat/tree/main/docs"><img alt="Documentación" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-docs-es.svg" height="36"></a>
+<a href="https://github.com/jmmana/AmeChat/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-release-v0-1-0-es.svg" height="36"></a>
+
 [![CI](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml)
 [![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
 [![Versión](https://img.shields.io/badge/versi%C3%B3n-v0.1.0-8B5CF6)](https://github.com/jmmana/ChatIApp/releases/tag/v0.1.0)
@@ -19,6 +20,8 @@ ChatIApp es un chat de IA que **razona tu pregunta, te pide lo que falta y escri
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](docs/ARQUITECTURA.md)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](docs/INTERFAZ.md)
 [![PRs](https://img.shields.io/badge/PRs-bienvenidos-22C55E)](CONTRIBUTING.md)
+
+**Español** · [English](README.en.md)
 
 <img src="docs/assets/hero.svg" alt="Conversación en ChatIApp: el usuario pregunta cuánto vendió, ChatIApp pregunta el período, el usuario responde este mes y ChatIApp muestra el SQL validado y el total de ventas" width="100%">
 
