@@ -173,6 +173,30 @@ class Column(BaseModel):
     type: str | None = None
 
 
+class CommentCreate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    target_kind: Literal["table", "column", "relationship"]
+    target_ref: str
+    text: str
+
+
+class CommentOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    created_by: str | None
+    datasource_id: str
+    id: str
+    parent_id: str | None
+    resolved: bool
+    resolved_at: _dt.datetime | None
+    resolved_by: str | None
+    target_kind: Literal["table", "column", "relationship"]
+    target_ref: str
+    text: str
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -249,6 +273,53 @@ class DatasourceUpdate(BaseModel):
     privacy: Literal["schema", "aggregates", "samples"] | None = None
     timeout_seconds: int | None = None
     url: str | None = None
+
+
+class Position(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    x: float
+    y: float
+
+
+class Layout(BaseModel):
+    """Disposición: posiciones por tabla y la vista (zoom, desplazamiento...) sin esquema fijo."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    positions: dict[str, Position] | None = None
+    view: dict[str, Any] | None = None
+
+
+class DiagramCreate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    layout: Layout | None = None
+    name: str
+    tables: list[str] = Field(default_factory=lambda: [])
+
+
+class DiagramOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    created_by: str | None
+    datasource_id: str
+    id: str
+    layout: Layout
+    name: str
+    tables: list[str]
+    updated_at: _dt.datetime
+
+
+class DiagramUpdate(BaseModel):
+    """Renombrar, cambiar las tablas mostradas o guardar la disposición (todo opcional)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    layout: Layout | None = None
+    name: str | None = None
+    tables: list[str] | None = None
 
 
 class EmbedSessionOut(BaseModel):
@@ -464,6 +535,33 @@ class ModelsResult(BaseModel):
     supported: bool
 
 
+class NoteCreate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    target_kind: Literal["table", "column", "relationship"]
+    target_ref: str
+    text: str
+
+
+class NoteOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    created_by: str | None
+    datasource_id: str
+    id: str
+    target_kind: Literal["table", "column", "relationship"]
+    target_ref: str
+    text: str
+    updated_at: _dt.datetime
+
+
+class NoteUpdate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    text: str
+
+
 class PeriodOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -592,6 +690,12 @@ class PublishRequest(BaseModel):
     model: dict[str, Any]
 
 
+class ReplyCreate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    text: str
+
+
 class RoutingIn(BaseModel):
     """Tarea → id de proveedor, y cadena de respaldo en orden."""
 
@@ -632,6 +736,23 @@ class TestResult(BaseModel):
     latency_ms: int | None = None
     ok: bool
     server_version: str | None = None
+
+
+class ThreadOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    created_by: str | None
+    datasource_id: str
+    id: str
+    parent_id: str | None
+    replies: list[CommentOut]
+    resolved: bool
+    resolved_at: _dt.datetime | None
+    resolved_by: str | None
+    target_kind: Literal["table", "column", "relationship"]
+    target_ref: str
+    text: str
 
 
 class UserInfo(BaseModel):
@@ -711,7 +832,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceOut, DatasourceUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, Table, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceOut, DatasourceUpdate, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, Table, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -726,12 +847,17 @@ __all__ = [
     "CancelOut",
     "ChatRequest",
     "Column",
+    "CommentCreate",
+    "CommentOut",
     "ConversationDetail",
     "ConversationOut",
     "ConversationUpdate",
     "DatasourceCreate",
     "DatasourceOut",
     "DatasourceUpdate",
+    "DiagramCreate",
+    "DiagramOut",
+    "DiagramUpdate",
     "EmbedSessionOut",
     "EmbedSessionRequest",
     "EndUser",
@@ -751,11 +877,16 @@ __all__ = [
     "IntrospectPreview",
     "IntrospectRequest",
     "IssueOut",
+    "Layout",
     "LoginRequest",
     "MessageOut",
     "MetricsOut",
     "ModelsResult",
+    "NoteCreate",
+    "NoteOut",
+    "NoteUpdate",
     "PeriodOut",
+    "Position",
     "PreviewOut",
     "PreviewRequest",
     "ProbeResult",
@@ -767,6 +898,7 @@ __all__ = [
     "ProviderUpdate",
     "PublishRequest",
     "Relationship",
+    "ReplyCreate",
     "RoutingIn",
     "SuggestRequest",
     "SuggestedMetric",
@@ -774,6 +906,7 @@ __all__ = [
     "Table",
     "TestError",
     "TestResult",
+    "ThreadOut",
     "TokenResponse",
     "UserCreate",
     "UserInfo",

@@ -76,6 +76,23 @@ Ambas usan la última versión del modelo semántico y el rol y atributos del pe
 
 Leer y publicar el modelo exigen administrador (403 `forbidden` si no): el modelo incluye columnas ocultas y filtros por rol.
 
+## Diagramas del modelo
+
+Todas las rutas exigen sesión y acceso a la fuente (403 `no_access`); la fuente debe tener modelo vigente (404 `semantic_model_not_found`). No se devuelve nada que toque una tabla que el rol del usuario oculta. Reglas en [ADR 0009](adr/0009-diagramas-notas-y-comentarios.md).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` · `POST` | `/api/v1/datasources/{id}/diagrams` | Lista o crea. Cuerpo `{name, tables?, layout?}`; `layout` es `{positions: {tabla: {x, y}}, view: {...}}`. Tablas inexistentes: 422 `tables_not_found` |
+| `GET` · `PATCH` · `DELETE` | `/api/v1/datasources/{id}/diagrams/{diagram_id}` | Lee, renombra o guarda tablas y disposición (todo opcional) y borra. Cambiar o borrar: solo el autor o un administrador (403) |
+| `GET` · `POST` | `/api/v1/datasources/{id}/notes` | Lista (filtros `target_kind`, `target_ref`) o crea. Cuerpo `{target_kind, target_ref, text}`; `text` hasta 2000 caracteres. Crear: solo editores del modelo (hoy administradores) |
+| `GET` · `PATCH` · `DELETE` | `/api/v1/datasources/{id}/notes/{note_id}` | Lee, cambia `{text}` o borra (editar y borrar: editores) |
+| `GET` · `POST` | `/api/v1/datasources/{id}/comments` | Lista hilos (filtros `target_kind`, `target_ref`, `resolved`) o abre uno con `{target_kind, target_ref, text}`. Cualquiera con acceso |
+| `GET` | `/api/v1/datasources/{id}/comments/{comment_id}` | Un hilo con sus `replies` |
+| `POST` | `/api/v1/datasources/{id}/comments/{comment_id}/replies` | Responde `{text}` (hasta 2000 caracteres); devuelve el hilo |
+| `POST` | `/api/v1/datasources/{id}/comments/{comment_id}/resolve` · `/reopen` | Marca o desmarca el hilo como resuelto |
+
+`target_kind` es `table`, `column` o `relationship`; `target_ref` es `tabla`, `tabla.columna` o `origen.col->destino.col` (como en `relationships` del modelo). Un destino que no existe en el modelo vigente, o que el rol no ve, responde 422 `target_not_found`. Las notas son contexto para la IA; los comentarios no llegan a ella.
+
 ## Proveedores de IA
 
 | Método | Ruta | Descripción |

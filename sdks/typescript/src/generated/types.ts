@@ -124,6 +124,26 @@ export interface Column {
   type?: string | null;
 }
 
+export interface CommentCreate {
+  target_kind: "table" | "column" | "relationship";
+  target_ref: string;
+  text: string;
+}
+
+export interface CommentOut {
+  created_at: string;
+  created_by: string | null;
+  datasource_id: string;
+  id: string;
+  parent_id: string | null;
+  resolved: boolean;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  target_kind: "table" | "column" | "relationship";
+  target_ref: string;
+  text: string;
+}
+
 export interface ConversationDetail {
   created_at: string;
   datasource_id: string;
@@ -177,6 +197,30 @@ export interface DatasourceUpdate {
   privacy?: "schema" | "aggregates" | "samples" | null;
   timeout_seconds?: number | null;
   url?: string | null;
+}
+
+export interface DiagramCreate {
+  layout?: Layout | null;
+  name: string;
+  tables?: Array<string>;
+}
+
+export interface DiagramOut {
+  created_at: string;
+  created_by: string | null;
+  datasource_id: string;
+  id: string;
+  layout: Layout;
+  name: string;
+  tables: Array<string>;
+  updated_at: string;
+}
+
+/** Renombrar, cambiar las tablas mostradas o guardar la disposición (todo opcional). */
+export interface DiagramUpdate {
+  layout?: Layout | null;
+  name?: string | null;
+  tables?: Array<string> | null;
 }
 
 export interface EmbedSessionOut {
@@ -294,6 +338,12 @@ export interface IssueOut {
   path: string;
 }
 
+/** Disposición: posiciones por tabla y la vista (zoom, desplazamiento...) sin esquema fijo. */
+export interface Layout {
+  positions?: Record<string, Position>;
+  view?: Record<string, unknown>;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -318,6 +368,27 @@ export interface ModelsResult {
   supported: boolean;
 }
 
+export interface NoteCreate {
+  target_kind: "table" | "column" | "relationship";
+  target_ref: string;
+  text: string;
+}
+
+export interface NoteOut {
+  created_at: string;
+  created_by: string | null;
+  datasource_id: string;
+  id: string;
+  target_kind: "table" | "column" | "relationship";
+  target_ref: string;
+  text: string;
+  updated_at: string;
+}
+
+export interface NoteUpdate {
+  text: string;
+}
+
 export interface PeriodOut {
   end_exclusive: string;
   grain: string;
@@ -325,6 +396,11 @@ export interface PeriodOut {
   label: string;
   start: string;
   text: string;
+}
+
+export interface Position {
+  x: number;
+  y: number;
 }
 
 export interface PreviewOut {
@@ -428,6 +504,10 @@ export interface Relationship {
   to: string;
 }
 
+export interface ReplyCreate {
+  text: string;
+}
+
 /** Tarea → id de proveedor, y cadena de respaldo en orden. */
 export interface RoutingIn {
   fallback?: Array<string>;
@@ -474,6 +554,21 @@ export interface TestResult {
   latency_ms?: number | null;
   ok: boolean;
   server_version?: string | null;
+}
+
+export interface ThreadOut {
+  created_at: string;
+  created_by: string | null;
+  datasource_id: string;
+  id: string;
+  parent_id: string | null;
+  replies: Array<CommentOut>;
+  resolved: boolean;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  target_kind: "table" | "column" | "relationship";
+  target_ref: string;
+  text: string;
 }
 
 export interface TokenResponse {

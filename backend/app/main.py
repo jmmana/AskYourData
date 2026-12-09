@@ -17,6 +17,7 @@ from app.api import (
     chat,
     conversations,
     datasources,
+    diagrams,
     embed,
     evals,
     health,
@@ -123,6 +124,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     )
     application.include_router(datasources.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(semantic.router, prefix=API_PREFIX, dependencies=protected)
+    application.include_router(diagrams.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(metrics.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(preview.router, prefix=API_PREFIX, dependencies=protected)
     application.add_api_route("/metrics", _metrics, methods=["GET"], include_in_schema=False)

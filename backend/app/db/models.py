@@ -126,6 +126,70 @@ class SemanticModelVersion(Base):
     datasource: Mapped[Datasource] = relationship(back_populates="versions")
 
 
+class Diagram(Base):
+    """Vista de tablas de una fuente: solo nombres y disposición, sin copia del modelo."""
+
+    __tablename__ = "diagram"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    datasource_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasource.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    tables: Mapped[list[str]] = mapped_column(JSON, default=list)
+    layout: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # {positions, view}
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ModelNote(Base):
+    """Nota de contexto para la IA, pegada a una tabla, columna o relación de la fuente."""
+
+    __tablename__ = "model_note"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    datasource_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasource.id", ondelete="CASCADE"), index=True
+    )
+    target_kind: Mapped[str] = mapped_column(String(20))  # table | column | relationship
+    target_ref: Mapped[str] = mapped_column(String(600))  # t | t.c | a.x->b.y
+    text: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ModelComment(Base):
+    """Conversación entre personas sobre un destino del modelo; nunca llega a la IA."""
+
+    __tablename__ = "model_comment"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    datasource_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasource.id", ondelete="CASCADE"), index=True
+    )
+    target_kind: Mapped[str] = mapped_column(String(20))
+    target_ref: Mapped[str] = mapped_column(String(600))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("model_comment.id", ondelete="CASCADE"), nullable=True, index=True
+    )  # null: comentario raíz de un hilo
+    text: Mapped[str] = mapped_column(Text)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)  # solo en la raíz
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), nullable=True
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class Provider(Base):
     __tablename__ = "provider"
 
