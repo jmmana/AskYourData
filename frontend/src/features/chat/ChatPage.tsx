@@ -24,6 +24,7 @@ import { CONVERSATIONS_KEY } from "./queryKeys";
 import { Sidebar } from "./Sidebar";
 import { buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
+import { SelectField } from "@/components/ui/select-field";
 
 /** Distancia (px) al final desde la que se considera que la persona sigue «abajo». */
 const STICK_THRESHOLD = 48;
@@ -196,7 +197,7 @@ export function ChatPage() {
             />
           </SheetContent>
         </Sheet>
-        <select
+        <SelectField
           aria-label="Fuente de datos"
           className={selectClass}
           value={selectedSource}
@@ -207,7 +208,7 @@ export function ChatPage() {
               {source.name}
             </option>
           ))}
-        </select>
+        </SelectField>
         {currentSource?.privacy && (
           <span
             data-testid="privacy-level"
@@ -217,7 +218,7 @@ export function ChatPage() {
             Privacidad: {privacyLabel(currentSource.privacy)}
           </span>
         )}
-        <select
+        <SelectField
           aria-label="Modelo de IA"
           className={selectClass}
           value={providerId}
@@ -229,9 +230,9 @@ export function ChatPage() {
               {provider.model}
             </option>
           ))}
-        </select>
+        </SelectField>
         {isAdmin && (
-          <select
+          <SelectField
             aria-label="Rol"
             className={selectClass}
             value={role}
@@ -243,7 +244,7 @@ export function ChatPage() {
                 Rol: {name}
               </option>
             ))}
-          </select>
+          </SelectField>
         )}
       </header>
 

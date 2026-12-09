@@ -22,6 +22,7 @@ import {
   type AuditFilters,
   type AuditStatus,
 } from "./api";
+import { SelectField } from "@/components/ui/select-field";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
@@ -191,7 +192,7 @@ export function AuditPage() {
           />
         </Field>
         <Field label="Fuente">
-          <select
+          <SelectField
             className={selectClass}
             value={draft.datasource_id}
             onChange={(e) => set("datasource_id")(e.target.value)}
@@ -202,10 +203,10 @@ export function AuditPage() {
                 {d.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <Field label="API key">
-          <select
+          <SelectField
             className={selectClass}
             value={draft.api_key_id}
             onChange={(e) => set("api_key_id")(e.target.value)}
@@ -216,10 +217,10 @@ export function AuditPage() {
                 {k.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <Field label="Estado">
-          <select
+          <SelectField
             className={selectClass}
             value={draft.status}
             onChange={(e) => set("status")(e.target.value)}
@@ -230,7 +231,7 @@ export function AuditPage() {
                 {STATUS_LABELS[s]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </Field>
         <Field label="Desde">
           <Input

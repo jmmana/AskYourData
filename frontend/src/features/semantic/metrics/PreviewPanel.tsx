@@ -10,6 +10,7 @@ import { previewMetric } from "../api";
 import { ColumnSelect } from "../ColumnSelect";
 import { selectClass } from "../styles";
 import type { PreviewFilter, SemanticModel } from "../types";
+import { SelectField } from "@/components/ui/select-field";
 
 const OPERATORS = ["=", "!=", ">", ">=", "<", "<=", "in", "contains"];
 
@@ -94,7 +95,7 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
       >
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Métrica a probar</span>
-          <select
+          <SelectField
             aria-label="Métrica a probar"
             className={selectClass}
             value={metricName}
@@ -109,7 +110,7 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
                 {m.label || m.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Período</span>
@@ -160,7 +161,7 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
                     setFilters(filters.map((f, j) => (j === i ? { ...f, field } : f)))
                   }
                 />
-                <select
+                <SelectField
                   aria-label={`Operador del filtro ${i + 1}`}
                   className={selectClass}
                   value={row.op}
@@ -175,7 +176,7 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
                       {op}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 <Input
                   aria-label={`Valor del filtro ${i + 1}`}
                   placeholder={row.op === "in" ? "a, b, c" : "valor"}

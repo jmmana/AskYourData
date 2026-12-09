@@ -14,6 +14,7 @@ import {
   type ValidateSqlResult,
 } from "./api";
 import { attributesIn, parseAttributes } from "./rules";
+import { SelectField } from "@/components/ui/select-field";
 
 const NO_ROLE = "";
 
@@ -125,7 +126,7 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
           <label htmlFor="ver-como-rol" className="text-sm font-medium">
             Rol
           </label>
-          <select
+          <SelectField
             id="ver-como-rol"
             className={selectClass}
             value={role}
@@ -137,7 +138,7 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
                 {item.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="ver-como-atributos" className="text-sm font-medium">
@@ -184,7 +185,7 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
             <label htmlFor="ver-como-metrica" className="text-sm font-medium">
               Métrica
             </label>
-            <select
+            <SelectField
               id="ver-como-metrica"
               className={selectClass}
               value={metric}
@@ -196,7 +197,7 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
                   {item.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="ver-como-periodo" className="text-sm font-medium">

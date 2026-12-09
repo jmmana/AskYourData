@@ -16,6 +16,7 @@ import { SuggestPanel } from "./suggest/SuggestPanel";
 import { TablesTab } from "./TablesTab";
 import type { Datasource, SemanticModel, SemanticVersion } from "./types";
 import { VersionHistory } from "./VersionHistory";
+import { SelectField } from "@/components/ui/select-field";
 
 function emptyModel(datasource: Datasource): SemanticModel {
   return { version: 1, name: datasource.name, dialect: datasource.dialect };
@@ -240,7 +241,7 @@ export function SemanticStudio() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Modelo semántico</h1>
         {list.length > 1 && datasource && (
-          <select
+          <SelectField
             aria-label="Fuente de datos"
             className={`${selectClass} w-auto`}
             value={datasource.id}
@@ -251,7 +252,7 @@ export function SemanticStudio() {
                 {item.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         )}
         {list.length === 1 && <p className="text-sm text-muted-foreground">{list[0].name}</p>}
       </header>

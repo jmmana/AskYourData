@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { Datasource, DatasourceInput, Dialect, Privacy } from "./api";
 import { DIALECTS, PRIVACY_LEVELS } from "./catalog";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   /** Si viene, el formulario edita esa fuente; si no, crea una nueva. */
@@ -69,7 +70,7 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
         <label htmlFor="ds-dialect" className="text-sm font-medium">
           Dialecto
         </label>
-        <select
+        <SelectField
           id="ds-dialect"
           className={selectClass}
           value={dialect}
@@ -80,7 +81,7 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
               {d.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       <div className="grid gap-1.5">
@@ -151,7 +152,7 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
         <label htmlFor="ds-privacy" className="text-sm font-medium">
           Privacidad
         </label>
-        <select
+        <SelectField
           id="ds-privacy"
           className={selectClass}
           value={privacy}
@@ -162,7 +163,7 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
               {p.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         <p className="text-xs text-muted-foreground">{privacyInfo.help}</p>
       </div>
 

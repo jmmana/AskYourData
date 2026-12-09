@@ -13,6 +13,7 @@ import { selectClass } from "../styles";
 import { StringList } from "../StringList";
 import type { MetricFormat, SemanticMetric, SemanticModel } from "../types";
 import { PreviewPanel } from "./PreviewPanel";
+import { SelectField } from "@/components/ui/select-field";
 
 const FORMATS: { value: MetricFormat; label: string }[] = [
   { value: "currency", label: "Moneda" },
@@ -179,7 +180,7 @@ export function MetricsTab({ model, errors, datasourceId, dialect, onChange }: P
                 </Field>
               </div>
               <Field label="Tabla base" path={`${at}.table`} errors={errors}>
-                <select
+                <SelectField
                   aria-label="Tabla base"
                   aria-describedby={describedBy(errors, `${at}.table`)}
                   className={selectClass}
@@ -195,7 +196,7 @@ export function MetricsTab({ model, errors, datasourceId, dialect, onChange }: P
                       {table.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </Field>
               <Field
                 label="Columna de tiempo"
@@ -291,7 +292,7 @@ export function MetricsTab({ model, errors, datasourceId, dialect, onChange }: P
                 </Button>
               </div>
               <Field label="Formato" path={`${at}.format`} errors={errors}>
-                <select
+                <SelectField
                   aria-label="Formato de la métrica"
                   className={selectClass}
                   value={metric.format ?? ""}
@@ -307,7 +308,7 @@ export function MetricsTab({ model, errors, datasourceId, dialect, onChange }: P
                       {format.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </Field>
               <Field
                 label="Período por defecto"

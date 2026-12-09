@@ -16,6 +16,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listProviders, putRouting, type Provider, type Task } from "@/features/providers/api";
 import { TASKS, formatLatency, initialRouting, taskLabel } from "@/features/providers/catalog";
 import { listRuns, startRun, type EvalRun, type ProviderReport } from "./api";
+import { SelectField } from "@/components/ui/select-field";
 
 const selectClass =
   "flex h-9 rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -41,7 +42,7 @@ function UseForTask({ provider, report }: { provider: Provider | undefined; repo
   return (
     <div className="grid gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <SelectField
           aria-label={`Tarea para ${report.proveedor}`}
           className={selectClass}
           value={task}
@@ -53,7 +54,7 @@ function UseForTask({ provider, report }: { provider: Provider | undefined; repo
               {t.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         <Button
           size="sm"
           variant="outline"

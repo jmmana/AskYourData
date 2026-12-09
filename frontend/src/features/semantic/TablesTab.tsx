@@ -10,6 +10,7 @@ import { describedBy, hasErrorsUnder, type FieldErrors } from "./errors";
 import { FieldError } from "./FieldError";
 import { ROLE_LABELS, selectClass } from "./styles";
 import type { ColumnRole, SemanticColumn, SemanticModel, SemanticTable } from "./types";
+import { SelectField } from "@/components/ui/select-field";
 
 function emptyValue(text: string | null | undefined): boolean {
   return !text || text.trim() === "";
@@ -157,7 +158,7 @@ export function TablesTab({ model, errors, onChange }: Props) {
                       <FieldError errors={errors} path={`${at}.description`} />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <select
+                      <SelectField
                         aria-label={`Rol de ${column.name}`}
                         className={selectClass}
                         value={column.role ?? "other"}
@@ -173,7 +174,7 @@ export function TablesTab({ model, errors, onChange }: Props) {
                             {label}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                       <FieldError errors={errors} path={`${at}.role`} />
                     </div>
                     <label className="flex items-center gap-2 text-sm">

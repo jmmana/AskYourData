@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { putRouting, type Provider } from "./api";
 import { TASKS, initialRouting } from "./catalog";
+import { SelectField } from "@/components/ui/select-field";
 
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -51,7 +52,7 @@ export function RoutingPanel({ providers }: { providers: Provider[] }) {
             <label htmlFor={`task-${task.value}`} className="text-sm font-medium">
               {task.label}
             </label>
-            <select
+            <SelectField
               id={`task-${task.value}`}
               className={selectClass}
               value={tasks[task.value] ?? ""}
@@ -70,7 +71,7 @@ export function RoutingPanel({ providers }: { providers: Provider[] }) {
                   {p.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
             <p className="text-xs text-muted-foreground">{task.help}</p>
           </div>
         ))}
@@ -127,7 +128,7 @@ export function RoutingPanel({ providers }: { providers: Provider[] }) {
             <label htmlFor="fallback-add" className="text-sm font-medium">
               Agregar al respaldo
             </label>
-            <select
+            <SelectField
               id="fallback-add"
               className={selectClass}
               value=""
@@ -139,7 +140,7 @@ export function RoutingPanel({ providers }: { providers: Provider[] }) {
                   {p.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </div>

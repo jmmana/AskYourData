@@ -9,6 +9,7 @@ import { describedBy, hasErrorsUnder, type FieldErrors } from "../errors";
 import { FieldError } from "../FieldError";
 import { selectClass } from "../styles";
 import type { Grain, SemanticModel, SummaryTable } from "../types";
+import { SelectField } from "@/components/ui/select-field";
 
 const GRAINS: { value: Grain; label: string }[] = [
   { value: "day", label: "Día" },
@@ -111,7 +112,7 @@ export function SummaryTab({ model, errors, onChange }: Props) {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="flex flex-col gap-1 text-sm">
               <span className="font-medium">Tabla resumida</span>
-              <select
+              <SelectField
                 aria-label="Tabla resumida"
                 aria-describedby={describedBy(errors, `${at}.table`)}
                 className={selectClass}
@@ -127,12 +128,12 @@ export function SummaryTab({ model, errors, onChange }: Props) {
                     {table.name}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <FieldError errors={errors} path={`${at}.table`} />
             </div>
             <div className="flex flex-col gap-1 text-sm">
               <span className="font-medium">Granularidad</span>
-              <select
+              <SelectField
                 aria-label="Granularidad"
                 aria-describedby={describedBy(errors, `${at}.grain`)}
                 className={selectClass}
@@ -144,7 +145,7 @@ export function SummaryTab({ model, errors, onChange }: Props) {
                     {grain.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <FieldError errors={errors} path={`${at}.grain`} />
             </div>
             <div className="flex flex-col gap-1 text-sm">
@@ -184,7 +185,7 @@ export function SummaryTab({ model, errors, onChange }: Props) {
                 return (
                   <li key={i} className="flex flex-col gap-1">
                     <div className="grid items-center gap-2 md:grid-cols-[14rem_1fr_auto]">
-                      <select
+                      <SelectField
                         aria-label={`Métrica ${i + 1}`}
                         className={selectClass}
                         value={name}
@@ -203,7 +204,7 @@ export function SummaryTab({ model, errors, onChange }: Props) {
                             {m.label || m.name}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                       <Input
                         aria-label={`Expresión de la métrica ${i + 1}`}
                         aria-describedby={describedBy(errors, path)}

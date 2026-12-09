@@ -10,6 +10,7 @@ import { selectClass } from "../styles";
 import type { RoleFilter, SecurityRole, SemanticModel, SemanticSecurity } from "../types";
 import { conditionProblem, summaryWarnings } from "./rules";
 import { ViewAsPanel } from "./ViewAsPanel";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   datasourceId: string;
@@ -104,7 +105,7 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
         <label htmlFor="rol-por-defecto" className="text-sm font-medium">
           Rol por defecto
         </label>
-        <select
+        <SelectField
           id="rol-por-defecto"
           className={selectClass}
           value={security.default_role ?? ""}
@@ -117,7 +118,7 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
               {item.name}
             </option>
           ))}
-        </select>
+        </SelectField>
         <FieldError errors={errors} path="security.default_role" />
       </div>
 
@@ -198,7 +199,7 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
                 return (
                   <div key={filterIndex} className="flex flex-col gap-1 rounded-lg border p-3">
                     <div className="grid gap-2 md:grid-cols-[12rem_1fr_auto]">
-                      <select
+                      <SelectField
                         aria-label={`Tabla del filtro ${filterIndex + 1}`}
                         className={selectClass}
                         value={filter.table}
@@ -213,7 +214,7 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
                             {name}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                       <Input
                         aria-label={`Condición del filtro ${filterIndex + 1}`}
                         className="font-mono"

@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { listDatasources } from "@/features/datasources/api";
 import { listRoles, type AttributeValue, type Grant, type ManagedUser } from "./api";
+import { SelectField } from "@/components/ui/select-field";
 
 /** Cada fuente: rol elegido ("" = sin acceso) y atributos como texto separado por comas. */
 type Draft = Record<string, { role: string; attributes: Record<string, string> }>;
@@ -104,7 +105,7 @@ export function GrantsDialog({ user, pending, error, onSubmit, onClose }: Props)
                 <legend className="px-1 font-medium">{source.name}</legend>
                 <label className="grid gap-1">
                   Rol en {source.name}
-                  <select
+                  <SelectField
                     className="h-9 rounded-md border border-input bg-card px-3 text-sm"
                     value={entry?.role ?? ""}
                     onChange={(e) => update(source.id, { role: e.target.value })}
@@ -115,7 +116,7 @@ export function GrantsDialog({ user, pending, error, onSubmit, onClose }: Props)
                         {role.name}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
                 {selected?.attributes.map((name) => (
                   <label key={name} className="grid gap-1">

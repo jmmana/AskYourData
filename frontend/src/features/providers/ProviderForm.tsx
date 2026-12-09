@@ -12,6 +12,7 @@ import type {
   ProviderInput,
 } from "./api";
 import { TestResultView } from "./TestResultView";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   /** Entrada del catálogo: de ella sale todo el formulario. */
@@ -292,7 +293,7 @@ function DynamicField({
   let control;
   if (field.type === "select") {
     control = (
-      <select
+      <SelectField
         id={id}
         className={selectClass}
         value={value}
@@ -305,7 +306,7 @@ function DynamicField({
             {o.label}
           </option>
         ))}
-      </select>
+      </SelectField>
     );
   } else if (field.type === "json") {
     control = (

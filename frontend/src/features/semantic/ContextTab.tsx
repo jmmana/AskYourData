@@ -5,6 +5,7 @@ import { describedBy, type FieldErrors } from "./errors";
 import { FieldError } from "./FieldError";
 import { selectClass } from "./styles";
 import type { SemanticModel, SemanticSettings, Weekday } from "./types";
+import { SelectField } from "@/components/ui/select-field";
 
 const WEEKDAYS: [Weekday, string][] = [
   ["monday", "Lunes"],
@@ -112,7 +113,7 @@ export function ContextTab({ model, errors, onChange }: Props) {
           "ajuste-semana",
           "Inicio de semana",
           "settings.week_starts_on",
-          <select
+          <SelectField
             id="ajuste-semana"
             className={selectClass}
             value={settings.week_starts_on ?? "monday"}
@@ -124,13 +125,13 @@ export function ContextTab({ model, errors, onChange }: Props) {
                 {label}
               </option>
             ))}
-          </select>,
+          </SelectField>,
         )}
         {field(
           "ajuste-fiscal",
           "Inicio del año fiscal",
           "settings.fiscal_year_start_month",
-          <select
+          <SelectField
             id="ajuste-fiscal"
             className={selectClass}
             value={settings.fiscal_year_start_month ?? 1}
@@ -142,7 +143,7 @@ export function ContextTab({ model, errors, onChange }: Props) {
                 {label}
               </option>
             ))}
-          </select>,
+          </SelectField>,
         )}
       </div>
     </div>

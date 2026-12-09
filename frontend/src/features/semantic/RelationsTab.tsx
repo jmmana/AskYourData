@@ -4,6 +4,7 @@ import { describedBy, type FieldErrors } from "./errors";
 import { FieldError } from "./FieldError";
 import { selectClass } from "./styles";
 import type { SemanticModel } from "./types";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   model: SemanticModel;
@@ -27,7 +28,7 @@ function RefSelect({
   const tables = model.tables ?? [];
   const known = tables.some((t) => (t.columns ?? []).some((c) => `${t.name}.${c.name}` === value));
   return (
-    <select
+    <SelectField
       aria-label={label}
       aria-describedby={describedById}
       className={selectClass}
@@ -45,7 +46,7 @@ function RefSelect({
           ))}
         </optgroup>
       ))}
-    </select>
+    </SelectField>
   );
 }
 

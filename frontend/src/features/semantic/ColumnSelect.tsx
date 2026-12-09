@@ -1,5 +1,6 @@
 import { selectClass } from "./styles";
 import type { SemanticModel } from "./types";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   label: string;
@@ -31,7 +32,7 @@ export function ColumnSelect({
     (t.columns ?? []).some((c) => optionValue(t.name, c.name) === value),
   );
   return (
-    <select
+    <SelectField
       aria-label={label}
       aria-describedby={describedById}
       className={selectClass}
@@ -49,6 +50,6 @@ export function ColumnSelect({
           ))}
         </optgroup>
       ))}
-    </select>
+    </SelectField>
   );
 }
