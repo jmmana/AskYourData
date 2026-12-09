@@ -13,22 +13,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "chatwithdata.fullname" . }}
+  name: {{ include "askyourdata.fullname" . }}
   labels:
-    {{- include "chatwithdata.labels" . | nindent 4 }}
+    {{- include "askyourdata.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
     type: {{ if eq $dbType "sqlite" }}Recreate{{ else }}RollingUpdate{{ end }}
   selector:
     matchLabels:
-      {{- include "chatwithdata.selectorLabels" . | nindent 6 }}
+      {{- include "askyourdata.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
-        {{- include "chatwithdata.selectorLabels" . | nindent 8 }}
+        {{- include "askyourdata.selectorLabels" . | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -37,7 +37,7 @@ spec:
       securityContext:
         fsGroup: 10001
       containers:
-        - name: chatwithdata
+        - name: askyourdata
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
@@ -45,25 +45,25 @@ spec:
               containerPort: 8080
               protocol: TCP
           env:
-            - name: CHATWITHDATA_ENV
+            - name: ASKYOURDATA_ENV
               value: production
-            - name: CHATWITHDATA_CONFIG
-              value: /config/chatwithdata.yaml
-            - name: CHATWITHDATA_DATA_DIR
+            - name: ASKYOURDATA_CONFIG
+              value: /config/askyourdata.yaml
+            - name: ASKYOURDATA_DATA_DIR
               value: /data
-            - name: CHATWITHDATA_SECRET_KEY
+            - name: ASKYOURDATA_SECRET_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ required "existingSecret debe indicar un Secret existente" .Values.existingSecret }}
-                  key: CHATWITHDATA_SECRET_KEY
-            - name: CHATWITHDATA_DATABASE_URL
+                  key: ASKYOURDATA_SECRET_KEY
+            - name: ASKYOURDATA_DATABASE_URL
               {{- if eq $dbType "postgresql" }}
               valueFrom:
                 secretKeyRef:
                   name: {{ required "existingSecret debe indicar un Secret existente" .Values.existingSecret }}
-                  key: CHATWITHDATA_DATABASE_URL
+                  key: ASKYOURDATA_DATABASE_URL
               {{- else }}
-              value: sqlite:////data/chatwithdata.db
+              value: sqlite:////data/askyourdata.db
               {{- end }}
           envFrom:
             - secretRef:
@@ -99,16 +99,16 @@ spec:
       volumes:
         - name: config
           configMap:
-            name: {{ include "chatwithdata.fullname" . }}-config
+            name: {{ include "askyourdata.fullname" . }}-config
             items:
-              - key: chatwithdata.yaml
-                path: chatwithdata.yaml
+              - key: askyourdata.yaml
+                path: askyourdata.yaml
               - key: semantic-model.yaml
                 path: ventas/semantic-model.yaml
         {{- if eq $dbType "sqlite" }}
         - name: data
           persistentVolumeClaim:
-            claimName: {{ include "chatwithdata.fullname" . }}-data
+            claimName: {{ include "askyourdata.fullname" . }}-data
         {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

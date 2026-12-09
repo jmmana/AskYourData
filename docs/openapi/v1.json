@@ -865,7 +865,7 @@
             "title": "Conversation Id"
           },
           "datasource_id": {
-            "description": "UUID o `id` de `chatwithdata.yaml`",
+            "description": "UUID o `id` de `askyourdata.yaml`",
             "minLength": 1,
             "title": "Datasource Id",
             "type": "string"
@@ -1651,7 +1651,7 @@
         "additionalProperties": false,
         "properties": {
           "datasource": {
-            "description": "UUID o `id` de `chatwithdata.yaml`",
+            "description": "UUID o `id` de `askyourdata.yaml`",
             "minLength": 1,
             "title": "Datasource",
             "type": "string"
@@ -4032,7 +4032,7 @@
     }
   },
   "info": {
-    "title": "ChatWithData",
+    "title": "AskYourData",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -4610,7 +4610,7 @@
         "parameters": [
           {
             "in": "cookie",
-            "name": "chatwithdata_refresh",
+            "name": "askyourdata_refresh",
             "required": false,
             "schema": {
               "anyOf": [
@@ -4621,7 +4621,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Chatwithdata Refresh"
+              "title": "Askyourdata Refresh"
             }
           }
         ],

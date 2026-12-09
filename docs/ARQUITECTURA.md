@@ -8,7 +8,7 @@
 |---|---|
 | **La IA propone, el motor dispone** | El modelo de IA devuelve un *plan* estructurado (JSON validado con Pydantic). Fechas, SQL de métricas, permisos y límites los resuelve código determinista. Ver [ADR 0001](adr/0001-la-ia-propone-el-motor-dispone.md) |
 | **Un único punto de control** | Todo SQL, del catálogo o de la IA, pasa por el guardián antes de ejecutarse. No hay atajos |
-| **Configuración validada al arrancar** | `chatwithdata.yaml` y cada modelo semántico se validan con Pydantic; un error impide arrancar y dice dónde está |
+| **Configuración validada al arrancar** | `askyourdata.yaml` y cada modelo semántico se validan con Pydantic; un error impide arrancar y dice dónde está |
 | **Proveedores y motores intercambiables** | LiteLLM para IA, SQLAlchemy + sqlglot para bases. Agregar uno es configuración, no código |
 | **Streaming de punta a punta** | El agente emite eventos tipados; la API los entrega por SSE; la interfaz los pinta en vivo |
 
@@ -21,7 +21,7 @@ flowchart TB
         AN["Analista<br/>modelo y métricas"]
         TI["TI<br/>conexiones y seguridad"]
     end
-    CH["ChatWithData<br/>self-hosted"]
+    CH["AskYourData<br/>self-hosted"]
     APP["Apps que lo integran<br/>API key · chat embebido"]
     G --> CH
     AN --> CH
@@ -34,16 +34,16 @@ flowchart TB
 
 ## Contenedores
 
-ChatWithData es **una sola imagen** con un volumen ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). PostgreSQL y Ollama son opcionales.
+AskYourData es **una sola imagen** con un volumen ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). PostgreSQL y Ollama son opcionales.
 
 ```mermaid
 flowchart LR
     B["Navegador"] -->|"HTTPS · / y /api/v1"| A
     H["Backend de una app<br/>que integra"] -->|"API key"| A
     E["Chat embebido en<br/>otra app"] -->|"token de sesión"| A
-    subgraph IMG["chatwithdata · una imagen"]
+    subgraph IMG["askyourdata · una imagen"]
         A["FastAPI · uvicorn<br/>interfaz + API + widget"]
-        S[("SQLite<br/>/data/chatwithdata.db")]
+        S[("SQLite<br/>/data/askyourdata.db")]
         A --> S
     end
     A -.->|"opcional"| P[("PostgreSQL")]
@@ -54,16 +54,16 @@ flowchart LR
 
 | Pieza | Tecnología | Responsabilidad |
 |---|---|---|
-| Imagen `chatwithdata` | Python 3.12, FastAPI, uvicorn | Toda la lógica: agente, motor, guardián, pasarela de IA, administración. Sirve también la interfaz (React 19 + TypeScript + Vite + Tailwind + shadcn/ui, compilada en la imagen) en `/` y el script del chat embebido (`/embed/v1/chatwithdata.js`) |
-| Volumen `/data` | SQLite en modo WAL | Configuración, modelos semánticos versionados, conversaciones, auditoría y credenciales cifradas; también la demo de ventas y, si no se define `CHATWITHDATA_SECRET_KEY`, la llave generada |
-| `postgres` | PostgreSQL 16 | Opcional (perfil `postgres` de `docker-compose.yml`). Para más de una réplica o mucha escritura concurrente; se activa con `CHATWITHDATA_DATABASE_URL` |
+| Imagen `askyourdata` | Python 3.12, FastAPI, uvicorn | Toda la lógica: agente, motor, guardián, pasarela de IA, administración. Sirve también la interfaz (React 19 + TypeScript + Vite + Tailwind + shadcn/ui, compilada en la imagen) en `/` y el script del chat embebido (`/embed/v1/askyourdata.js`) |
+| Volumen `/data` | SQLite en modo WAL | Configuración, modelos semánticos versionados, conversaciones, auditoría y credenciales cifradas; también la demo de ventas y, si no se define `ASKYOURDATA_SECRET_KEY`, la llave generada |
+| `postgres` | PostgreSQL 16 | Opcional (perfil `postgres` de `docker-compose.yml`). Para más de una réplica o mucha escritura concurrente; se activa con `ASKYOURDATA_DATABASE_URL` |
 | `ollama` | Ollama | Opcional (perfil `local-ai`), para correr modelos locales |
 
 ## Componentes del backend
 
 | Módulo | Responsabilidad | Librerías |
 |---|---|---|
-| `app/settings` | Variables de entorno (Pydantic Settings) y carga de `chatwithdata.yaml` con interpolación `${VAR}` | pydantic-settings, PyYAML |
+| `app/settings` | Variables de entorno (Pydantic Settings) y carga de `askyourdata.yaml` con interpolación `${VAR}` | pydantic-settings, PyYAML |
 | `app/db` | Modelos ORM y sesiones de la BD de la app; migraciones | SQLAlchemy 2, Alembic |
 | `app/security` | Cifrado de credenciales (Fernet con rotación), enmascarado, autenticación y roles | cryptography |
 | `app/semantic` | Esquema del modelo semántico, importadores (DDL, diccionario, YAML), introspección, fusión, contexto para prompts, sugerencias con IA | Pydantic, sqlglot, SQLAlchemy, openpyxl |
@@ -160,7 +160,7 @@ erDiagram
     API_KEY {
         uuid id PK
         string name
-        string prefix "cwd_k7Hx… visible"
+        string prefix "ayd_k7Hx… visible"
         string secret_hash "HMAC-SHA256"
         json scopes "chat, embed, sql:preview…"
         json datasources
@@ -262,13 +262,13 @@ El modelo semántico se guarda como **documento versionado** (JSON validado) y n
 ## Estructura del repositorio (objetivo)
 
 ```text
-ChatWithData/
+AskYourData/
 ├── backend/
 │   ├── pyproject.toml            # uv, ruff, pytest, mypy
 │   ├── alembic/                  # migraciones de la BD de la app
 │   ├── app/
 │   │   ├── main.py               # FastAPI: routers, CORS, lifespan
-│   │   ├── settings/             # entorno + chatwithdata.yaml
+│   │   ├── settings/             # entorno + askyourdata.yaml
 │   │   ├── db/                   # ORM y sesiones
 │   │   ├── security/             # cifrado, auth, roles
 │   │   ├── semantic/             # schema, importers/, introspect, merge, context, suggest
@@ -300,7 +300,7 @@ ChatWithData/
 ├── evals/                        # set dorado (YAML)
 ├── docs/
 ├── Dockerfile                    # multietapa: interfaz con pnpm + backend con uv → una imagen
-├── docker-compose.yml            # servicio chatwithdata; perfiles postgres y local-ai
+├── docker-compose.yml            # servicio askyourdata; perfiles postgres y local-ai
 └── .github/workflows/ci.yml
 ```
 

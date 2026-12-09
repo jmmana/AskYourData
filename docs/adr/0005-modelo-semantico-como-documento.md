@@ -23,4 +23,4 @@ Guardar el modelo como **un documento JSON validado con Pydantic**, con una fila
 ## Alternativas consideradas
 
 - **Tablas normalizadas** (`tables`, `columns`, `metrics`…). Más consultable, pero la validación cruzada se reparte en muchas restricciones y la importación/exportación necesita un mapeo grande.
-- **Solo archivos YAML en disco.** Ideal para GitOps; se soporta vía `chatwithdata.yaml` (`semantic_model: ./ruta.yaml`), pero la interfaz necesita poder editar y versionar sin acceso al repositorio.
+- **Solo archivos YAML en disco.** Ideal para GitOps; se soporta vía `askyourdata.yaml` (`semantic_model: ./ruta.yaml`), pero la interfaz necesita poder editar y versionar sin acceso al repositorio.

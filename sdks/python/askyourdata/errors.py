@@ -3,7 +3,7 @@
 from typing import Any
 
 
-class ChatWithDataError(Exception):
+class AskYourDataError(Exception):
     """La API respondió con un error HTTP (`{"error": {"code", "message", "details"}}`)."""
 
     def __init__(
@@ -20,19 +20,19 @@ class ChatWithDataError(Exception):
         self.details = details or {}
 
 
-def error_from_response(status_code: int, body: Any) -> ChatWithDataError:
+def error_from_response(status_code: int, body: Any) -> AskYourDataError:
     """Arma el error a partir del cuerpo JSON (o de lo que haya) de una respuesta fallida."""
     if isinstance(body, dict):
         error = body.get("error")
         if isinstance(error, dict):
-            return ChatWithDataError(
+            return AskYourDataError(
                 status_code,
                 str(error.get("code", "http_error")),
                 str(error.get("message", "")),
                 error.get("details") if isinstance(error.get("details"), dict) else None,
             )
         if "detail" in body:  # validación de FastAPI
-            return ChatWithDataError(
+            return AskYourDataError(
                 status_code, "validation_error", "Petición inválida", {"detail": body["detail"]}
             )
-    return ChatWithDataError(status_code, "http_error", f"Respuesta inesperada ({status_code})")
+    return AskYourDataError(status_code, "http_error", f"Respuesta inesperada ({status_code})")

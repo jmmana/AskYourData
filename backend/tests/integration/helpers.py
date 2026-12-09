@@ -25,12 +25,12 @@ SEMILLA = 42
 
 # Variable de entorno con la URL de SQLAlchemy de cada motor.
 VARIABLES: dict[Dialect, str] = {
-    "postgres": "CHATWITHDATA_IT_POSTGRES_URL",
-    "mysql": "CHATWITHDATA_IT_MYSQL_URL",
-    "tsql": "CHATWITHDATA_IT_TSQL_URL",
+    "postgres": "ASKYOURDATA_IT_POSTGRES_URL",
+    "mysql": "ASKYOURDATA_IT_MYSQL_URL",
+    "tsql": "ASKYOURDATA_IT_TSQL_URL",
 }
 # Base que se crea en SQL Server si no existe (el contenedor solo trae ``master``).
-BASE_TSQL = "chatwithdata_it"
+BASE_TSQL = "askyourdata_it"
 
 
 @dataclass(frozen=True)

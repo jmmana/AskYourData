@@ -1,5 +1,5 @@
 // Dos orígenes distintos para la prueba E2E:
-//   · ChatWithData simulado (puerto 4101): sirve /embed/v1/* desde dist/ y un /api/v1/chat/stream falso.
+//   · AskYourData simulado (puerto 4101): sirve /embed/v1/* desde dist/ y un /api/v1/chat/stream falso.
 //   · Página anfitriona (puerto 4102): otra app con sus propios estilos que embebe el widget.
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,7 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-export const CHATWITHDATA = "http://localhost:4101";
+export const ASKYOURDATA = "http://localhost:4101";
 export const HOST = "http://localhost:4102";
 const DATASOURCE = "11111111-1111-4111-8111-111111111111";
 
@@ -15,7 +15,7 @@ const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (n) =>
   `${b64({ alg: "HS256" })}.${b64({ ds: DATASOURCE, exp: 4_102_444_800, n })}.firma`;
 
-/** Lo que el ChatWithData simulado vio: la prueba lo consulta en /__requests. */
+/** Lo que el AskYourData simulado vio: la prueba lo consulta en /__requests. */
 const requests = [];
 let tokensIssued = 0;
 
@@ -31,8 +31,8 @@ const turn = (text) =>
 
 const MIME = { ".js": "text/javascript", ".css": "text/css" };
 
-const chatwithdata = createServer((req, res) => {
-  const url = new URL(req.url ?? "/", CHATWITHDATA);
+const askyourdata = createServer((req, res) => {
+  const url = new URL(req.url ?? "/", ASKYOURDATA);
   const origin = req.headers.origin;
   if (origin) res.setHeader("Access-Control-Allow-Origin", origin === HOST ? origin : "null");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
@@ -77,24 +77,24 @@ const PAGE = `<!doctype html>
     h1 { font-size: 40px; color: rgb(0, 128, 0); }
     p, button, textarea, h2, ul, li, section, div { color: rgb(255, 0, 0) !important; }
     textarea { background: rgb(255, 255, 0) !important; border: 5px solid rgb(0, 0, 255) !important; }
-    chatwithdata-chat { height: 520px; --chatwithdata-accent: rgb(200, 30, 90); --chatwithdata-radius: 2px; }
+    askyourdata-chat { height: 520px; --askyourdata-accent: rgb(200, 30, 90); --askyourdata-radius: 2px; }
   </style>
 </head>
 <body>
   <h1 id="titulo">Mi tienda</h1>
   <p id="parrafo">Texto de la página anfitriona.</p>
   <textarea id="fuera"></textarea>
-  <chatwithdata-chat base-url="${CHATWITHDATA}" lang="es" theme="light" show-sql="false"></chatwithdata-chat>
-  <script src="${CHATWITHDATA}/embed/v1/chatwithdata.js" defer></script>
+  <askyourdata-chat base-url="${ASKYOURDATA}" lang="es" theme="light" show-sql="false"></askyourdata-chat>
+  <script src="${ASKYOURDATA}/embed/v1/askyourdata.js" defer></script>
   <script>
     window.__events = [];
-    const chat = document.querySelector("chatwithdata-chat");
+    const chat = document.querySelector("askyourdata-chat");
     chat.getToken = async () => {
-      const r = await fetch("/chatwithdata-token", { method: "POST", credentials: "include" });
+      const r = await fetch("/askyourdata-token", { method: "POST", credentials: "include" });
       return (await r.json()).token;
     };
     for (const name of ["answer", "clarification", "error"]) {
-      chat.addEventListener("chatwithdata:" + name, (e) =>
+      chat.addEventListener("askyourdata:" + name, (e) =>
         window.__events.push({ name, detail: e.detail }));
     }
   </script>
@@ -102,13 +102,13 @@ const PAGE = `<!doctype html>
 </html>`;
 
 const host = createServer((req, res) => {
-  if (req.url === "/chatwithdata-token" && req.method === "POST") {
+  if (req.url === "/askyourdata-token" && req.method === "POST") {
     res.setHeader("Content-Type", "application/json");
     return void res.end(JSON.stringify({ token: token(++tokensIssued) }));
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(PAGE);
 });
 
-chatwithdata.listen(4101, "127.0.0.1");
+askyourdata.listen(4101, "127.0.0.1");
 host.listen(4102, "127.0.0.1");
-console.log(`ChatWithData simulado en ${CHATWITHDATA}, página anfitriona en ${HOST}`);
+console.log(`AskYourData simulado en ${ASKYOURDATA}, página anfitriona en ${HOST}`);

@@ -1,16 +1,16 @@
 # Bases de datos
 
-ChatWithData se conecta con [SQLAlchemy 2](https://www.sqlalchemy.org/) y habla cada dialecto con [sqlglot](https://github.com/tobymao/sqlglot). El motor arma el SQL en el dialecto de la fuente y el guardián lo valida en ese mismo dialecto.
+AskYourData se conecta con [SQLAlchemy 2](https://www.sqlalchemy.org/) y habla cada dialecto con [sqlglot](https://github.com/tobymao/sqlglot). El motor arma el SQL en el dialecto de la fuente y el guardián lo valida en ese mismo dialecto.
 
 ## Motores soportados
 
 | Motor | Dialecto sqlglot | Driver (extra de instalación) | URL de ejemplo |
 |---|---|---|---|
-| PostgreSQL | `postgres` | `psycopg` (`postgres`) | `postgresql+psycopg://chatwithdata_ro:***@host:5432/ventas` |
+| PostgreSQL | `postgres` | `psycopg` (`postgres`) | `postgresql+psycopg://askyourdata_ro:***@host:5432/ventas` |
 | Amazon Redshift | `redshift` | `psycopg` (`postgres`) | `postgresql+psycopg://…:5439/dev` |
-| SQL Server / Azure SQL | `tsql` | `pyodbc` (`sqlserver`) | `mssql+pyodbc://chatwithdata_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server` |
-| MySQL / MariaDB | `mysql` | `pymysql` (`mysql`) | `mysql+pymysql://chatwithdata_ro:***@host:3306/ventas` |
-| Oracle | `oracle` | `oracledb` (`oracle`) | `oracle+oracledb://chatwithdata_ro:***@host:1521/?service_name=VENTAS` |
+| SQL Server / Azure SQL | `tsql` | `pyodbc` (`sqlserver`) | `mssql+pyodbc://askyourdata_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server` |
+| MySQL / MariaDB | `mysql` | `pymysql` (`mysql`) | `mysql+pymysql://askyourdata_ro:***@host:3306/ventas` |
+| Oracle | `oracle` | `oracledb` (`oracle`) | `oracle+oracledb://askyourdata_ro:***@host:1521/?service_name=VENTAS` |
 | Snowflake | `snowflake` | `snowflake-sqlalchemy` (`snowflake`) | `snowflake://usuario:***@cuenta/BD/ESQUEMA?warehouse=WH` |
 | Google BigQuery | `bigquery` | `sqlalchemy-bigquery` (`bigquery`) | `bigquery://proyecto/dataset` |
 | SQLite | `sqlite` | incluido | `sqlite:///./demo/ventas.db` |
@@ -48,11 +48,11 @@ Cada motor se activa con una variable de entorno; sin ella, sus pruebas se omite
 
 | Variable | Ejemplo |
 |---|---|
-| `CHATWITHDATA_IT_POSTGRES_URL` | `postgresql+psycopg://usuario:clave@localhost:5432/ventas` |
-| `CHATWITHDATA_IT_MYSQL_URL` | `mysql+pymysql://usuario:clave@localhost:3306/ventas` |
-| `CHATWITHDATA_IT_TSQL_URL` | `mssql+pyodbc://sa:clave@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes` |
+| `ASKYOURDATA_IT_POSTGRES_URL` | `postgresql+psycopg://usuario:clave@localhost:5432/ventas` |
+| `ASKYOURDATA_IT_MYSQL_URL` | `mysql+pymysql://usuario:clave@localhost:3306/ventas` |
+| `ASKYOURDATA_IT_TSQL_URL` | `mssql+pyodbc://sa:clave@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes` |
 
-Las bases de PostgreSQL y MySQL deben existir y estar vacías (las pruebas reemplazan las tablas de la demo). En SQL Server la URL apunta al servidor y las pruebas crean la base `chatwithdata_it`. Con los extras instalados (`uv sync --extra postgres --extra mysql --extra sqlserver`):
+Las bases de PostgreSQL y MySQL deben existir y estar vacías (las pruebas reemplazan las tablas de la demo). En SQL Server la URL apunta al servidor y las pruebas crean la base `askyourdata_it`. Con los extras instalados (`uv sync --extra postgres --extra mysql --extra sqlserver`):
 
 ```bash
 cd backend && uv run pytest tests/integration -m integration
@@ -67,29 +67,29 @@ El guardián es una capa de defensa, **no la única**. La primera es que el usua
 **PostgreSQL**
 
 ```sql
-CREATE ROLE chatwithdata_ro LOGIN PASSWORD '<contraseña>';
-GRANT CONNECT ON DATABASE ventas TO chatwithdata_ro;
-GRANT USAGE ON SCHEMA public TO chatwithdata_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO chatwithdata_ro;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO chatwithdata_ro;
-ALTER ROLE chatwithdata_ro SET default_transaction_read_only = on;
-ALTER ROLE chatwithdata_ro SET statement_timeout = '30s';
+CREATE ROLE askyourdata_ro LOGIN PASSWORD '<contraseña>';
+GRANT CONNECT ON DATABASE ventas TO askyourdata_ro;
+GRANT USAGE ON SCHEMA public TO askyourdata_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO askyourdata_ro;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO askyourdata_ro;
+ALTER ROLE askyourdata_ro SET default_transaction_read_only = on;
+ALTER ROLE askyourdata_ro SET statement_timeout = '30s';
 ```
 
 **MySQL / MariaDB**
 
 ```sql
-CREATE USER 'chatwithdata_ro'@'%' IDENTIFIED BY '<contraseña>';
-GRANT SELECT ON ventas.* TO 'chatwithdata_ro'@'%';
+CREATE USER 'askyourdata_ro'@'%' IDENTIFIED BY '<contraseña>';
+GRANT SELECT ON ventas.* TO 'askyourdata_ro'@'%';
 ```
 
 **SQL Server**
 
 ```sql
-CREATE LOGIN chatwithdata_ro WITH PASSWORD = '<contraseña>';
+CREATE LOGIN askyourdata_ro WITH PASSWORD = '<contraseña>';
 USE ventas;
-CREATE USER chatwithdata_ro FOR LOGIN chatwithdata_ro;
-ALTER ROLE db_datareader ADD MEMBER chatwithdata_ro;
+CREATE USER askyourdata_ro FOR LOGIN askyourdata_ro;
+ALTER ROLE db_datareader ADD MEMBER askyourdata_ro;
 ```
 
 Recomendaciones:

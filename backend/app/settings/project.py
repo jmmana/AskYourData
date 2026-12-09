@@ -1,4 +1,4 @@
-"""Configuración como código: carga y validación de `chatwithdata.yaml`."""
+"""Configuración como código: carga y validación de `askyourdata.yaml`."""
 
 import os
 import re
@@ -192,7 +192,7 @@ def parse_project_config(
 
 
 def load_project_config(path: Path, env: dict[str, str] | None = None) -> ProjectConfig:
-    """Carga `chatwithdata.yaml`; `semantic_model` se resuelve junto al archivo."""
+    """Carga `askyourdata.yaml`; `semantic_model` se resuelve junto al archivo."""
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:

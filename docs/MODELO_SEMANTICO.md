@@ -1,6 +1,6 @@
 # Modelo semántico
 
-El modelo semántico es **todo lo que ChatWithData sabe de tu base de datos**: qué significa cada tabla y columna, cómo se relacionan, cómo se calculan tus métricas, qué tablas resumidas existen y qué puede ver cada rol. La calidad de las respuestas depende más de este modelo que del proveedor de IA.
+El modelo semántico es **todo lo que AskYourData sabe de tu base de datos**: qué significa cada tabla y columna, cómo se relacionan, cómo se calculan tus métricas, qué tablas resumidas existen y qué puede ver cada rol. La calidad de las respuestas depende más de este modelo que del proveedor de IA.
 
 Ejemplo completo y válido: [`examples/ventas/semantic-model.yaml`](../examples/ventas/semantic-model.yaml).
 

@@ -1,7 +1,7 @@
 """Vuelve a cifrar todos los secretos con la llave actual.
 
-Uso: `uv run python -m app.security.rotate` con `CHATWITHDATA_SECRET_KEY` (nueva) y
-`CHATWITHDATA_SECRET_KEY_PREVIOUS` (anterior) definidas.
+Uso: `uv run python -m app.security.rotate` con `ASKYOURDATA_SECRET_KEY` (nueva) y
+`ASKYOURDATA_SECRET_KEY_PREVIOUS` (anterior) definidas.
 """
 
 from cryptography.fernet import MultiFernet

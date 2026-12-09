@@ -57,7 +57,7 @@ class ApiKey(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255))
-    prefix: Mapped[str] = mapped_column(String(50), unique=True)  # cwd_<id>, visible
+    prefix: Mapped[str] = mapped_column(String(50), unique=True)  # ayd_<id>, visible
     secret_hash: Mapped[str] = mapped_column(String(64))  # HMAC-SHA256 en hexadecimal
     scopes: Mapped[list[str]] = mapped_column(JSON, default=list)
     datasources: Mapped[list[str]] = mapped_column(JSON, default=list)

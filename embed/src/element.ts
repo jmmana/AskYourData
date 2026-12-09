@@ -6,7 +6,7 @@ import { parseLang } from "./i18n";
 import styles from "./styles.css?inline";
 import type { GetToken } from "./tokens";
 
-export const TAG_NAME = "chatwithdata-chat";
+export const TAG_NAME = "askyourdata-chat";
 
 const ATTRIBUTES = [
   "base-url",
@@ -38,10 +38,10 @@ function parseList(value: string | null): string[] | undefined {
 }
 
 /**
- * `<chatwithdata-chat>`: el chat en un Shadow DOM. La página no le cambia los estilos ni el chat lee
- * nada de la página; solo le llegan los atributos, `getToken` y las variables `--chatwithdata-*`.
+ * `<askyourdata-chat>`: el chat en un Shadow DOM. La página no le cambia los estilos ni el chat lee
+ * nada de la página; solo le llegan los atributos, `getToken` y las variables `--askyourdata-*`.
  */
-export class ChatWithDataChatElement extends HTMLElement {
+export class AskYourDataChatElement extends HTMLElement {
   static observedAttributes = ATTRIBUTES;
 
   private root: Root | null = null;
@@ -126,15 +126,15 @@ export class ChatWithDataChatElement extends HTMLElement {
         showSql: flag(this.getAttribute("show-sql")),
         showReasoning: flag(this.getAttribute("show-reasoning")),
         suggestedQuestions: this.suggestedQuestions,
-        onAnswer: (detail) => this.emit("chatwithdata:answer", detail),
-        onClarification: (detail) => this.emit("chatwithdata:clarification", detail),
-        onError: (detail) => this.emit("chatwithdata:error", detail),
+        onAnswer: (detail) => this.emit("askyourdata:answer", detail),
+        onClarification: (detail) => this.emit("askyourdata:clarification", detail),
+        onError: (detail) => this.emit("askyourdata:error", detail),
       }),
     );
   }
 }
 
-/** Registra `<chatwithdata-chat>` una sola vez (cargar el script dos veces no falla). */
-export function defineChatWithDataChat(): void {
-  if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, ChatWithDataChatElement);
+/** Registra `<askyourdata-chat>` una sola vez (cargar el script dos veces no falla). */
+export function defineAskYourDataChat(): void {
+  if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, AskYourDataChatElement);
 }

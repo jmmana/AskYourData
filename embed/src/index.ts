@@ -1,4 +1,4 @@
-import { defineChatWithDataChat } from "./element";
+import { defineAskYourDataChat } from "./element";
 
-// Punto de entrada de `chatwithdata.js`: con cargar el script, `<chatwithdata-chat>` queda disponible.
-defineChatWithDataChat();
+// Punto de entrada de `askyourdata.js`: con cargar el script, `<askyourdata-chat>` queda disponible.
+defineAskYourDataChat();

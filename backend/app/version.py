@@ -3,6 +3,6 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("chatwithdata-backend")
+    __version__ = version("askyourdata-backend")
 except PackageNotFoundError:  # pragma: no cover - solo sin instalar el paquete
     __version__ = "0.0.0"

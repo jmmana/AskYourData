@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-INDEX = "<!doctype html><title>ChatWithData</title><div id=root></div>"
-LOADER = "(function(){import('./chatwithdata-widget.js')})();"
+INDEX = "<!doctype html><title>AskYourData</title><div id=root></div>"
+LOADER = "(function(){import('./askyourdata-widget.js')})();"
 
 
 @pytest.fixture
@@ -14,8 +14,8 @@ def static_dir(tmp_path: Path) -> Path:
     (tmp_path / "index.html").write_text(INDEX)
     widget = tmp_path / "embed" / "v1"
     (widget / "chunks").mkdir(parents=True)
-    (widget / "chatwithdata.js").write_text(LOADER)
-    (widget / "chatwithdata-widget.js").write_text("export {}")
+    (widget / "askyourdata.js").write_text(LOADER)
+    (widget / "askyourdata-widget.js").write_text("export {}")
     (widget / "chunks" / "ResultChart-abc.js").write_text("export default 1")
     return tmp_path
 
@@ -26,20 +26,20 @@ def client(static_dir: Path) -> TestClient:
 
 
 def test_sirve_el_cargador_en_la_ruta_documentada(client: TestClient) -> None:
-    response = client.get("/embed/v1/chatwithdata.js")
+    response = client.get("/embed/v1/askyourdata.js")
     assert response.status_code == 200
     assert response.text == LOADER
     assert "javascript" in response.headers["content-type"]
 
 
 def test_sirve_el_modulo_y_las_partes_diferidas(client: TestClient) -> None:
-    assert client.get("/embed/v1/chatwithdata-widget.js").status_code == 200
+    assert client.get("/embed/v1/askyourdata-widget.js").status_code == 200
     assert client.get("/embed/v1/chunks/ResultChart-abc.js").text == "export default 1"
 
 
 def test_los_archivos_se_pueden_importar_desde_otro_origen(client: TestClient) -> None:
     origin = {"Origin": "https://tienda.test"}
-    response = client.get("/embed/v1/chatwithdata-widget.js", headers=origin)
+    response = client.get("/embed/v1/askyourdata-widget.js", headers=origin)
     assert response.headers["access-control-allow-origin"] == "*"
     assert "max-age" in response.headers["cache-control"]
 
@@ -59,5 +59,5 @@ def test_no_sale_de_la_carpeta_del_widget(client: TestClient, static_dir: Path) 
 
 def test_sin_widget_compilado_no_hay_ruta(tmp_path: Path) -> None:
     (tmp_path / "index.html").write_text(INDEX)
-    response = TestClient(create_app(static_dir=tmp_path)).get("/embed/v1/chatwithdata.js")
+    response = TestClient(create_app(static_dir=tmp_path)).get("/embed/v1/askyourdata.js")
     assert response.status_code == 404

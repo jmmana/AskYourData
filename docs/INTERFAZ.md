@@ -35,7 +35,7 @@ flowchart LR
 
 ```text
 ┌───────────────────┬──────────────────────────────────────────────────────────┐
-│ ◆ ChatWithData        │ Ventas (demo) ▾    claude-sonnet-5-5 ▾    Rol: Gerente ▾ │
+│ ◆ AskYourData        │ Ventas (demo) ▾    claude-sonnet-5-5 ▾    Rol: Gerente ▾ │
 │                   ├──────────────────────────────────────────────────────────┤
 │ + Nueva pregunta  │                                       ┌────────────────┐ │
 │                   │                                       │ ¿Cuánto vendí? │ │

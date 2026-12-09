@@ -15,7 +15,7 @@ const session = {
 const portal: ApiKey = {
   id: "k1",
   name: "Portal de clientes",
-  prefix: "cwd_k7Hx2Lm9",
+  prefix: "ayd_k7Hx2Lm9",
   scopes: ["chat", "embed"],
   datasources: ["ventas"],
   allowed_roles: ["gerente_sucursal"],
@@ -83,7 +83,7 @@ describe("integraciones", () => {
     renderPage();
 
     const row = (await screen.findByText("Portal de clientes")).closest("tr")!;
-    expect(within(row).getByText("cwd_k7Hx2Lm9")).toBeInTheDocument();
+    expect(within(row).getByText("ayd_k7Hx2Lm9")).toBeInTheDocument();
     expect(within(row).getByText("chat, embed")).toBeInTheDocument();
     expect(within(row).getByText("ventas")).toBeInTheDocument();
     expect(within(row).getByText("gerente_sucursal")).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe("integraciones", () => {
     expect(await screen.findByRole("button", { name: "Copiar backend" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copiar widget" })).toBeInTheDocument();
     expect(
-      screen.getAllByText(new RegExp(`${window.location.origin}/embed/v1/chatwithdata.js`)).length,
+      screen.getAllByText(new RegExp(`${window.location.origin}/embed/v1/askyourdata.js`)).length,
     ).toBeGreaterThan(0);
   });
 });

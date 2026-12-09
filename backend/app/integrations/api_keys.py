@@ -1,7 +1,8 @@
 """API keys de servidor: creación, verificación, revocación y el `Principal` común (ADR 0007).
 
-Formato `cwd_<id>_<secreto>`. En la base solo vive el HMAC-SHA256 del secreto calculado con una
-llave del servidor; el secreto completo se devuelve una única vez al crear la key.
+Formato `ayd_<id>_<secreto>` (las `cwd_` anteriores se siguen verificando). En la base solo vive
+el HMAC-SHA256 del secreto calculado con una llave del servidor; el secreto completo se devuelve
+una única vez al crear la key.
 """
 
 import hashlib
@@ -24,7 +25,10 @@ from app.db.session import get_session
 from app.security.auth import AuthError, decode_token
 from app.security.crypto import api_key_hmac_key
 
-KEY_PREFIX = "cwd"
+KEY_PREFIX = "ayd"
+# Prefijo de las keys emitidas antes del cambio de nombre: se siguen aceptando, no se emiten.
+LEGACY_KEY_PREFIXES = ("cwd",)
+ACCEPTED_KEY_PREFIXES = (KEY_PREFIX, *LEGACY_KEY_PREFIXES)
 SECRET_BYTES = 32  # al menos 32 bytes aleatorios
 ID_BYTES = 6
 
@@ -62,18 +66,21 @@ def hash_secret(secret: str) -> str:
 
 
 def parse_api_key(raw: str) -> tuple[str, str] | None:
-    """Separa `cwd_<id>_<secreto>` en (`cwd_<id>`, secreto); `None` si no tiene el formato."""
+    """Separa `ayd_<id>_<secreto>` en (`ayd_<id>`, secreto); `None` si no tiene el formato.
+
+    Acepta también el prefijo anterior `cwd_` para verificar las keys ya emitidas.
+    """
     head, sep, secret = raw.partition("_")
-    if head != KEY_PREFIX or not sep:
+    if head not in ACCEPTED_KEY_PREFIXES or not sep:
         return None
     key_id, sep, secret = secret.partition("_")
     if not key_id or not sep or not secret:
         return None
-    return f"{KEY_PREFIX}_{key_id}", secret
+    return f"{head}_{key_id}", secret
 
 
 def looks_like_api_key(token: str) -> bool:
-    return token.startswith(f"{KEY_PREFIX}_")
+    return token.startswith(tuple(f"{p}_" for p in ACCEPTED_KEY_PREFIXES))
 
 
 def _clean_list(values: Iterable[str] | None) -> list[str]:
@@ -173,7 +180,7 @@ def get_api_key(session: Session, key_id: uuid.UUID) -> ApiKey:
 
 
 def find_api_key(session: Session, ref: str) -> ApiKey:
-    """Busca por id (UUID) o por prefijo visible (`cwd_<id>`)."""
+    """Busca por id (UUID) o por prefijo visible (`ayd_<id>`)."""
     try:
         return get_api_key(session, uuid.UUID(ref))
     except ValueError:

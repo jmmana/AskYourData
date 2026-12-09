@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-INDEX = "<!doctype html><title>ChatWithData</title><div id=root></div>"
+INDEX = "<!doctype html><title>AskYourData</title><div id=root></div>"
 
 
 @pytest.fixture

@@ -1,17 +1,17 @@
-# chatwithdata (Python)
+# askyourdata (Python)
 
-Cliente oficial de [ChatWithData](https://github.com/jmmana/ChatWithData) para tu backend: chat, streaming SSE tipado y tokens de sesión para el chat embebido.
+Cliente oficial de [AskYourData](https://github.com/jmmana/AskYourData) para tu backend: chat, streaming SSE tipado y tokens de sesión para el chat embebido.
 
 ```bash
-pip install chatwithdata
+pip install --pre askyourdata   # 0.1.0b1 es una versión beta
 ```
 
 ```python
 import os
-from chatwithdata import ChatWithData, EndUser
+from askyourdata import AskYourData, EndUser
 
-client = ChatWithData(
-    base_url="https://chatwithdata.tuempresa.com", api_key=os.environ["CHATWITHDATA_API_KEY"]
+client = AskYourData(
+    base_url="https://askyourdata.tuempresa.com", api_key=os.environ["ASKYOURDATA_API_KEY"]
 )
 user = EndUser(id="u-123", role="gerente_sucursal", attributes={"sucursales": [1, 2]})
 
@@ -39,8 +39,8 @@ return {"token": session.token}
 ```
 
 - `chat()` devuelve un `Turn`; `status` es `answered`, `needs_clarification`, `rejected` o `error`.
-- Los errores HTTP lanzan `ChatWithDataError` (`status_code`, `code`, `message`).
+- Los errores HTTP lanzan `AskYourDataError` (`status_code`, `code`, `message`).
 - Una respuesta de aclaración recuerda la fuente: el segundo `chat()` no necesita `datasource`.
-- `chatwithdata/_generated.py` se genera desde `docs/openapi/v1.json` (`node sdks/scripts/generate.mjs`); no lo edites.
+- `askyourdata/_generated.py` se genera desde `docs/openapi/v1.json` (`node sdks/scripts/generate.mjs`); no lo edites.
 
-Desarrollo: `pip install -e ".[dev]"`, `pytest`, `ruff check .`, `mypy chatwithdata`.
+Desarrollo: `pip install -e ".[dev]"`, `pytest`, `ruff check .`, `mypy askyourdata`.

@@ -14,7 +14,7 @@ from app.settings.project import ConfigError, load_project_config
 from app.settings.registry import sync_config_to_db
 from app.settings.startup import load_and_register
 
-EXAMPLE = Path(__file__).parents[3] / "examples" / "chatwithdata.example.yaml"
+EXAMPLE = Path(__file__).parents[3] / "examples" / "askyourdata.example.yaml"
 ENV = {
     "ANTHROPIC_API_KEY": "sk-ant-prueba",
     "DEEPSEEK_API_KEY": "sk-ds-prueba",
@@ -42,7 +42,7 @@ datasources:
 def _write(tmp_path: Path, text: str, with_model: bool = True) -> Path:
     if with_model:
         (tmp_path / "modelo.yaml").write_text("version: 1\n")
-    path = tmp_path / "chatwithdata.yaml"
+    path = tmp_path / "askyourdata.yaml"
     path.write_text(text)
     return path
 
@@ -98,7 +98,7 @@ def test_semantic_model_es_relativo_al_archivo(tmp_path: Path) -> None:
     sub = tmp_path / "conf"
     sub.mkdir()
     (sub / "modelo.yaml").write_text("version: 1\n")
-    path = sub / "chatwithdata.yaml"
+    path = sub / "askyourdata.yaml"
     path.write_text(BASE_YAML)
 
     config = load_project_config(path, ENV)
@@ -107,11 +107,11 @@ def test_semantic_model_es_relativo_al_archivo(tmp_path: Path) -> None:
 
 
 def test_settings_lee_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATWITHDATA_DATABASE_URL", "sqlite:///otra.db")
-    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "s1")
-    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY_PREVIOUS", "s0")
-    monkeypatch.setenv("CHATWITHDATA_CONFIG", "/config/chatwithdata.yaml")
-    monkeypatch.setenv("CHATWITHDATA_ENV", "test")
+    monkeypatch.setenv("ASKYOURDATA_DATABASE_URL", "sqlite:///otra.db")
+    monkeypatch.setenv("ASKYOURDATA_SECRET_KEY", "s1")
+    monkeypatch.setenv("ASKYOURDATA_SECRET_KEY_PREVIOUS", "s0")
+    monkeypatch.setenv("ASKYOURDATA_CONFIG", "/config/askyourdata.yaml")
+    monkeypatch.setenv("ASKYOURDATA_ENV", "test")
 
     settings = Settings()
 
@@ -119,7 +119,7 @@ def test_settings_lee_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.secret_key is not None and settings.secret_key.get_secret_value() == "s1"
     assert settings.secret_key_previous is not None
     assert settings.secret_key_previous.get_secret_value() == "s0"
-    assert settings.config == Path("/config/chatwithdata.yaml")
+    assert settings.config == Path("/config/askyourdata.yaml")
     assert settings.env == "test"
 
 
@@ -133,18 +133,18 @@ def test_secreto_en_claro_se_rechaza(tmp_path: Path, value: object) -> None:
 
 
 def test_secret_key_vacia_cuenta_como_ausente(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "")
-    monkeypatch.setenv("CHATWITHDATA_ENV", "production")
+    monkeypatch.setenv("ASKYOURDATA_SECRET_KEY", "")
+    monkeypatch.setenv("ASKYOURDATA_ENV", "production")
 
-    with pytest.raises(ValidationError, match="CHATWITHDATA_SECRET_KEY"):
+    with pytest.raises(ValidationError, match="ASKYOURDATA_SECRET_KEY"):
         Settings()
 
 
 def test_produccion_exige_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("CHATWITHDATA_SECRET_KEY", raising=False)
-    monkeypatch.setenv("CHATWITHDATA_ENV", "production")
+    monkeypatch.delenv("ASKYOURDATA_SECRET_KEY", raising=False)
+    monkeypatch.setenv("ASKYOURDATA_ENV", "production")
 
-    with pytest.raises(ValidationError, match="CHATWITHDATA_SECRET_KEY"):
+    with pytest.raises(ValidationError, match="ASKYOURDATA_SECRET_KEY"):
         Settings()
 
 
@@ -207,7 +207,7 @@ def test_arranque_con_archivo_invalido_falla(tmp_path: Path) -> None:
 def test_chat_timeout_por_encima_del_maximo_se_rechaza_al_arrancar(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("CHATWITHDATA_CHAT_TIMEOUT_SECONDS", "601")
+    monkeypatch.setenv("ASKYOURDATA_CHAT_TIMEOUT_SECONDS", "601")
 
     with pytest.raises(
         ValidationError, match=r"(?s)chat_timeout_seconds.*less than or equal to 600"
@@ -216,6 +216,6 @@ def test_chat_timeout_por_encima_del_maximo_se_rechaza_al_arrancar(
 
 
 def test_chat_timeout_en_el_maximo_es_valido(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATWITHDATA_CHAT_TIMEOUT_SECONDS", "600")
+    monkeypatch.setenv("ASKYOURDATA_CHAT_TIMEOUT_SECONDS", "600")
 
     assert Settings().chat_timeout_seconds == 600

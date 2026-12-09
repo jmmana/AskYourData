@@ -1,13 +1,13 @@
 import { createElement, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import type { AnswerDetail, ClarificationDetail, ErrorDetail } from "../../src/EmbeddedChat";
-import { ChatWithDataChatElement, defineChatWithDataChat, TAG_NAME } from "../../src/element";
+import { AskYourDataChatElement, defineAskYourDataChat, TAG_NAME } from "../../src/element";
 import type { GetToken } from "../../src/tokens";
 
 export type { AnswerDetail, ClarificationDetail, ErrorDetail, GetToken };
 
-export interface ChatWithDataChatProps {
-  /** Origen de tu ChatWithData, p. ej. `https://chatwithdata.tuempresa.com`. */
+export interface AskYourDataChatProps {
+  /** Origen de tu AskYourData, p. ej. `https://askyourdata.tuempresa.com`. */
   baseUrl: string;
   /** Pide un token de sesión a tu backend; se vuelve a llamar cuando expira. */
   getToken: GetToken;
@@ -20,12 +20,12 @@ export interface ChatWithDataChatProps {
   onClarification?: (detail: ClarificationDetail) => void;
   onError?: (detail: ErrorDetail) => void;
   className?: string;
-  /** Tamaño y variables `--chatwithdata-*`: `style={{ "--chatwithdata-accent": "#0a7" }}`. */
+  /** Tamaño y variables `--askyourdata-*`: `style={{ "--askyourdata-accent": "#0a7" }}`. */
   style?: CSSProperties;
 }
 
-/** `<chatwithdata-chat>` como componente de React. */
-export function ChatWithDataChat({
+/** `<askyourdata-chat>` como componente de React. */
+export function AskYourDataChat({
   baseUrl,
   getToken,
   lang,
@@ -38,9 +38,9 @@ export function ChatWithDataChat({
   onError,
   className,
   style,
-}: ChatWithDataChatProps) {
-  defineChatWithDataChat();
-  const [element, setElement] = useState<ChatWithDataChatElement | null>(null);
+}: AskYourDataChatProps) {
+  defineAskYourDataChat();
+  const [element, setElement] = useState<AskYourDataChatElement | null>(null);
 
   useEffect(() => {
     if (!element) return;
@@ -50,9 +50,9 @@ export function ChatWithDataChat({
   useEffect(() => {
     if (!element) return;
     const listeners: [string, ((detail: never) => void) | undefined][] = [
-      ["chatwithdata:answer", onAnswer],
-      ["chatwithdata:clarification", onClarification],
-      ["chatwithdata:error", onError],
+      ["askyourdata:answer", onAnswer],
+      ["askyourdata:clarification", onClarification],
+      ["askyourdata:error", onError],
     ];
     const bound = listeners.map(([name, handler]) => {
       const listener = (event: Event) => handler?.((event as CustomEvent).detail as never);

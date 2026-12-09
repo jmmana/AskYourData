@@ -25,7 +25,7 @@ from app.security.auth import (
 
 router = APIRouter(prefix="/auth", tags=["autenticación"])
 
-REFRESH_COOKIE = "chatwithdata_refresh"
+REFRESH_COOKIE = "askyourdata_refresh"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 
 
@@ -52,7 +52,7 @@ def _user_info(user: User) -> UserInfo:
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
-    secure = os.environ.get("CHATWITHDATA_COOKIE_SECURE", "true").lower() not in (
+    secure = os.environ.get("ASKYOURDATA_COOKIE_SECURE", "true").lower() not in (
         "0",
         "false",
         "no",

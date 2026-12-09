@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 #
-# ChatWithData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md):
+# AskYourData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md):
 # FastAPI sirve la interfaz en / y la API en /api/v1; la base de la app es
 # SQLite en el volumen /data.
 #
-#   docker build -t chatwithdata .
-#   docker run -p 8080:8080 -v chatwithdata:/data chatwithdata
+#   docker build -t askyourdata .
+#   docker run -p 8080:8080 -v askyourdata:/data askyourdata
 
 # --- Etapa 1: interfaz web (React + Vite) ---
 FROM node:22-slim AS web
@@ -48,22 +48,22 @@ FROM python:3.12-slim
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    CHATWITHDATA_ENV=production \
-    CHATWITHDATA_DATA_DIR=/data \
-    CHATWITHDATA_DATABASE_URL=sqlite:////data/chatwithdata.db \
-    CHATWITHDATA_STATIC_DIR=/app/static
-RUN groupadd --system --gid 10001 chatwithdata \
-    && useradd --system --uid 10001 --gid chatwithdata --home-dir /app --shell /usr/sbin/nologin chatwithdata \
+    ASKYOURDATA_ENV=production \
+    ASKYOURDATA_DATA_DIR=/data \
+    ASKYOURDATA_DATABASE_URL=sqlite:////data/askyourdata.db \
+    ASKYOURDATA_STATIC_DIR=/app/static
+RUN groupadd --system --gid 10001 askyourdata \
+    && useradd --system --uid 10001 --gid askyourdata --home-dir /app --shell /usr/sbin/nologin askyourdata \
     && mkdir /data \
-    && chown chatwithdata:chatwithdata /data
+    && chown askyourdata:askyourdata /data
 WORKDIR /app
-COPY --from=backend --chown=chatwithdata:chatwithdata /app /app
-COPY --from=web --chown=chatwithdata:chatwithdata /web/dist /app/static
-# El widget: /embed/v1/chatwithdata.js (cargador), chatwithdata-widget.js y chunks/ (partes diferidas).
-COPY --from=widget --chown=chatwithdata:chatwithdata /w/embed/dist /app/static/embed/v1
-COPY --chown=chatwithdata:chatwithdata examples /app/examples
+COPY --from=backend --chown=askyourdata:askyourdata /app /app
+COPY --from=web --chown=askyourdata:askyourdata /web/dist /app/static
+# El widget: /embed/v1/askyourdata.js (cargador), askyourdata-widget.js y chunks/ (partes diferidas).
+COPY --from=widget --chown=askyourdata:askyourdata /w/embed/dist /app/static/embed/v1
+COPY --chown=askyourdata:askyourdata examples /app/examples
 COPY --chmod=0755 backend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-USER chatwithdata
+USER askyourdata
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \

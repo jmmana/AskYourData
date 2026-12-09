@@ -1,6 +1,6 @@
-# Contribuir a ChatWithData
+# Contribuir a AskYourData
 
-¡Gracias por tu interés! ChatWithData está en **diseño abierto**: la documentación y el backlog están publicados y el código empieza por hitos. Hoy la contribución más valiosa es **opinar sobre el diseño** antes de que se construya.
+¡Gracias por tu interés! AskYourData está en **diseño abierto**: la documentación y el backlog están publicados y el código empieza por hitos. Hoy la contribución más valiosa es **opinar sobre el diseño** antes de que se construya.
 
 *English speakers: issues and PRs in English are welcome. The docs and backlog are in Spanish, the project's primary language.*
 

@@ -36,7 +36,7 @@ PLAN = {
 
 @pytest.fixture(autouse=True)
 def _entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
+    monkeypatch.setenv("ASKYOURDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
 
 
 @pytest.fixture(scope="module")

@@ -1,18 +1,18 @@
-// `chatwithdata.js`: cargador mínimo que se incluye con un <script defer> clásico. Trae el widget
+// `askyourdata.js`: cargador mínimo que se incluye con un <script defer> clásico. Trae el widget
 // (un módulo ES con partes que se descargan solo si hacen falta: gráficos y formato de SQL) desde
-// la misma carpeta, es decir, desde la instancia de ChatWithData y no desde la página anfitriona.
-const FILE = "chatwithdata-widget.js";
+// la misma carpeta, es decir, desde la instancia de AskYourData y no desde la página anfitriona.
+const FILE = "askyourdata-widget.js";
 
 const current = document.currentScript;
 const own =
   current instanceof HTMLScriptElement && current.src
     ? current.src
-    : (document.querySelector<HTMLScriptElement>('script[src*="chatwithdata.js"]')?.src ?? "");
+    : (document.querySelector<HTMLScriptElement>('script[src*="askyourdata.js"]')?.src ?? "");
 
 if (own) {
   import(/* @vite-ignore */ new URL(FILE, own).href).catch((error: unknown) => {
-    console.error("ChatWithData: no se pudo cargar el widget", error);
+    console.error("AskYourData: no se pudo cargar el widget", error);
   });
 } else {
-  console.error("ChatWithData: no se encontró la URL de chatwithdata.js");
+  console.error("AskYourData: no se encontró la URL de askyourdata.js");
 }

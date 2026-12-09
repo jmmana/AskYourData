@@ -5,7 +5,7 @@
 //   node sdks/scripts/generate.mjs --check   falla si están desactualizados (lo usa el CI)
 //
 // Salidas:
-//   sdks/python/chatwithdata/_generated.py        modelos Pydantic de components.schemas
+//   sdks/python/askyourdata/_generated.py        modelos Pydantic de components.schemas
 //   sdks/typescript/src/generated/types.ts    interfaces de components.schemas
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -234,7 +234,7 @@ function generatePy() {
 // ---------------------------------------------------------------- salida
 
 const targets = [
-  [join(root, "sdks", "python", "chatwithdata", "_generated.py"), generatePy()],
+  [join(root, "sdks", "python", "askyourdata", "_generated.py"), generatePy()],
   [join(root, "sdks", "typescript", "src", "generated", "types.ts"), generateTs()],
 ];
 

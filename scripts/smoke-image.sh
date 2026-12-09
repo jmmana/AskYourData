@@ -2,12 +2,12 @@
 # Prueba de humo de la imagen única: arranca, responde, sirve la interfaz,
 # crea la demo y conserva la llave de cifrado entre reinicios.
 #
-#   sh scripts/smoke-image.sh [imagen]      (por defecto chatwithdata:local)
+#   sh scripts/smoke-image.sh [imagen]      (por defecto askyourdata:local)
 set -eu
 
-IMAGE="${1:-chatwithdata:local}"
-NAME="chatwithdata-smoke-$$"
-VOLUME="chatwithdata-smoke-$$"
+IMAGE="${1:-askyourdata:local}"
+NAME="askyourdata-smoke-$$"
+VOLUME="askyourdata-smoke-$$"
 PORT="${SMOKE_PORT:-18080}"
 URL="http://127.0.0.1:$PORT"
 ADMIN_EMAIL="humo@example.com"
@@ -27,7 +27,7 @@ fail() {
 
 start() {
     docker run -d --name "$NAME" -p "$PORT:8080" -v "$VOLUME:/data" \
-        -e CHATWITHDATA_ADMIN_EMAIL="$ADMIN_EMAIL" -e CHATWITHDATA_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+        -e ASKYOURDATA_ADMIN_EMAIL="$ADMIN_EMAIL" -e ASKYOURDATA_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
         "$IMAGE" > /dev/null
     i=0
     until [ "$(docker inspect -f '{{.State.Health.Status}}' "$NAME")" = "healthy" ]; do
@@ -57,8 +57,8 @@ ASSET="$(curl -s "$URL/" | grep -o '/assets/[^"]*\.js' | head -n 1)"
 [ -n "$ASSET" ] || fail "index.html no referencia ningún /assets/*.js"
 expect "$ASSET" 200
 expect /assets/no-existe.js 404
-expect /embed/v1/chatwithdata.js 200
-expect /embed/v1/chatwithdata-widget.js 200
+expect /embed/v1/askyourdata.js 200
+expect /embed/v1/askyourdata-widget.js 200
 expect /embed/v1/no-existe.js 404
 expect /api/v1/no-existe 404
 expect /api/v1/no-existe 404 POST
@@ -66,7 +66,7 @@ curl -s "$URL/api/v1/no-existe" | grep -q '"detail"' || fail "el 404 de la API n
 
 [ "$(docker exec "$NAME" id -u)" != "0" ] || fail "el proceso corre como root"
 docker exec "$NAME" test -s /data/demo/ventas.db || fail "no se creó la demo"
-docker exec "$NAME" test -s /data/chatwithdata.db || fail "no se creó la base de la app"
+docker exec "$NAME" test -s /data/askyourdata.db || fail "no se creó la base de la app"
 [ "$(docker exec "$NAME" stat -c '%a' /data/secret.key)" = "600" ] || fail "secret.key sin permisos 600"
 echo "ok  demo, base de la app y llave en /data, usuario sin root"
 

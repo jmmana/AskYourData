@@ -10,7 +10,7 @@ Cada decisión importante se registra aquí con su contexto, la decisión, las c
 | [0004](0004-filtro-por-rol-como-tabla-derivada.md) | El filtro por rol reemplaza la tabla por una tabla derivada | Aceptada |
 | [0005](0005-modelo-semantico-como-documento.md) | El modelo semántico se guarda como documento versionado | Aceptada |
 | [0006](0006-sse-para-streaming.md) | Server-Sent Events para el streaming del turno | Aceptada |
-| [0007](0007-api-keys-y-tokens-de-sesion.md) | API keys de servidor y tokens de sesión cortos para integrar ChatWithData | Aceptada |
+| [0007](0007-api-keys-y-tokens-de-sesion.md) | API keys de servidor y tokens de sesión cortos para integrar AskYourData | Aceptada |
 | [0008](0008-imagen-unica-con-sqlite.md) | Una sola imagen con SQLite por defecto | Aceptada |
 | [0009](0009-diagramas-notas-y-comentarios.md) | Diagramas, notas y comentarios del modelo | Aceptada |
 

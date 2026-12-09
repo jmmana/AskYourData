@@ -1,14 +1,14 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "chatwithdata.name" -}}
+{{- define "askyourdata.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Create a default fully qualified app name.
 */}}
-{{- define "chatwithdata.fullname" -}}
+{{- define "askyourdata.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -24,9 +24,9 @@ Create a default fully qualified app name.
 {{/*
 Common labels.
 */}}
-{{- define "chatwithdata.labels" -}}
+{{- define "askyourdata.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
-app.kubernetes.io/name: {{ include "chatwithdata.name" . }}
+app.kubernetes.io/name: {{ include "askyourdata.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
@@ -35,7 +35,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels.
 */}}
-{{- define "chatwithdata.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "chatwithdata.name" . }}
+{{- define "askyourdata.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "askyourdata.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}

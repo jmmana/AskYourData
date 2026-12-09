@@ -1,17 +1,17 @@
-# SDKs de ChatWithData
+# SDKs de AskYourData
 
 | Paquete | Carpeta | Registro |
 |---|---|---|
-| `chatwithdata` | [`python/`](python/) | PyPI |
-| `@chatwithdata/client` | [`typescript/`](typescript/) | npm |
+| `askyourdata` | [`python/`](python/) | PyPI |
+| `@askyourdata/client` | [`typescript/`](typescript/) | npm |
 
 Cada SDK tiene dos capas:
 
-- **Generada** desde [`docs/openapi/v1.json`](../docs/openapi/v1.json): los modelos de toda la API (`python/chatwithdata/_generated.py`, `typescript/src/generated/types.ts`). Se regeneran con `node sdks/scripts/generate.mjs` (sin dependencias); `--check` falla si están desactualizados, y es lo que corre el CI.
+- **Generada** desde [`docs/openapi/v1.json`](../docs/openapi/v1.json): los modelos de toda la API (`python/askyourdata/_generated.py`, `typescript/src/generated/types.ts`). Se regeneran con `node sdks/scripts/generate.mjs` (sin dependencias); `--check` falla si están desactualizados, y es lo que corre el CI.
 - **Escrita a mano**: el cliente de chat (`chat`, `chat_stream`, `cancel`), los eventos SSE tipados y el ayudante de tokens de sesión (`create_embed_session`). El contrato OpenAPI no describe el stream ni la respuesta de `POST /chat`; se documentan en [FLUJO_CONVERSACIONAL.md](../docs/FLUJO_CONVERSACIONAL.md#eventos-de-streaming) y [INTEGRACION.md](../docs/INTEGRACION.md#sin-streaming).
 
-Cuando cambie `docs/openapi/v1.json`, regenera y commitea. Las pruebas `test_demo.py` y `demo.test.ts` corren contra una instancia real si defines `CHATWITHDATA_DEMO_URL` y `CHATWITHDATA_DEMO_API_KEY`.
+Cuando cambie `docs/openapi/v1.json`, regenera y commitea. Las pruebas `test_demo.py` y `demo.test.ts` corren contra una instancia real si defines `ASKYOURDATA_DEMO_URL` y `ASKYOURDATA_DEMO_API_KEY`.
 
 ## Publicación
 
-El workflow `.github/workflows/sdks.yml` regenera y comprueba los SDKs en cada PR y, al publicar una release, los sube a PyPI y npm. Necesita los secretos `PYPI_API_TOKEN` y `NPM_TOKEN` del repositorio. La versión de cada paquete (`python/pyproject.toml`, `typescript/package.json`) debe coincidir con la etiqueta de la release.
+El workflow `.github/workflows/sdks.yml` regenera y comprueba los SDKs en cada PR; no publica. La publicación (PyPI y npm con Trusted Publishing, sin tokens guardados) vive en `.github/workflows/publish-sdks.yml`. Ambos paquetes están en beta (`0.1.0b1` y `0.1.0-beta.1`).

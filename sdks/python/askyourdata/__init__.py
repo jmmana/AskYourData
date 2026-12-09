@@ -1,12 +1,12 @@
-"""Cliente oficial de Python para ChatWithData.
+"""Cliente oficial de Python para AskYourData.
 
 Los modelos de la API (`_generated`) salen de `docs/openapi/v1.json`; el cliente de chat, el
 streaming y los eventos están escritos a mano.
 """
 
 from ._generated import SPEC_VERSION, CancelOut, EmbedSessionOut, EmbedSessionRequest, EndUser
-from .client import ChatWithData
-from .errors import ChatWithDataError
+from .client import AskYourData
+from .errors import AskYourDataError
 from .events import (
     AnswerDeltaEvent,
     AnswerEvent,
@@ -27,9 +27,9 @@ __all__ = [
     "SPEC_VERSION",
     "AnswerDeltaEvent",
     "AnswerEvent",
+    "AskYourData",
+    "AskYourDataError",
     "CancelOut",
-    "ChatWithData",
-    "ChatWithDataError",
     "ClarificationEvent",
     "EmbedSessionOut",
     "EmbedSessionRequest",

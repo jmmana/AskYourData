@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "chatwithdata.fullname" . }}-data
+  name: {{ include "askyourdata.fullname" . }}-data
   labels:
-    {{- include "chatwithdata.labels" . | nindent 4 }}
+    {{- include "askyourdata.labels" . | nindent 4 }}
 spec:
   accessModes:
     {{- toYaml .Values.database.persistence.accessModes | nindent 4 }}

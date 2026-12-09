@@ -2,20 +2,20 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img alt="ChatWithData" src="docs/assets/logo-light.svg" width="380">
+  <img alt="AskYourData" src="docs/assets/logo-light.svg" width="380">
 </picture>
 
 ### Pregúntale a tu base de datos como le preguntarías a tu mejor analista.
 
-ChatWithData es un chat de IA que **razona tu pregunta, te pide lo que falta y escribe SQL seguro** sobre tu base de datos, con el proveedor de IA que tú elijas.
+AskYourData es un chat de IA que **razona tu pregunta, te pide lo que falta y escribe SQL seguro** sobre tu base de datos, con el proveedor de IA que tú elijas.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://github.com/jmmana/ChatWithData/tree/main/docs"><img alt="Documentación" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/button-docs-es.svg" height="36"></a>
-<a href="https://github.com/jmmana/ChatWithData/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/button-release-v0-1-0-es.svg" height="36"></a>
+<a href="https://github.com/jmmana/AskYourData/tree/main/docs"><img alt="Documentación" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-docs-es.svg" height="36"></a>
+<a href="https://github.com/jmmana/AskYourData/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-release-v0-1-0-es.svg" height="36"></a>
 
-[![CI](https://github.com/jmmana/ChatWithData/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/ChatWithData/actions/workflows/ci.yml)
+[![CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml)
 [![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v0.1.0-8B5CF6)](https://github.com/jmmana/ChatWithData/releases/tag/v0.1.0)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v0.1.0-8B5CF6)](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0)
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](docs/ARQUITECTURA.md)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](docs/ARQUITECTURA.md)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](docs/INTERFAZ.md)
@@ -23,12 +23,12 @@ ChatWithData es un chat de IA que **razona tu pregunta, te pide lo que falta y e
 
 **Español** · [English](README.en.md)
 
-<img src="docs/assets/hero.svg" alt="Conversación en ChatWithData: el usuario pregunta cuánto vendió, ChatWithData pregunta el período, el usuario responde este mes y ChatWithData muestra el SQL validado y el total de ventas" width="100%">
+<img src="docs/assets/hero.svg" alt="Conversación en AskYourData: el usuario pregunta cuánto vendió, AskYourData pregunta el período, el usuario responde este mes y AskYourData muestra el SQL validado y el total de ventas" width="100%">
 
 </div>
 
 > [!NOTE]
-> **Estado: diseño abierto.** La arquitectura, el roadmap y el backlog completo ya están publicados; el código empieza con el hito [M0 · Fundaciones](https://github.com/jmmana/ChatWithData/milestone/1). Es el mejor momento para opinar sobre el diseño: comenta en cualquier [issue](https://github.com/jmmana/ChatWithData/issues) o dale ⭐ para seguir el avance.
+> **Estado: diseño abierto.** La arquitectura, el roadmap y el backlog completo ya están publicados; el código empieza con el hito [M0 · Fundaciones](https://github.com/jmmana/AskYourData/milestone/1). Es el mejor momento para opinar sobre el diseño: comenta en cualquier [issue](https://github.com/jmmana/AskYourData/issues) o dale ⭐ para seguir el avance.
 
 ---
 
@@ -36,15 +36,15 @@ ChatWithData es un chat de IA que **razona tu pregunta, te pide lo que falta y e
 
 Un gerente pregunta *«¿cuánto vendimos?»* y la respuesta tarda días, porque depende de alguien que sepa SQL y conozca la base. Las herramientas de *text-to-SQL* prometen resolverlo, pero **adivinan**: si no dices el período inventan uno, si confunden una columna te dan un número equivocado con total seguridad, y ejecutan lo que el modelo escriba.
 
-ChatWithData parte de tres ideas:
+AskYourData parte de tres ideas:
 
-1. **Preguntar antes de adivinar.** Si falta el período, la métrica es ambigua o hay dos tiendas «Bogotá», ChatWithData pregunta con opciones de un clic. Y te muestra su razonamiento: qué métrica entendió, qué fechas calculó y qué tabla usó.
+1. **Preguntar antes de adivinar.** Si falta el período, la métrica es ambigua o hay dos tiendas «Bogotá», AskYourData pregunta con opciones de un clic. Y te muestra su razonamiento: qué métrica entendió, qué fechas calculó y qué tabla usó.
 2. **La IA propone, el motor dispone.** El modelo de IA entiende la intención y devuelve un plan estructurado. Las fechas las calcula código determinista. El SQL de tus métricas lo arma el motor desde tu catálogo. Y **todo** SQL, venga de donde venga, pasa por un guardián que no se deja convencer.
 3. **Tu IA, tu base, tus reglas.** Claude, ChatGPT, Gemini, DeepSeek, Qwen o un modelo local; PostgreSQL, SQL Server, Oracle o BigQuery. Tú decides qué ve el modelo, qué ve cada rol y qué se audita.
 
 ## Así fluye una conversación
 
-![ChatWithData respondiendo «¿Cuánto vendí?» con la demo](docs/assets/demo.gif)
+![AskYourData respondiendo «¿Cuánto vendí?» con la demo](docs/assets/demo.gif)
 
 *Captura real de la demo: la pregunta, la aclaración del período («Este mes») y la respuesta con su razonamiento y su SQL a la vista.*
 
@@ -155,7 +155,7 @@ Un set de preguntas doradas compara proveedores en exactitud, costo y latencia. 
 <td valign="top">
 
 **🧩 Intégralo en tu app**<br/>
-Tu backend pregunta por la API `/api/v1` con una API key, o tu frontend embebe el chat con `<chatwithdata-chat>`. Tu login, tu marca, tus usuarios; los filtros por rol se aplican igual.
+Tu backend pregunta por la API `/api/v1` con una API key, o tu frontend embebe el chat con `<askyourdata-chat>`. Tu login, tu marca, tus usuarios; los filtros por rol se aplican igual.
 
 </td>
 <td valign="top">
@@ -242,7 +242,7 @@ La tabla se reemplaza por una versión ya filtrada, así que el filtro aplica ta
 | **Modelos chinos** | DeepSeek · Qwen (Alibaba Model Studio) · Kimi (Moonshot) · GLM (Zhipu / Z.ai) · MiniMax · Doubao (Volcengine) | API key, con endpoint internacional o de China continental |
 | **Local** | Ollama · vLLM · LM Studio · cualquier servidor compatible con OpenAI | URL del servidor, sin datos fuera de tu red |
 
-Todos se configuran desde una galería con formulario guiado y botón **Probar conexión**, o como código en [`chatwithdata.yaml`](examples/chatwithdata.example.yaml). Puedes asignar un modelo potente para razonar y uno económico para redactar. Campos por proveedor, la situación de GitHub Copilot y las reglas de privacidad en [docs/PROVEEDORES_IA.md](docs/PROVEEDORES_IA.md).
+Todos se configuran desde una galería con formulario guiado y botón **Probar conexión**, o como código en [`askyourdata.yaml`](examples/askyourdata.example.yaml). Puedes asignar un modelo potente para razonar y uno económico para redactar. Campos por proveedor, la situación de GitHub Copilot y las reglas de privacidad en [docs/PROVEEDORES_IA.md](docs/PROVEEDORES_IA.md).
 
 ## Bases de datos
 
@@ -260,7 +260,7 @@ Diferencias de dialecto que el motor resuelve por ti y cómo crear un usuario de
 
 ## Tu negocio, explicado en un archivo
 
-El modelo semántico es lo que ChatWithData sabe de tu base. Lo armas desde la interfaz (importando DDL, un diccionario o leyendo la base conectada) o lo versionas como YAML junto a tu código:
+El modelo semántico es lo que AskYourData sabe de tu base. Lo armas desde la interfaz (importando DDL, un diccionario o leyendo la base conectada) o lo versionas como YAML junto a tu código:
 
 ```yaml
 metrics:
@@ -286,32 +286,32 @@ Ejemplo completo: [`examples/ventas/semantic-model.yaml`](examples/ventas/semant
 
 ## Intégralo en tu app
 
-ChatWithData no tiene que ser otra pestaña para tus usuarios: puede vivir dentro de tu producto.
+AskYourData no tiene que ser otra pestaña para tus usuarios: puede vivir dentro de tu producto.
 
 | Modo | Quién llama | Credencial |
 |---|---|---|
-| **App completa** | Personas, desde la interfaz de ChatWithData | Usuario y contraseña |
+| **App completa** | Personas, desde la interfaz de AskYourData | Usuario y contraseña |
 | **API sin interfaz** | Tu backend: pregunta y recibe SQL, resultado y respuesta | **API key de servidor** con alcances, fuentes y roles permitidos |
 | **Chat embebido** | Tu frontend, con tus colores y tus usuarios | **Token de sesión** de 15 minutos que emite tu backend; la API key nunca llega al navegador |
 
 ```html
-<script src="https://chatwithdata.tuempresa.com/embed/v1/chatwithdata.js" defer></script>
-<chatwithdata-chat base-url="https://chatwithdata.tuempresa.com" lang="es" theme="auto"></chatwithdata-chat>
+<script src="https://askyourdata.tuempresa.com/embed/v1/askyourdata.js" defer></script>
+<askyourdata-chat base-url="https://askyourdata.tuempresa.com" lang="es" theme="auto"></askyourdata-chat>
 ```
 
-Tu backend dice en nombre de qué usuario se pregunta (`id`, `role`, `attributes`) y ChatWithData aplica sus filtros por rol, dentro del techo que fija la API key. Flujo completo, ejemplos de backend, SDKs de Python y TypeScript y despliegue junto a tu app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
+Tu backend dice en nombre de qué usuario se pregunta (`id`, `role`, `attributes`) y AskYourData aplica sus filtros por rol, dentro del techo que fija la API key. Flujo completo, ejemplos de backend, SDKs de Python y TypeScript y despliegue junto a tu app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
 
 ## Estado del proyecto
 
-ChatWithData está en **desarrollo activo; la v0.1.0 ya está publicada**. El flujo principal ya funciona de punta a punta y se probó en un contenedor real: arranque con la demo «Ventas (demo)», inicio de sesión, proveedor de IA (incluido Ollama local), chat con respuesta en streaming («¿Cuánto vendí este mes?»), modelo semántico con roles, auditoría y métricas. Falta pulir la calidad con modelos pequeños y publicar la imagen en GHCR. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
+AskYourData está en **desarrollo activo; la v0.1.0 ya está publicada**. El flujo principal ya funciona de punta a punta y se probó en un contenedor real: arranque con la demo «Ventas (demo)», inicio de sesión, proveedor de IA (incluido Ollama local), chat con respuesta en streaming («¿Cuánto vendí este mes?»), modelo semántico con roles, auditoría y métricas. Falta pulir la calidad con modelos pequeños y publicar la imagen en GHCR. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
 
 | Hito | Qué entrega | Épicas |
 |---|---|---|
-| [**M0 · Fundaciones**](https://github.com/jmmana/ChatWithData/milestone/1) | Backend y frontend que compilan, CI, imagen única con SQLite, BD de la app, configuración validada, dataset demo | [#1](https://github.com/jmmana/ChatWithData/issues/1) |
-| [**M1 · MVP «¿Cuánto vendí?»**](https://github.com/jmmana/ChatWithData/milestone/2) | De punta a punta con un proveedor: modelo semántico, motor de consultas, agente con aclaraciones, chat con razonamiento visible | [#2](https://github.com/jmmana/ChatWithData/issues/2) [#3](https://github.com/jmmana/ChatWithData/issues/3) [#4](https://github.com/jmmana/ChatWithData/issues/4) [#6](https://github.com/jmmana/ChatWithData/issues/6) |
-| [**M2 · Cualquier IA**](https://github.com/jmmana/ChatWithData/milestone/3) | Hub completo de proveedores: API directa, plataformas, modelos chinos y locales; enrutamiento por tarea | [#5](https://github.com/jmmana/ChatWithData/issues/5) |
-| [**M3 · Listo para empresa**](https://github.com/jmmana/ChatWithData/milestone/4) | Login y roles, filtros por rol con atributos del usuario, auditoría, niveles de privacidad, y la integración en otras apps: API keys, chat embebible y SDKs | [#7](https://github.com/jmmana/ChatWithData/issues/7) [#82](https://github.com/jmmana/ChatWithData/issues/82) |
-| [**M4 · Calidad medible**](https://github.com/jmmana/ChatWithData/milestone/5) | Set de evaluación, comparativa de modelos, observabilidad, pruebas multimotor, v1.0 | [#8](https://github.com/jmmana/ChatWithData/issues/8) [#9](https://github.com/jmmana/ChatWithData/issues/9) |
+| [**M0 · Fundaciones**](https://github.com/jmmana/AskYourData/milestone/1) | Backend y frontend que compilan, CI, imagen única con SQLite, BD de la app, configuración validada, dataset demo | [#1](https://github.com/jmmana/AskYourData/issues/1) |
+| [**M1 · MVP «¿Cuánto vendí?»**](https://github.com/jmmana/AskYourData/milestone/2) | De punta a punta con un proveedor: modelo semántico, motor de consultas, agente con aclaraciones, chat con razonamiento visible | [#2](https://github.com/jmmana/AskYourData/issues/2) [#3](https://github.com/jmmana/AskYourData/issues/3) [#4](https://github.com/jmmana/AskYourData/issues/4) [#6](https://github.com/jmmana/AskYourData/issues/6) |
+| [**M2 · Cualquier IA**](https://github.com/jmmana/AskYourData/milestone/3) | Hub completo de proveedores: API directa, plataformas, modelos chinos y locales; enrutamiento por tarea | [#5](https://github.com/jmmana/AskYourData/issues/5) |
+| [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, filtros por rol con atributos del usuario, auditoría, niveles de privacidad, y la integración en otras apps: API keys, chat embebible y SDKs | [#7](https://github.com/jmmana/AskYourData/issues/7) [#82](https://github.com/jmmana/AskYourData/issues/82) |
+| [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación, comparativa de modelos, observabilidad, pruebas multimotor, v1.0 | [#8](https://github.com/jmmana/AskYourData/issues/8) [#9](https://github.com/jmmana/AskYourData/issues/9) |
 
 Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
 
@@ -320,9 +320,9 @@ Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tab
 Con Docker instalado, la demo queda lista en pocos minutos, con la imagen publicada (verificada con la `0.1.0`):
 
 ```bash
-docker run -p 8080:8080 -v chatwithdata:/data \
-  -e CHATWITHDATA_ADMIN_EMAIL=tu@correo.com -e CHATWITHDATA_ADMIN_PASSWORD='una-clave-larga' \
-  ghcr.io/jmmana/chatwithdata
+docker run -p 8080:8080 -v askyourdata:/data \
+  -e ASKYOURDATA_ADMIN_EMAIL=tu@correo.com -e ASKYOURDATA_ADMIN_PASSWORD='una-clave-larga' \
+  ghcr.io/jmmana/askyourdata
 # abre http://localhost:8080 e inicia sesión con ese correo y esa clave
 ```
 
@@ -331,14 +331,14 @@ La fuente «Ventas (demo)» ya viene creada. Para que responda, añade un provee
 Para construir la imagen tú mismo desde el repositorio:
 
 ```bash
-git clone https://github.com/jmmana/ChatWithData && cd ChatWithData
+git clone https://github.com/jmmana/AskYourData && cd AskYourData
 cp .env.example .env
-echo "CHATWITHDATA_ADMIN_EMAIL=tu@correo.com" >> .env
-echo "CHATWITHDATA_ADMIN_PASSWORD=una-clave-larga" >> .env
+echo "ASKYOURDATA_ADMIN_EMAIL=tu@correo.com" >> .env
+echo "ASKYOURDATA_ADMIN_PASSWORD=una-clave-larga" >> .env
 docker compose up --build
 ```
 
-Todo queda en el volumen `chatwithdata` (base SQLite, demo y llave de cifrado). Para PostgreSQL u Ollama, usa los perfiles de [`docker-compose.yml`](docker-compose.yml).
+Todo queda en el volumen `askyourdata` (base SQLite, demo y llave de cifrado). Para PostgreSQL u Ollama, usa los perfiles de [`docker-compose.yml`](docker-compose.yml).
 
 Sin clave de un proveedor de IA, usa Compose con el perfil de Ollama (modelos locales):
 
@@ -355,7 +355,7 @@ La demo trae una base de ventas de ejemplo con su modelo semántico, para probar
 
 | Documento | Para qué |
 |---|---|
-| [Visión](docs/VISION.md) | Problema, usuarios, alcance y qué **no** es ChatWithData |
+| [Visión](docs/VISION.md) | Problema, usuarios, alcance y qué **no** es AskYourData |
 | [Arquitectura](docs/ARQUITECTURA.md) | Componentes, secuencias, modelo de datos, estructura del repo |
 | [Flujo conversacional](docs/FLUJO_CONVERSACIONAL.md) | Estados del agente, cuándo pregunta, cómo resuelve fechas, eventos SSE |
 | [Modelo semántico](docs/MODELO_SEMANTICO.md) | Formatos de importación, métricas, tablas resumidas, roles |
@@ -385,12 +385,12 @@ Si encuentras una vulnerabilidad, **no abras un issue público**: repórtala en 
 
 <div align="center">
 
-<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/author-light-es.svg"></picture></a>
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-light-es.svg"></picture></a>
 
-<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/linkedin-es.svg" height="36"></a>
-<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20ChatWithData%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/whatsapp-es.svg" height="36"></a>
-<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/telegram-es.svg" height="36"></a>
-<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/email-es.svg" height="36"></a>
-<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/website-es.svg" height="36"></a>
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/linkedin-es.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20AskYourData%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/whatsapp-es.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/telegram-es.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/email-es.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/website-es.svg" height="36"></a>
 
 </div>

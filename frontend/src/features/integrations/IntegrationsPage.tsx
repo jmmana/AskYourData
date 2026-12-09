@@ -153,7 +153,7 @@ export function IntegrationsPage() {
             <Plug className="size-6" aria-hidden /> Integraciones
           </h1>
           <p className="text-muted-foreground">
-            API keys de las aplicaciones que integran ChatWithData.
+            API keys de las aplicaciones que integran AskYourData.
           </p>
         </div>
         <Button

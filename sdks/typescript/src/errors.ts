@@ -1,5 +1,5 @@
 /** La API respondió con un error HTTP (`{"error": {"code", "message", "details"}}`). */
-export class ChatWithDataError extends Error {
+export class AskYourDataError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
@@ -7,11 +7,11 @@ export class ChatWithDataError extends Error {
     readonly details: Record<string, unknown> = {},
   ) {
     super(`${status} ${code}: ${message}`);
-    this.name = "ChatWithDataError";
+    this.name = "AskYourDataError";
   }
 }
 
-export async function errorFromResponse(response: Response): Promise<ChatWithDataError> {
+export async function errorFromResponse(response: Response): Promise<AskYourDataError> {
   let body: unknown;
   try {
     body = await response.json();
@@ -22,7 +22,7 @@ export async function errorFromResponse(response: Response): Promise<ChatWithDat
   const error = record.error as Record<string, unknown> | undefined;
   if (error && typeof error === "object") {
     const details = error.details && typeof error.details === "object" ? error.details : {};
-    return new ChatWithDataError(
+    return new AskYourDataError(
       response.status,
       String(error.code ?? "http_error"),
       String(error.message ?? ""),
@@ -30,9 +30,9 @@ export async function errorFromResponse(response: Response): Promise<ChatWithDat
     );
   }
   if ("detail" in record) {
-    return new ChatWithDataError(response.status, "validation_error", "Petición inválida", {
+    return new AskYourDataError(response.status, "validation_error", "Petición inválida", {
       detail: record.detail,
     });
   }
-  return new ChatWithDataError(response.status, "http_error", `Respuesta inesperada (${response.status})`);
+  return new AskYourDataError(response.status, "http_error", `Respuesta inesperada (${response.status})`);
 }

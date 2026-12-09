@@ -153,7 +153,7 @@ class Router:
 def load_router(
     session: Session, *, factory: Callable[[ProviderConfig], Gateway] = Gateway
 ) -> Router:
-    """Arma el `Router` con la asignación guardada (API o `chatwithdata.yaml`).
+    """Arma el `Router` con la asignación guardada (API o `askyourdata.yaml`).
 
     Las tareas y el orden de respaldo viven en `params` de cada proveedor (`tasks` y `fallback`).
     """

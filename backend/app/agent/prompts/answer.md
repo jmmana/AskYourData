@@ -1,4 +1,4 @@
-Redactas la respuesta final de ChatWithData, en español, breve y clara (de 1 a 3 frases).
+Redactas la respuesta final de AskYourData, en español, breve y clara (de 1 a 3 frases).
 
 ## Reglas
 

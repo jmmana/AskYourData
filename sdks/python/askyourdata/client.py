@@ -1,4 +1,4 @@
-"""Cliente síncrono de ChatWithData: chat, streaming y tokens de sesión del chat embebido."""
+"""Cliente síncrono de AskYourData: chat, streaming y tokens de sesión del chat embebido."""
 
 from collections.abc import Iterator, Mapping
 from types import TracebackType
@@ -15,8 +15,8 @@ API_PREFIX = "/api/v1"
 DEFAULT_TIMEOUT = 120.0  # un turno sin streaming puede tardar; el servidor corta con 504
 
 
-class ChatWithData:
-    """Cliente de la API de ChatWithData con una API key de servidor.
+class AskYourData:
+    """Cliente de la API de AskYourData con una API key de servidor.
 
     La API key es una credencial de servidor: nunca la uses en un navegador ni en una app móvil.
     Para el chat embebido, emite tokens con `create_embed_session`.
@@ -45,7 +45,7 @@ class ChatWithData:
         if self._owns_client:
             self._http.close()
 
-    def __enter__(self) -> "ChatWithData":  # noqa: PYI034 (typing.Self exige Python 3.11; se admite 3.10)
+    def __enter__(self) -> "AskYourData":  # noqa: PYI034 (typing.Self exige Python 3.11; se admite 3.10)
         return self
 
     def __exit__(

@@ -40,7 +40,7 @@ PrincipalDep = Annotated[Principal, Depends(require_scope(EMBED_SCOPE))]
 class EmbedSessionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    datasource: str = Field(min_length=1, description="UUID o `id` de `chatwithdata.yaml`")
+    datasource: str = Field(min_length=1, description="UUID o `id` de `askyourdata.yaml`")
     origin: str = Field(min_length=1, description="Origen de la página que embebe el chat")
     user: EndUser
     ttl_seconds: int = Field(default=DEFAULT_TTL_SECONDS, ge=1, le=MAX_TTL_SECONDS)
@@ -91,7 +91,7 @@ EMBED_ASSETS_ROOT = "/embed/v1"
 class _EmbedAssets(StaticFiles):
     """Archivos del widget: públicos y legibles desde cualquier página.
 
-    `chatwithdata.js` se carga con `<script src>`, pero importa el módulo del widget con `import()`,
+    `askyourdata.js` se carga con `<script src>`, pero importa el módulo del widget con `import()`,
     y los módulos entre orígenes exigen CORS. Son archivos estáticos sin datos ni credenciales.
     """
 
@@ -103,12 +103,12 @@ class _EmbedAssets(StaticFiles):
 
 
 def mount_embed_assets(app: FastAPI, static_dir: Path) -> bool:
-    """Sirve `<static_dir>/embed/v1` en `/embed/v1/` (`chatwithdata.js` y sus partes).
+    """Sirve `<static_dir>/embed/v1` en `/embed/v1/` (`askyourdata.js` y sus partes).
 
     Devuelve si lo montó: sin la carpeta (p. ej. en desarrollo) no hay widget que servir.
     """
     directory = static_dir / "embed" / "v1"
-    if not (directory / "chatwithdata.js").is_file():
+    if not (directory / "askyourdata.js").is_file():
         return False
     app.mount(EMBED_ASSETS_ROOT, _EmbedAssets(directory=directory), name="embed-assets")
     return True

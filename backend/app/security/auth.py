@@ -64,7 +64,7 @@ def normalize_email(email: str) -> str:
 
 
 def get_secret_key() -> str:
-    """Llave de firma de los JWT: derivada con HKDF de `CHATWITHDATA_SECRET_KEY` y distinta de la
+    """Llave de firma de los JWT: derivada con HKDF de `ASKYOURDATA_SECRET_KEY` y distinta de la
     que cifra credenciales (`crypto.jwt_signing_key`). Sin llave en desarrollo se usa una temporal y
     en producción el arranque falla."""
     return jwt_signing_key()
@@ -211,14 +211,14 @@ def user_from_refresh_token(session: Session, token: str) -> User:
 def ensure_initial_admin(session: Session) -> User | None:
     """Crea el administrador inicial si no hay ninguno.
 
-    Usa `CHATWITHDATA_ADMIN_EMAIL` y `CHATWITHDATA_ADMIN_PASSWORD`.
+    Usa `ASKYOURDATA_ADMIN_EMAIL` y `ASKYOURDATA_ADMIN_PASSWORD`.
     """
-    email = os.environ.get("CHATWITHDATA_ADMIN_EMAIL")
-    password = os.environ.get("CHATWITHDATA_ADMIN_PASSWORD")
+    email = os.environ.get("ASKYOURDATA_ADMIN_EMAIL")
+    password = os.environ.get("ASKYOURDATA_ADMIN_PASSWORD")
     if not email or not password:
         if session.scalar(select(User).limit(1)) is None:
             logger.warning(
-                "No hay usuarios y faltan CHATWITHDATA_ADMIN_EMAIL o CHATWITHDATA_ADMIN_PASSWORD: "
+                "No hay usuarios y faltan ASKYOURDATA_ADMIN_EMAIL o ASKYOURDATA_ADMIN_PASSWORD: "
                 "nadie podrá iniciar sesión. Defínelas y reinicia para crear el administrador "
                 "inicial."
             )

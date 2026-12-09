@@ -3,12 +3,12 @@
 # contenedor (docs/adr/0008-imagen-unica-con-sqlite.md).
 set -eu
 
-DATA_DIR="${CHATWITHDATA_DATA_DIR:-/data}"
+DATA_DIR="${ASKYOURDATA_DATA_DIR:-/data}"
 mkdir -p "$DATA_DIR"
 
 # Llave de cifrado de credenciales. Si no viene del entorno, se genera una vez
 # y se guarda en el volumen, para que las credenciales sobrevivan a reinicios.
-if [ -z "${CHATWITHDATA_SECRET_KEY:-}" ]; then
+if [ -z "${ASKYOURDATA_SECRET_KEY:-}" ]; then
     KEY_FILE="$DATA_DIR/secret.key"
     if [ ! -s "$KEY_FILE" ]; then
         (
@@ -17,18 +17,18 @@ if [ -z "${CHATWITHDATA_SECRET_KEY:-}" ]; then
                 > "$KEY_FILE.tmp"
         )
         mv "$KEY_FILE.tmp" "$KEY_FILE"
-        echo "chatwithdata: se generó la llave de cifrado en $KEY_FILE." \
-            "En producción define CHATWITHDATA_SECRET_KEY desde tu gestor de secretos." >&2
+        echo "askyourdata: se generó la llave de cifrado en $KEY_FILE." \
+            "En producción define ASKYOURDATA_SECRET_KEY desde tu gestor de secretos." >&2
     fi
-    CHATWITHDATA_SECRET_KEY="$(cat "$KEY_FILE")"
-    export CHATWITHDATA_SECRET_KEY
+    ASKYOURDATA_SECRET_KEY="$(cat "$KEY_FILE")"
+    export ASKYOURDATA_SECRET_KEY
 fi
 
 alembic upgrade head
 
 # Base de demostración «Ventas» y su fuente, solo la primera vez.
-# CHATWITHDATA_DEMO=0 (o false, no, off) la desactiva.
-case "$(printf '%s' "${CHATWITHDATA_DEMO:-true}" | tr 'A-Z' 'a-z')" in
+# ASKYOURDATA_DEMO=0 (o false, no, off) la desactiva.
+case "$(printf '%s' "${ASKYOURDATA_DEMO:-true}" | tr 'A-Z' 'a-z')" in
     0|false|no|off) ;;
     *)
         DEMO_DB="$DATA_DIR/demo/ventas.db"
@@ -36,7 +36,7 @@ case "$(printf '%s' "${CHATWITHDATA_DEMO:-true}" | tr 'A-Z' 'a-z')" in
             mkdir -p "$DATA_DIR/demo"
             python -m app.demo.seed --out "$DEMO_DB.tmp" > /dev/null
             mv "$DEMO_DB.tmp" "$DEMO_DB"
-            echo "chatwithdata: base de demostración creada en $DEMO_DB" >&2
+            echo "askyourdata: base de demostración creada en $DEMO_DB" >&2
         fi
         python -m app.demo.bootstrap >&2
         ;;

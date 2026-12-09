@@ -12,7 +12,7 @@ const frontend = fileURLToPath(new URL("../frontend", import.meta.url));
  */
 function resolveFromEmbed(): Plugin {
   return {
-    name: "chatwithdata-resolve-from-embed",
+    name: "askyourdata-resolve-from-embed",
     enforce: "pre",
     async resolveId(id, importer, options) {
       if (!importer?.startsWith(frontend)) return null;

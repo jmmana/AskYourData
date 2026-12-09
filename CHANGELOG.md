@@ -6,18 +6,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
-- SDKs oficiales `chatwithdata` (Python) y `@chatwithdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
-- App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/chatwithdata-token` y `<chatwithdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.
+- SDKs oficiales `askyourdata` (Python) y `@askyourdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
+- App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/askyourdata-token` y `<askyourdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.
 
 ### Cambiado
 
-- El proyecto se llama ahora **ChatWithData** (antes ChatIApp) y vive en [jmmana/ChatWithData](https://github.com/jmmana/ChatWithData). Si venías de la v0.1.0:
-  - Variables de entorno: `CHATIAPP_*` pasa a `CHATWITHDATA_*` (por ejemplo `CHATWITHDATA_SECRET_KEY`).
-  - Archivo de configuración: `chatiapp.yaml` pasa a `chatwithdata.yaml`.
-  - Imagen: `ghcr.io/jmmana/chatiapp` pasa a `ghcr.io/jmmana/chatwithdata`; el chart de Helm está en `deploy/helm/chatwithdata`.
-  - API keys: las nuevas empiezan por `cwd_`; las `chia_` emitidas con la v0.1.0 dejan de valer y hay que crearlas de nuevo.
-  - Chat embebido: `<chatiapp-chat>` pasa a `<chatwithdata-chat>`, el script a `/embed/v1/chatwithdata.js` y las variables CSS a `--chatwithdata-*`.
-  - Métricas Prometheus: el prefijo `chatiapp_` pasa a `chatwithdata_`.
+- El proyecto se llama ahora **AskYourData** (antes ChatWithData, y antes ChatIApp) y vive en [jmmana/AskYourData](https://github.com/jmmana/AskYourData). Al ser un proyecto sin publicar, solo se leen los nombres nuevos. Si venías de una versión anterior:
+  - Variables de entorno: `CHATWITHDATA_*` (y `CHATIAPP_*` de la v0.1.0) pasan a `ASKYOURDATA_*` (por ejemplo `ASKYOURDATA_SECRET_KEY`).
+  - Archivo de configuración: `chatwithdata.yaml` pasa a `askyourdata.yaml`.
+  - Imagen: `ghcr.io/jmmana/chatwithdata` pasa a `ghcr.io/jmmana/askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
+  - API keys: las nuevas empiezan por `ayd_`. Las `cwd_` ya emitidas se siguen verificando; las `chia_` de la v0.1.0 dejan de valer y hay que crearlas de nuevo.
+  - Chat embebido: `<chatwithdata-chat>` pasa a `<askyourdata-chat>`, el script a `/embed/v1/askyourdata.js` y las variables CSS a `--askyourdata-*`.
+  - SDKs: `chatwithdata` (PyPI) pasa a `askyourdata` y `@chatwithdata/client` (npm) a `@askyourdata/client`.
+  - Métricas Prometheus: los prefijos `chatiapp_` y `chatwithdata_` pasan a `askyourdata_`.
 
 ## [0.1.0] - 2026-11-27
 
@@ -31,7 +32,7 @@ Primera versión usable: pregunta a tu base de datos en lenguaje natural y recib
 - Hub de proveedores de IA con enrutamiento por tarea y respaldo entre proveedores; Ollama local incluido.
 - Niveles de privacidad hacia el modelo (`schema`, `aggregates`, `samples`) y defensa contra inyección de prompt directa e indirecta, con pruebas.
 - Usuarios y roles, «Ver como», claves de API, auditoría y métricas Prometheus.
-- Integración en otras apps: `POST /api/v1/chat` sin streaming, chat embebible (`<chatiapp-chat>` y paquete React) con sesiones de corta duración, contrato `/api/v1` versionado con OpenAPI publicado en `docs/openapi/v1.json` y control de cambios incompatibles en CI.
+- Integración en otras apps: `POST /api/v1/chat` sin streaming, chat embebible (`<askyourdata-chat>` y paquete React) con sesiones de corta duración, contrato `/api/v1` versionado con OpenAPI publicado en `docs/openapi/v1.json` y control de cambios incompatibles en CI.
 - Pantalla de evaluación para comparar proveedores y runner de evaluación con planes grabados que corre en CI y exige 100 %.
 - Demo «Ventas (demo)» creada al arrancar; imagen única con SQLite y perfiles de Compose para PostgreSQL y Ollama; chart de Helm para Kubernetes probado en `kind`.
 - Accesibilidad AA, tema oscuro y diseño responsive, con pruebas E2E en CI.

@@ -62,7 +62,7 @@ export function ProvidersPage() {
       <header className="grid gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Proveedores de IA</h1>
         <p className="text-muted-foreground">
-          Configura los modelos que usa ChatWithData y pruébalos antes de guardar.
+          Configura los modelos que usa AskYourData y pruébalos antes de guardar.
         </p>
       </header>
 

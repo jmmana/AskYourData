@@ -1,6 +1,6 @@
 # Set dorado de evaluación
 
-Preguntas con respuesta conocida para medir la exactitud de ChatWithData con cada modelo. El runner (`backend/app/eval/`, tarea aparte) compara **resultados, no texto SQL**.
+Preguntas con respuesta conocida para medir la exactitud de AskYourData con cada modelo. El runner (`backend/app/eval/`, tarea aparte) compara **resultados, no texto SQL**.
 
 ```
 evals/
@@ -74,13 +74,13 @@ Al escribir SQL a mano: cuenta solo facturas `PAGADA` salvo que la pregunta pida
 
 ## Runner por proveedor
 
-Corre todos los casos contra cada proveedor guardado en la base de la app (los de `chatwithdata.yaml` quedan ahí al arrancar), por la misma ruta que el chat. Desde `backend/`:
+Corre todos los casos contra cada proveedor guardado en la base de la app (los de `askyourdata.yaml` quedan ahí al arrancar), por la misma ruta que el chat. Desde `backend/`:
 
 ```bash
 uv run python -m app.eval run --set evals/ventas --providers claude,deepseek
 ```
 
-`--providers` son nombres de proveedor (su `id` en `chatwithdata.yaml`).
+`--providers` son nombres de proveedor (su `id` en `askyourdata.yaml`).
 
 **Control de gasto.** Con proveedores reales (todo `kind` distinto de `fake`) el comando es un **ensayo por defecto**: imprime cuántas llamadas haría (cota superior: 2 por turno) y para qué proveedores y modelos, y sale con 0 sin llamar a nadie. Para ejecutar de verdad:
 

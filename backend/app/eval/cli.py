@@ -8,8 +8,8 @@ imprime cuántas llamadas haría y a qué modelos, y sale con 0 sin llamar a nad
 hacen falta `--yes` y `--max-calls N`; la corrida se aborta antes de pasar de N llamadas. Los
 proveedores `fake` son gratis y no tienen control de gasto. Nunca se imprimen ni se escriben claves.
 
-Los proveedores se buscan por nombre en la base de la app (`CHATWITHDATA_DATABASE_URL`), donde los
-deja el arranque a partir de `chatwithdata.yaml`. Por cada uno se corre todo el set, se guarda un
+Los proveedores se buscan por nombre en la base de la app (`ASKYOURDATA_DATABASE_URL`), donde los
+deja el arranque a partir de `askyourdata.yaml`. Por cada uno se corre todo el set, se guarda un
 `EVAL_RUN` y se escriben `<set>.md` y `<set>.json` en `--out`.
 """
 

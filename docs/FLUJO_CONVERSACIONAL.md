@@ -1,6 +1,6 @@
 # Flujo conversacional
 
-Cómo ChatWithData pasa de *«¿cuánto vendí?»* a una respuesta confiable: los estados del agente, el contrato del plan, cuándo pregunta, cómo resuelve las fechas y qué eventos ve la interfaz.
+Cómo AskYourData pasa de *«¿cuánto vendí?»* a una respuesta confiable: los estados del agente, el contrato del plan, cuándo pregunta, cómo resuelve las fechas y qué eventos ve la interfaz.
 
 ## Estados del agente
 
@@ -172,18 +172,18 @@ El endpoint `POST /api/v1/chat/stream` responde con `text/event-stream`. Cada ev
 **1. Período faltante**
 
 > **Usuario:** ¿Cuánto vendí?
-> **ChatWithData:** *(razonamiento)* Métrica: Ventas netas, facturas pagadas con IVA. Falta el período.
+> **AskYourData:** *(razonamiento)* Métrica: Ventas netas, facturas pagadas con IVA. Falta el período.
 > ¿De qué período quieres ver las ventas? `Hoy` `Esta semana` `Este mes` `Mes pasado` `Este año` `Últimos 30 días`
 > **Usuario:** Este mes
-> **ChatWithData:** *(pasos)* Período: 1 – 25 nov 2026 · Tabla resumida `ventas_diarias` (la mensual no incluye el mes en curso) · SQL validado
+> **AskYourData:** *(pasos)* Período: 1 – 25 nov 2026 · Tabla resumida `ventas_diarias` (la mensual no incluye el mes en curso) · SQL validado
 > Este mes llevas **$482,3 M** en ventas netas, 12,4 % más que octubre al mismo día.
 
 **2. Entidad ambigua**
 
 > **Usuario:** Ventas del mes pasado en Bogotá
-> **ChatWithData:** Hay 3 tiendas en Bogotá. ¿Cuál quieres? `Las 3 juntas` `Bogotá Andino` `Bogotá Unicentro` `Bogotá Titán`
+> **AskYourData:** Hay 3 tiendas en Bogotá. ¿Cuál quieres? `Las 3 juntas` `Bogotá Andino` `Bogotá Unicentro` `Bogotá Titán`
 
 **3. Pregunta sobre el modelo, sin SQL**
 
 > **Usuario:** ¿Qué es el ticket promedio?
-> **ChatWithData:** Es el valor promedio por factura pagada: ventas netas divididas entre el número de facturas pagadas del período. No es aditivo: el de un año no es el promedio de los meses.
+> **AskYourData:** Es el valor promedio por factura pagada: ventas netas divididas entre el número de facturas pagadas del período. No es aditivo: el de un año no es el promedio de los meses.
