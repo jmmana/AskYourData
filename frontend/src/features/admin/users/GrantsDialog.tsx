@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { listDatasources } from "@/features/datasources/api";
 import { listRoles, type AttributeValue, type Grant, type ManagedUser } from "./api";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 /** Cada fuente: rol elegido ("" = sin acceso) y atributos como texto separado por comas. */
 type Draft = Record<string, { role: string; attributes: Record<string, string> }>;
@@ -135,9 +136,9 @@ export function GrantsDialog({ user, pending, error, onSubmit, onClose }: Props)
             );
           })}
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <Alert variant="error" className="text-sm">
               {error}
-            </p>
+            </Alert>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

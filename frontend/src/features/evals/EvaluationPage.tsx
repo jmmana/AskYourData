@@ -18,6 +18,7 @@ import { TASKS, formatLatency, initialRouting, taskLabel } from "@/features/prov
 import { listRuns, startRun, type EvalRun, type ProviderReport } from "./api";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 
 const selectClass =
   "flex h-9 rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -72,14 +73,14 @@ function UseForTask({ provider, report }: { provider: Provider | undefined; repo
         </p>
       )}
       {assign.isError && (
-        <p role="alert" className="text-xs text-destructive">
+        <Alert variant="error" className="text-xs">
           {assign.error.message}
-        </p>
+        </Alert>
       )}
       {assign.isSuccess && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <Alert variant="info" className="text-xs">
           {report.proveedor} atiende ahora la tarea «{taskLabel(task)}».
-        </p>
+        </Alert>
       )}
     </div>
   );
@@ -316,9 +317,9 @@ export function EvaluationPage() {
           </div>
         )}
         {start.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <Alert variant="error" className="text-sm">
             {start.error.message}
-          </p>
+          </Alert>
         )}
         <div>
           <Button type="submit" disabled={selected.length === 0 || running || start.isPending}>
@@ -342,9 +343,9 @@ export function EvaluationPage() {
               />
             </>
           ) : (
-            <p role="alert" className="text-sm text-destructive">
+            <Alert variant="error" className="text-sm">
               {run.error ?? "La evaluación falló."}
-            </p>
+            </Alert>
           )}
         </section>
       )}

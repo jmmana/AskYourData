@@ -17,6 +17,7 @@ import { deleteConversation, listConversations, renameConversation } from "./api
 import type { ConversationSummary } from "./api";
 import { groupConversations } from "./grouping";
 import { CONVERSATIONS_KEY } from "./queryKeys";
+import { Alert } from "@/components/ui/alert";
 
 interface Props {
   activeId: string | null;
@@ -73,9 +74,9 @@ export function Sidebar({ activeId, onSelect, onNew, onDeleted, variant = "fixed
       </Button>
 
       {conversations.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           No se pudieron cargar las conversaciones.
-        </p>
+        </Alert>
       )}
       {conversations.isSuccess && groups.length === 0 && (
         <p className="text-sm text-muted-foreground">Aún no hay conversaciones.</p>
@@ -148,9 +149,9 @@ export function Sidebar({ activeId, onSelect, onNew, onDeleted, variant = "fixed
               onChange={(event) => setTitle(event.target.value)}
             />
             {rename.isError && (
-              <p role="alert" className="text-sm text-destructive">
+              <Alert variant="error" className="text-sm">
                 {rename.error.message}
-              </p>
+              </Alert>
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
@@ -173,9 +174,9 @@ export function Sidebar({ activeId, onSelect, onNew, onDeleted, variant = "fixed
             </DialogDescription>
           </DialogHeader>
           {remove.isError && (
-            <p role="alert" className="text-sm text-destructive">
+            <Alert variant="error" className="text-sm">
               {remove.error.message}
-            </p>
+            </Alert>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>

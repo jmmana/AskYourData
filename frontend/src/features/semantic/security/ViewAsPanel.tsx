@@ -15,6 +15,7 @@ import {
 } from "./api";
 import { attributesIn, parseAttributes } from "./rules";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 const NO_ROLE = "";
 
@@ -116,9 +117,9 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
         versión publicada del modelo.
       </p>
       {dirty && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Alert variant="info" className="text-sm">
           Tienes cambios sin publicar: no se reflejan aquí hasta que publiques.
-        </p>
+        </Alert>
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -234,9 +235,9 @@ export function ViewAsPanel({ datasourceId, model, dirty }: Props) {
       </div>
 
       {localError && (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" className="text-sm">
           {localError}
-        </p>
+        </Alert>
       )}
       {result && guard && (
         <div aria-label="Resultado" className="flex flex-col gap-3">

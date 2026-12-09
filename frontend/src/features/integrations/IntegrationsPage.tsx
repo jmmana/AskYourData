@@ -24,6 +24,7 @@ import { CopyButton } from "./CopyButton";
 import { KeyFormDialog } from "./KeyFormDialog";
 import { backendSnippet, widgetSnippet } from "./snippets";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 
 const none = "—";
 const join = (items: string[]) => (items.length ? items.join(", ") : none);
@@ -87,9 +88,9 @@ function RevokeDialog({
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <Alert variant="error" className="text-sm">
             {error}
-          </p>
+          </Alert>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -166,9 +167,9 @@ export function IntegrationsPage() {
       </div>
 
       {keys.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {errorText(keys.error) ?? "No se pudieron cargar las API keys."}
-        </p>
+        </Alert>
       )}
       {keys.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">Todavía no hay API keys.</p>

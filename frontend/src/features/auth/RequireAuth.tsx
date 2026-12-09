@@ -1,14 +1,15 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
+import { Alert } from "@/components/ui/alert";
 
 export function RequireAuth() {
   const { status } = useAuth();
   const location = useLocation();
   if (status === "loading") {
     return (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
+      <Alert variant="info" className="p-6 text-sm">
         Cargando…
-      </p>
+      </Alert>
     );
   }
   if (status === "anonymous") {

@@ -9,6 +9,7 @@ import { KpiCard } from "./KpiCard";
 import { ResultTable } from "./ResultTable";
 import { detectShape } from "./shape";
 import type { ViewKind } from "./shape";
+import { Alert } from "@/components/ui/alert";
 
 // La librería de gráficos pesa más que todo el resto: se descarga solo cuando hay un gráfico.
 const ResultChart = lazy(() =>
@@ -98,10 +99,10 @@ export function ResultView({
       {view === "table" && <ResultTable result={result} {...options} />}
 
       {result.truncated && (
-        <p role="status" className="text-sm text-amber-700">
+        <Alert variant="warning" role="status" className="text-sm">
           Mostrando {new Intl.NumberFormat(locale).format(result.row_count)} de más filas; exporta o
           filtra para ver el resto
-        </p>
+        </Alert>
       )}
     </section>
   );

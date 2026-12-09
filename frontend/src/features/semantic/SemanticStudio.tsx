@@ -17,6 +17,7 @@ import { TablesTab } from "./TablesTab";
 import type { Datasource, SemanticModel, SemanticVersion } from "./types";
 import { VersionHistory } from "./VersionHistory";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 function emptyModel(datasource: Datasource): SemanticModel {
   return { version: 1, name: datasource.name, dialect: datasource.dialect };
@@ -110,9 +111,7 @@ function Editor({
       )}
 
       {conflict !== null && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-md border border-destructive p-3 text-sm"
+        <Alert variant="errorBox" as="div" className="flex flex-wrap items-center gap-3 text-sm"
         >
           <span>
             Alguien publicó la versión {conflict} antes que tú. Recarga el modelo para ver los
@@ -121,18 +120,18 @@ function Editor({
           <Button type="button" size="sm" variant="outline" disabled={reloading} onClick={reload}>
             Recargar
           </Button>
-        </div>
+        </Alert>
       )}
       {errorCount > 0 && (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" className="text-sm">
           El modelo no se publicó: corrige{" "}
           {errorCount === 1 ? "el error" : `los ${errorCount} errores`} marcados junto a cada campo.
-        </p>
+        </Alert>
       )}
       {failure && (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" className="text-sm">
           {failure}
-        </p>
+        </Alert>
       )}
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -201,11 +200,11 @@ function Loaded({ datasource }: { datasource: Datasource }) {
   if (semantic.isError) {
     const forbidden = semantic.error instanceof ApiError && semantic.error.status === 403;
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <Alert variant="error" className="text-sm">
         {forbidden
           ? "Solo los administradores pueden ver y editar el modelo semántico."
           : "No se pudo cargar el modelo semántico."}
-      </p>
+      </Alert>
     );
   }
 
@@ -258,9 +257,9 @@ export function SemanticStudio() {
       </header>
       {datasources.isPending && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {datasources.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           No se pudieron cargar las fuentes de datos.
-        </p>
+        </Alert>
       )}
       {datasources.isSuccess && !datasource && (
         <p className="text-sm text-muted-foreground">

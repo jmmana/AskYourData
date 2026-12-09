@@ -16,6 +16,7 @@ import { CATEGORIES, formatLatency, taskLabel } from "./catalog";
 import { ProviderSheet } from "./ProviderSheet";
 import { RoutingPanel } from "./RoutingPanel";
 import { TestResultView } from "./TestResultView";
+import { Alert } from "@/components/ui/alert";
 
 type Editing = { spec: CatalogEntry; provider?: Provider } | null;
 
@@ -69,9 +70,9 @@ export function ProvidersPage() {
         <p className="text-muted-foreground">Cargando proveedores…</p>
       )}
       {(providersQuery.isError || catalogQuery.isError) && (
-        <p role="alert" className="text-destructive">
+        <Alert variant="error">
           No se pudieron cargar los proveedores de IA.
-        </p>
+        </Alert>
       )}
 
       {providersQuery.isSuccess && (

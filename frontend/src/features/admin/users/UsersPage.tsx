@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { createUser, deleteUser, listUsers, putGrants, type ManagedUser, type UserInput } from "./api";
 import { GrantsDialog } from "./GrantsDialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : null);
 
@@ -68,9 +69,9 @@ function CreateDialog({
             Es administrador
           </label>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <Alert variant="error" className="text-sm">
               {error}
-            </p>
+            </Alert>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -139,9 +140,9 @@ export function UsersPage() {
       </div>
 
       {users.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {errorText(users.error) ?? "No se pudieron cargar los usuarios."}
-        </p>
+        </Alert>
       )}
       {users.data && users.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
@@ -225,9 +226,9 @@ export function UsersPage() {
               </DialogDescription>
             </DialogHeader>
             {remove.error && (
-              <p role="alert" className="text-sm text-destructive">
+              <Alert variant="error" className="text-sm">
                 {errorText(remove.error)}
-              </p>
+              </Alert>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setRemoving(null)}>

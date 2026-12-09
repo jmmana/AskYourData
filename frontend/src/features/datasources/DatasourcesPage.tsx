@@ -23,6 +23,7 @@ import {
 import { ERROR_HELP, dialectLabel, privacyLabel } from "./catalog";
 import { DatasourceForm } from "./DatasourceForm";
 import { TestResultView } from "./TestResultView";
+import { Alert } from "@/components/ui/alert";
 
 type Editing = { mode: "create" } | { mode: "edit"; datasource: Datasource } | null;
 
@@ -102,9 +103,9 @@ export function DatasourcesPage() {
 
       {query.isPending && <p className="text-muted-foreground">Cargando fuentes de datos…</p>}
       {query.isError && (
-        <p role="alert" className="text-destructive">
+        <Alert variant="error">
           No se pudieron cargar las fuentes de datos.
-        </p>
+        </Alert>
       )}
       {query.isSuccess && datasources.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">

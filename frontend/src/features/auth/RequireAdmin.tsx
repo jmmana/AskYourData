@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useAuth } from "./AuthProvider";
+import { Alert } from "@/components/ui/alert";
 
 /** Oculta la pantalla a quien no es administrador; el servidor impone el permiso de verdad. */
 export function RequireAdmin({
@@ -12,11 +13,11 @@ export function RequireAdmin({
   const { user } = useAuth();
   if (!required || user?.is_admin) return <>{children}</>;
   return (
-    <section role="alert" className="mx-auto max-w-md py-12 text-center">
+    <Alert as="section" className="mx-auto max-w-md py-12 text-center">
       <h1 className="text-xl font-semibold tracking-tight">Necesitas permisos de administrador</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Esta pantalla es solo para administradores. Pide acceso a quien administra ChatWithData.
       </p>
-    </section>
+    </Alert>
   );
 }

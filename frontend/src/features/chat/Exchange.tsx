@@ -4,6 +4,7 @@ import { Reasoning } from "./Reasoning";
 import { ResultView } from "./results/ResultView";
 import { SqlBlock } from "./SqlBlock";
 import type { TurnState } from "./turnReducer";
+import { Alert } from "@/components/ui/alert";
 
 export interface ResultFormat {
   locale?: string;
@@ -48,9 +49,9 @@ export function Exchange({
         />
       )}
       {turn.status === "streaming" && !text && turn.steps.length === 0 && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Alert variant="info" className="text-sm">
           {thinkingLabel}
-        </p>
+        </Alert>
       )}
       {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
       {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
@@ -64,9 +65,9 @@ export function Exchange({
       )}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive">
+          <Alert variant="error" className="text-sm">
             {turn.error.message}
-          </p>
+          </Alert>
           {live && turn.error.recoverable && onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
               Reintentar

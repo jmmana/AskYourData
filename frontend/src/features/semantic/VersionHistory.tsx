@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listVersions } from "./api";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 
 const dateFormat = new Intl.DateTimeFormat("es", {
   dateStyle: "medium",
@@ -18,9 +19,9 @@ export function VersionHistory({ datasourceId }: { datasourceId: string }) {
   if (versions.isPending) return <p className="text-sm text-muted-foreground">Cargando…</p>;
   if (versions.isError) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <Alert variant="error" className="text-sm">
         No se pudo cargar el historial.
-      </p>
+      </Alert>
     );
   }
   if (versions.data.length === 0) {

@@ -6,6 +6,7 @@ import { issuesFrom } from "../api";
 import type { Datasource, SemanticModel } from "../types";
 import { previewImport, previewIntrospection } from "./api";
 import type { ImportPreview } from "./types";
+import { Alert } from "@/components/ui/alert";
 
 const ACCEPT = ".sql,.csv,.xlsx,.yaml,.yml,.json";
 
@@ -228,13 +229,13 @@ export function ImportTab({ datasource, onApply }: Props) {
 
       {start.isPending && <p className="text-sm text-muted-foreground">Leyendo…</p>}
       {errors.length > 0 && (
-        <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" as="div" className="text-sm">
           <ul className="flex flex-col gap-1">
             {errors.map((line, index) => (
               <li key={index}>{line}</li>
             ))}
           </ul>
-        </div>
+        </Alert>
       )}
       {source && (
         <Preview

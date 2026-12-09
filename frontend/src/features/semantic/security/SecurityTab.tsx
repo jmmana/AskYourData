@@ -11,6 +11,7 @@ import type { RoleFilter, SecurityRole, SemanticModel, SemanticSecurity } from "
 import { conditionProblem, summaryWarnings } from "./rules";
 import { ViewAsPanel } from "./ViewAsPanel";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 interface Props {
   datasourceId: string;
@@ -83,10 +84,8 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
   return (
     <div className="flex flex-col gap-6">
       {warnings.length > 0 && (
-        <div
-          role="alert"
-          aria-label="Advertencias de seguridad"
-          className="flex flex-col gap-1 rounded-md border border-destructive p-3 text-sm"
+        <Alert variant="errorBox" as="div"
+          aria-label="Advertencias de seguridad" className="flex flex-col gap-1 text-sm"
         >
           <p className="font-medium">Tablas resumidas sin filtro</p>
           <ul className="list-disc pl-5">
@@ -98,7 +97,7 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
               </li>
             ))}
           </ul>
-        </div>
+        </Alert>
       )}
 
       <div className="flex flex-col gap-1 md:max-w-sm">

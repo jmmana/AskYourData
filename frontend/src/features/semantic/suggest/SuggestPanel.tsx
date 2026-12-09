@@ -13,6 +13,7 @@ import {
   suggestionKey,
   type Suggestion,
 } from "./suggest";
+import { Alert } from "@/components/ui/alert";
 
 interface Props {
   datasourceId: string;
@@ -62,14 +63,14 @@ export function SuggestPanel({ datasourceId, model, onChange }: Props) {
         </p>
       </div>
       {failure && (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" className="text-sm">
           {failure}
-        </p>
+        </Alert>
       )}
       {pending !== null && list.length === 0 && !failure && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Alert variant="info" className="text-sm">
           No hay sugerencias pendientes.
-        </p>
+        </Alert>
       )}
       {list.length > 0 && (
         <section aria-label="Sugerencias de la IA" className="rounded-md border p-3">

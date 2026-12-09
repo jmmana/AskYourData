@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Datasource, DatasourceInput, Dialect, Privacy } from "./api";
 import { DIALECTS, PRIVACY_LEVELS } from "./catalog";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 interface Props {
   /** Si viene, el formulario edita esa fuente; si no, crea una nueva. */
@@ -168,9 +169,9 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
       </div>
 
       {message && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {message}
-        </p>
+        </Alert>
       )}
 
       <div className="flex justify-end gap-2">

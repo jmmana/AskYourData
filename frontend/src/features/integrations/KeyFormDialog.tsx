@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SCOPES, type ApiKey, type ApiKeyInput, type Scope } from "./api";
+import { Alert } from "@/components/ui/alert";
 
 const list = (text: string) =>
   text
@@ -132,9 +133,9 @@ export function KeyFormDialog({ apiKey, pending, error, onSubmit, onClose }: Pro
             <Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <Alert variant="error" className="text-sm">
               {error}
-            </p>
+            </Alert>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

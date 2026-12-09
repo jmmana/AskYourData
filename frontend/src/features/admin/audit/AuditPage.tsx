@@ -24,6 +24,7 @@ import {
 } from "./api";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
@@ -265,9 +266,9 @@ export function AuditPage() {
       </form>
 
       {(audit.isError || download.isError) && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {errorText(audit.error) ?? errorText(download.error) ?? "No se pudo completar la operación."}
-        </p>
+        </Alert>
       )}
       {audit.data?.items.length === 0 && (
         <p className="text-sm text-muted-foreground">No hay turnos con esos filtros.</p>

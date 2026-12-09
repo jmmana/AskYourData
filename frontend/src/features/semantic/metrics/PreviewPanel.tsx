@@ -11,6 +11,7 @@ import { ColumnSelect } from "../ColumnSelect";
 import { selectClass } from "../styles";
 import type { PreviewFilter, SemanticModel } from "../types";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 const OPERATORS = ["=", "!=", ">", ">=", "<", "<=", "in", "contains"];
 
@@ -219,9 +220,9 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
       </form>
 
       {preview.isError && (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm">
+        <Alert variant="errorBox" className="text-sm">
           {describeError(preview.error)}
-        </p>
+        </Alert>
       )}
 
       {result && (
@@ -244,11 +245,11 @@ export function PreviewPanel({ datasourceId, dialect, model, initialMetric }: Pr
             <code>{formatSql(result.sql, dialect)}</code>
           </pre>
           {result.guard.violations.length > 0 && (
-            <ul role="alert" className="text-sm text-destructive">
+            <Alert variant="error" as="ul" className="text-sm">
               {result.guard.violations.map((v) => (
                 <li key={`${v.code}:${v.message}`}>{v.message}</li>
               ))}
-            </ul>
+            </Alert>
           )}
           {result.filters_applied.length > 0 && (
             <div>

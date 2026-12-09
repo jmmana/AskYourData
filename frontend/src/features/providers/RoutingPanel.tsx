@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { putRouting, type Provider } from "./api";
 import { TASKS, initialRouting } from "./catalog";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -146,14 +147,14 @@ export function RoutingPanel({ providers }: { providers: Provider[] }) {
       </div>
 
       {save.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {save.error.message}
-        </p>
+        </Alert>
       )}
       {save.isSuccess && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Alert variant="info" className="text-sm">
           Asignación guardada.
-        </p>
+        </Alert>
       )}
       <div className="flex justify-end">
         <Button onClick={() => save.mutate()} disabled={save.isPending}>

@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "./AuthProvider";
+import { Alert } from "@/components/ui/alert";
 
 export function LoginPage() {
   const { status, login } = useAuth();
@@ -69,9 +70,9 @@ export function LoginPage() {
           />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <Alert variant="error" className="text-sm">
             {error}
-          </p>
+          </Alert>
         )}
         <Button type="submit" disabled={submitting}>
           {submitting ? "Entrando…" : "Entrar"}

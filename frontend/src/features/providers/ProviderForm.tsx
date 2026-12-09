@@ -13,6 +13,7 @@ import type {
 } from "./api";
 import { TestResultView } from "./TestResultView";
 import { SelectField } from "@/components/ui/select-field";
+import { Alert } from "@/components/ui/alert";
 
 interface Props {
   /** Entrada del catálogo: de ella sale todo el formulario. */
@@ -241,9 +242,9 @@ export function ProviderForm({
       </div>
 
       {message && (
-        <p role="alert" className="text-sm text-destructive">
+        <Alert variant="error" className="text-sm">
           {message}
-        </p>
+        </Alert>
       )}
 
       <div className="flex items-center justify-between gap-2">
