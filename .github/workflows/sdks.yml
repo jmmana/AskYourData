@@ -35,7 +35,7 @@ jobs:
       - name: Python (ruff, mypy y pytest)
         working-directory: sdks/python
         run: |
-          uv run --with ruff --with mypy --with pytest --with httpx --with pydantic bash -c "ruff format --check . && ruff check . && mypy chatiapp && pytest -q"
+          uv run --with ruff --with mypy --with pytest --with httpx --with pydantic bash -c "ruff format --check . && ruff check . && mypy chatwithdata && pytest -q"
       - name: TypeScript (lint, pruebas y build)
         working-directory: sdks/typescript
         run: |

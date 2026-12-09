@@ -6,7 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
-- SDKs oficiales `chatiapp` (Python) y `@chatiapp/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
+- SDKs oficiales `chatwithdata` (Python) y `@chatwithdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
+
+### Cambiado
+
+- El proyecto se llama ahora **ChatWithData** (antes ChatIApp) y vive en [jmmana/ChatWithData](https://github.com/jmmana/ChatWithData). Si venías de la v0.1.0:
+  - Variables de entorno: `CHATIAPP_*` pasa a `CHATWITHDATA_*` (por ejemplo `CHATWITHDATA_SECRET_KEY`).
+  - Archivo de configuración: `chatiapp.yaml` pasa a `chatwithdata.yaml`.
+  - Imagen: `ghcr.io/jmmana/chatiapp` pasa a `ghcr.io/jmmana/chatwithdata`; el chart de Helm está en `deploy/helm/chatwithdata`.
+  - API keys: las nuevas empiezan por `cwd_`; las `chia_` emitidas con la v0.1.0 dejan de valer y hay que crearlas de nuevo.
+  - Chat embebido: `<chatiapp-chat>` pasa a `<chatwithdata-chat>`, el script a `/embed/v1/chatwithdata.js` y las variables CSS a `--chatwithdata-*`.
+  - Métricas Prometheus: el prefijo `chatiapp_` pasa a `chatwithdata_`.
 
 ## [0.1.0] - 2026-11-27
 

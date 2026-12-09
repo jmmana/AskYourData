@@ -1,5 +1,5 @@
 // Dos orígenes distintos para la prueba E2E:
-//   · ChatIApp simulado (puerto 4101): sirve /embed/v1/* desde dist/ y un /api/v1/chat/stream falso.
+//   · ChatWithData simulado (puerto 4101): sirve /embed/v1/* desde dist/ y un /api/v1/chat/stream falso.
 //   · Página anfitriona (puerto 4102): otra app con sus propios estilos que embebe el widget.
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,7 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-export const CHATIAPP = "http://localhost:4101";
+export const CHATWITHDATA = "http://localhost:4101";
 export const HOST = "http://localhost:4102";
 const DATASOURCE = "11111111-1111-4111-8111-111111111111";
 
@@ -15,7 +15,7 @@ const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (n) =>
   `${b64({ alg: "HS256" })}.${b64({ ds: DATASOURCE, exp: 4_102_444_800, n })}.firma`;
 
-/** Lo que el ChatIApp simulado vio: la prueba lo consulta en /__requests. */
+/** Lo que el ChatWithData simulado vio: la prueba lo consulta en /__requests. */
 const requests = [];
 let tokensIssued = 0;
 
@@ -31,8 +31,8 @@ const turn = (text) =>
 
 const MIME = { ".js": "text/javascript", ".css": "text/css" };
 
-const chatiapp = createServer((req, res) => {
-  const url = new URL(req.url ?? "/", CHATIAPP);
+const chatwithdata = createServer((req, res) => {
+  const url = new URL(req.url ?? "/", CHATWITHDATA);
   const origin = req.headers.origin;
   if (origin) res.setHeader("Access-Control-Allow-Origin", origin === HOST ? origin : "null");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
@@ -77,24 +77,24 @@ const PAGE = `<!doctype html>
     h1 { font-size: 40px; color: rgb(0, 128, 0); }
     p, button, textarea, h2, ul, li, section, div { color: rgb(255, 0, 0) !important; }
     textarea { background: rgb(255, 255, 0) !important; border: 5px solid rgb(0, 0, 255) !important; }
-    chatiapp-chat { height: 520px; --chatiapp-accent: rgb(200, 30, 90); --chatiapp-radius: 2px; }
+    chatwithdata-chat { height: 520px; --chatwithdata-accent: rgb(200, 30, 90); --chatwithdata-radius: 2px; }
   </style>
 </head>
 <body>
   <h1 id="titulo">Mi tienda</h1>
   <p id="parrafo">Texto de la página anfitriona.</p>
   <textarea id="fuera"></textarea>
-  <chatiapp-chat base-url="${CHATIAPP}" lang="es" theme="light" show-sql="false"></chatiapp-chat>
-  <script src="${CHATIAPP}/embed/v1/chatiapp.js" defer></script>
+  <chatwithdata-chat base-url="${CHATWITHDATA}" lang="es" theme="light" show-sql="false"></chatwithdata-chat>
+  <script src="${CHATWITHDATA}/embed/v1/chatwithdata.js" defer></script>
   <script>
     window.__events = [];
-    const chat = document.querySelector("chatiapp-chat");
+    const chat = document.querySelector("chatwithdata-chat");
     chat.getToken = async () => {
-      const r = await fetch("/chatiapp-token", { method: "POST", credentials: "include" });
+      const r = await fetch("/chatwithdata-token", { method: "POST", credentials: "include" });
       return (await r.json()).token;
     };
     for (const name of ["answer", "clarification", "error"]) {
-      chat.addEventListener("chatiapp:" + name, (e) =>
+      chat.addEventListener("chatwithdata:" + name, (e) =>
         window.__events.push({ name, detail: e.detail }));
     }
   </script>
@@ -102,13 +102,13 @@ const PAGE = `<!doctype html>
 </html>`;
 
 const host = createServer((req, res) => {
-  if (req.url === "/chatiapp-token" && req.method === "POST") {
+  if (req.url === "/chatwithdata-token" && req.method === "POST") {
     res.setHeader("Content-Type", "application/json");
     return void res.end(JSON.stringify({ token: token(++tokensIssued) }));
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(PAGE);
 });
 
-chatiapp.listen(4101, "127.0.0.1");
+chatwithdata.listen(4101, "127.0.0.1");
 host.listen(4102, "127.0.0.1");
-console.log(`ChatIApp simulado en ${CHATIAPP}, página anfitriona en ${HOST}`);
+console.log(`ChatWithData simulado en ${CHATWITHDATA}, página anfitriona en ${HOST}`);

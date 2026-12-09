@@ -14,7 +14,7 @@ export const TASKS: { value: Task; label: string; help: string }[] = [
   { value: "suggest", label: "Sugerencias", help: "Propone preguntas y descripciones." },
 ];
 
-/** Asignación actual a partir de lo guardado; los proveedores de `chatiapp.yaml` no se reasignan. */
+/** Asignación actual a partir de lo guardado; los proveedores de `chatwithdata.yaml` no se reasignan. */
 export function initialRouting(editable: Provider[]) {
   const tasks: Partial<Record<Task, string>> = {};
   for (const { value } of TASKS) {

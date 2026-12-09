@@ -1,16 +1,16 @@
 # Bases de datos
 
-ChatIApp se conecta con [SQLAlchemy 2](https://www.sqlalchemy.org/) y habla cada dialecto con [sqlglot](https://github.com/tobymao/sqlglot). El motor arma el SQL en el dialecto de la fuente y el guardián lo valida en ese mismo dialecto.
+ChatWithData se conecta con [SQLAlchemy 2](https://www.sqlalchemy.org/) y habla cada dialecto con [sqlglot](https://github.com/tobymao/sqlglot). El motor arma el SQL en el dialecto de la fuente y el guardián lo valida en ese mismo dialecto.
 
 ## Motores soportados
 
 | Motor | Dialecto sqlglot | Driver (extra de instalación) | URL de ejemplo |
 |---|---|---|---|
-| PostgreSQL | `postgres` | `psycopg` (`postgres`) | `postgresql+psycopg://chatiapp_ro:***@host:5432/ventas` |
+| PostgreSQL | `postgres` | `psycopg` (`postgres`) | `postgresql+psycopg://chatwithdata_ro:***@host:5432/ventas` |
 | Amazon Redshift | `redshift` | `psycopg` (`postgres`) | `postgresql+psycopg://…:5439/dev` |
-| SQL Server / Azure SQL | `tsql` | `pyodbc` (`sqlserver`) | `mssql+pyodbc://chatiapp_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server` |
-| MySQL / MariaDB | `mysql` | `pymysql` (`mysql`) | `mysql+pymysql://chatiapp_ro:***@host:3306/ventas` |
-| Oracle | `oracle` | `oracledb` (`oracle`) | `oracle+oracledb://chatiapp_ro:***@host:1521/?service_name=VENTAS` |
+| SQL Server / Azure SQL | `tsql` | `pyodbc` (`sqlserver`) | `mssql+pyodbc://chatwithdata_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server` |
+| MySQL / MariaDB | `mysql` | `pymysql` (`mysql`) | `mysql+pymysql://chatwithdata_ro:***@host:3306/ventas` |
+| Oracle | `oracle` | `oracledb` (`oracle`) | `oracle+oracledb://chatwithdata_ro:***@host:1521/?service_name=VENTAS` |
 | Snowflake | `snowflake` | `snowflake-sqlalchemy` (`snowflake`) | `snowflake://usuario:***@cuenta/BD/ESQUEMA?warehouse=WH` |
 | Google BigQuery | `bigquery` | `sqlalchemy-bigquery` (`bigquery`) | `bigquery://proyecto/dataset` |
 | SQLite | `sqlite` | incluido | `sqlite:///./demo/ventas.db` |
@@ -48,11 +48,11 @@ Cada motor se activa con una variable de entorno; sin ella, sus pruebas se omite
 
 | Variable | Ejemplo |
 |---|---|
-| `CHATIAPP_IT_POSTGRES_URL` | `postgresql+psycopg://usuario:clave@localhost:5432/ventas` |
-| `CHATIAPP_IT_MYSQL_URL` | `mysql+pymysql://usuario:clave@localhost:3306/ventas` |
-| `CHATIAPP_IT_TSQL_URL` | `mssql+pyodbc://sa:clave@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes` |
+| `CHATWITHDATA_IT_POSTGRES_URL` | `postgresql+psycopg://usuario:clave@localhost:5432/ventas` |
+| `CHATWITHDATA_IT_MYSQL_URL` | `mysql+pymysql://usuario:clave@localhost:3306/ventas` |
+| `CHATWITHDATA_IT_TSQL_URL` | `mssql+pyodbc://sa:clave@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes` |
 
-Las bases de PostgreSQL y MySQL deben existir y estar vacías (las pruebas reemplazan las tablas de la demo). En SQL Server la URL apunta al servidor y las pruebas crean la base `chatiapp_it`. Con los extras instalados (`uv sync --extra postgres --extra mysql --extra sqlserver`):
+Las bases de PostgreSQL y MySQL deben existir y estar vacías (las pruebas reemplazan las tablas de la demo). En SQL Server la URL apunta al servidor y las pruebas crean la base `chatwithdata_it`. Con los extras instalados (`uv sync --extra postgres --extra mysql --extra sqlserver`):
 
 ```bash
 cd backend && uv run pytest tests/integration -m integration
@@ -67,29 +67,29 @@ El guardián es una capa de defensa, **no la única**. La primera es que el usua
 **PostgreSQL**
 
 ```sql
-CREATE ROLE chatiapp_ro LOGIN PASSWORD '<contraseña>';
-GRANT CONNECT ON DATABASE ventas TO chatiapp_ro;
-GRANT USAGE ON SCHEMA public TO chatiapp_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO chatiapp_ro;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO chatiapp_ro;
-ALTER ROLE chatiapp_ro SET default_transaction_read_only = on;
-ALTER ROLE chatiapp_ro SET statement_timeout = '30s';
+CREATE ROLE chatwithdata_ro LOGIN PASSWORD '<contraseña>';
+GRANT CONNECT ON DATABASE ventas TO chatwithdata_ro;
+GRANT USAGE ON SCHEMA public TO chatwithdata_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO chatwithdata_ro;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO chatwithdata_ro;
+ALTER ROLE chatwithdata_ro SET default_transaction_read_only = on;
+ALTER ROLE chatwithdata_ro SET statement_timeout = '30s';
 ```
 
 **MySQL / MariaDB**
 
 ```sql
-CREATE USER 'chatiapp_ro'@'%' IDENTIFIED BY '<contraseña>';
-GRANT SELECT ON ventas.* TO 'chatiapp_ro'@'%';
+CREATE USER 'chatwithdata_ro'@'%' IDENTIFIED BY '<contraseña>';
+GRANT SELECT ON ventas.* TO 'chatwithdata_ro'@'%';
 ```
 
 **SQL Server**
 
 ```sql
-CREATE LOGIN chatiapp_ro WITH PASSWORD = '<contraseña>';
+CREATE LOGIN chatwithdata_ro WITH PASSWORD = '<contraseña>';
 USE ventas;
-CREATE USER chatiapp_ro FOR LOGIN chatiapp_ro;
-ALTER ROLE db_datareader ADD MEMBER chatiapp_ro;
+CREATE USER chatwithdata_ro FOR LOGIN chatwithdata_ro;
+ALTER ROLE db_datareader ADD MEMBER chatwithdata_ro;
 ```
 
 Recomendaciones:

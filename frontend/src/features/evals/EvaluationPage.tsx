@@ -66,7 +66,7 @@ function UseForTask({ provider, report }: { provider: Provider | undefined; repo
       </div>
       {!editable && (
         <p className="text-xs text-muted-foreground">
-          Se define en chatiapp.yaml: no se puede reasignar desde aquí.
+          Se define en chatwithdata.yaml: no se puede reasignar desde aquí.
         </p>
       )}
       {assign.isError && (

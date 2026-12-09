@@ -1,7 +1,7 @@
 {
-  "name": "@chatiapp/react",
+  "name": "@chatwithdata/react",
   "version": "0.1.0",
-  "description": "El chat de ChatIApp como componente de React (envoltorio de <chatiapp-chat>)",
+  "description": "El chat de ChatWithData como componente de React (envoltorio de <chatwithdata-chat>)",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",

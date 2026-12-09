@@ -4,7 +4,7 @@ export function backendSnippet(baseUrl: string): string {
   return `# Tu backend: cambia la API key por un token de sesión de 15 minutos
 r = httpx.post(
     "${baseUrl}/api/v1/embed/sessions",
-    headers={"Authorization": f"Bearer {CHATIAPP_API_KEY}"},  # variable de entorno del servidor
+    headers={"Authorization": f"Bearer {CHATWITHDATA_API_KEY}"},  # variable de entorno del servidor
     json={
         "datasource": "ventas",
         "origin": "https://tu-app.example.com",
@@ -15,13 +15,13 @@ token = r.json()["token"]`;
 }
 
 export function widgetSnippet(baseUrl: string): string {
-  return `<script src="${baseUrl}/embed/v1/chatiapp.js" defer></script>
+  return `<script src="${baseUrl}/embed/v1/chatwithdata.js" defer></script>
 
-<chatiapp-chat base-url="${baseUrl}" lang="es" theme="auto"></chatiapp-chat>
+<chatwithdata-chat base-url="${baseUrl}" lang="es" theme="auto"></chatwithdata-chat>
 
 <script>
-  document.querySelector("chatiapp-chat").getToken = async () => {
-    const r = await fetch("/chatiapp-token", { method: "POST", credentials: "include" });
+  document.querySelector("chatwithdata-chat").getToken = async () => {
+    const r = await fetch("/chatwithdata-token", { method: "POST", credentials: "include" });
     return (await r.json()).token;
   };
 </script>`;

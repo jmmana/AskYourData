@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 #
-# ChatIApp en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md):
+# ChatWithData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md):
 # FastAPI sirve la interfaz en / y la API en /api/v1; la base de la app es
 # SQLite en el volumen /data.
 #
-#   docker build -t chatiapp .
-#   docker run -p 8080:8080 -v chatiapp:/data chatiapp
+#   docker build -t chatwithdata .
+#   docker run -p 8080:8080 -v chatwithdata:/data chatwithdata
 
 # --- Etapa 1: interfaz web (React + Vite) ---
 FROM node:22-slim AS web
@@ -48,22 +48,22 @@ FROM python:3.12-slim
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    CHATIAPP_ENV=production \
-    CHATIAPP_DATA_DIR=/data \
-    CHATIAPP_DATABASE_URL=sqlite:////data/chatiapp.db \
-    CHATIAPP_STATIC_DIR=/app/static
-RUN groupadd --system --gid 10001 chatiapp \
-    && useradd --system --uid 10001 --gid chatiapp --home-dir /app --shell /usr/sbin/nologin chatiapp \
+    CHATWITHDATA_ENV=production \
+    CHATWITHDATA_DATA_DIR=/data \
+    CHATWITHDATA_DATABASE_URL=sqlite:////data/chatwithdata.db \
+    CHATWITHDATA_STATIC_DIR=/app/static
+RUN groupadd --system --gid 10001 chatwithdata \
+    && useradd --system --uid 10001 --gid chatwithdata --home-dir /app --shell /usr/sbin/nologin chatwithdata \
     && mkdir /data \
-    && chown chatiapp:chatiapp /data
+    && chown chatwithdata:chatwithdata /data
 WORKDIR /app
-COPY --from=backend --chown=chatiapp:chatiapp /app /app
-COPY --from=web --chown=chatiapp:chatiapp /web/dist /app/static
-# El widget: /embed/v1/chatiapp.js (cargador), chatiapp-widget.js y chunks/ (partes diferidas).
-COPY --from=widget --chown=chatiapp:chatiapp /w/embed/dist /app/static/embed/v1
-COPY --chown=chatiapp:chatiapp examples /app/examples
+COPY --from=backend --chown=chatwithdata:chatwithdata /app /app
+COPY --from=web --chown=chatwithdata:chatwithdata /web/dist /app/static
+# El widget: /embed/v1/chatwithdata.js (cargador), chatwithdata-widget.js y chunks/ (partes diferidas).
+COPY --from=widget --chown=chatwithdata:chatwithdata /w/embed/dist /app/static/embed/v1
+COPY --chown=chatwithdata:chatwithdata examples /app/examples
 COPY --chmod=0755 backend/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-USER chatiapp
+USER chatwithdata
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \

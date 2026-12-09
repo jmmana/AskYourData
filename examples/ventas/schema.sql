@@ -1,5 +1,5 @@
 -- ============================================================================
--- ChatIApp · Base de datos de ejemplo «Ventas»  (dialecto: PostgreSQL)
+-- ChatWithData · Base de datos de ejemplo «Ventas»  (dialecto: PostgreSQL)
 --
 -- Cadena de tiendas de tecnología con 6 sucursales. Es el esquema que usan la
 -- demo, las pruebas del motor y el set de evaluación.

@@ -73,14 +73,14 @@ class TurnObserver:
         self._started = time.perf_counter()
         scope.update(turn_id=turn_id)
         self.span = self._tracer.start_span(
-            "chatiapp.turn",
+            "chatwithdata.turn",
             attributes=_attrs(
                 {
-                    "chatiapp.turn_id": turn_id,
-                    "chatiapp.conversation_id": conversation_id,
-                    "chatiapp.user": user,
-                    "chatiapp.role": role,
-                    "chatiapp.datasource_id": datasource_id,
+                    "chatwithdata.turn_id": turn_id,
+                    "chatwithdata.conversation_id": conversation_id,
+                    "chatwithdata.user": user,
+                    "chatwithdata.role": role,
+                    "chatwithdata.datasource_id": datasource_id,
                 }
             ),
         )
@@ -95,11 +95,11 @@ class TurnObserver:
             self._close(stage, "done", totals, tables)  # por si quedó una etapa abierta
             self.scope.update(stage=stage)
             span = self._tracer.start_span(
-                f"chatiapp.{stage}",
+                f"chatwithdata.{stage}",
                 context=self._context,
                 attributes=_attrs(
                     {
-                        "chatiapp.stage": stage,
+                        "chatwithdata.stage": stage,
                         "llm.provider": self.provider if stage in _LLM_STAGES else None,
                         "llm.model": self.model if stage in _LLM_STAGES else None,
                     }
@@ -147,9 +147,9 @@ class TurnObserver:
         self.span.set_attributes(
             _attrs(
                 {
-                    "chatiapp.outcome": outcome,
-                    "chatiapp.error_code": self._error_code,
-                    "chatiapp.tables": ",".join(tables) or None,
+                    "chatwithdata.outcome": outcome,
+                    "chatwithdata.error_code": self._error_code,
+                    "chatwithdata.tables": ",".join(tables) or None,
                     "llm.provider": self.provider,
                     "llm.model": self.model,
                     "llm.tokens.input": totals.tokens_in,
@@ -184,7 +184,7 @@ class TurnObserver:
         tokens_in = totals.tokens_in - opened.before.tokens_in
         tokens_out = totals.tokens_out - opened.before.tokens_out
         cost = totals.cost_usd - opened.before.cost_usd
-        attributes: dict[str, Any] = {"chatiapp.status": status}
+        attributes: dict[str, Any] = {"chatwithdata.status": status}
         if stage in _LLM_STAGES:
             attributes["llm.tokens.input"] = tokens_in
             attributes["llm.tokens.output"] = tokens_out

@@ -1,12 +1,12 @@
-"""Cliente oficial de Python para ChatIApp.
+"""Cliente oficial de Python para ChatWithData.
 
 Los modelos de la API (`_generated`) salen de `docs/openapi/v1.json`; el cliente de chat, el
 streaming y los eventos están escritos a mano.
 """
 
 from ._generated import SPEC_VERSION, CancelOut, EmbedSessionOut, EmbedSessionRequest, EndUser
-from .client import ChatIApp
-from .errors import ChatIAppError
+from .client import ChatWithData
+from .errors import ChatWithDataError
 from .events import (
     AnswerDeltaEvent,
     AnswerEvent,
@@ -28,8 +28,8 @@ __all__ = [
     "AnswerDeltaEvent",
     "AnswerEvent",
     "CancelOut",
-    "ChatIApp",
-    "ChatIAppError",
+    "ChatWithData",
+    "ChatWithDataError",
     "ClarificationEvent",
     "EmbedSessionOut",
     "EmbedSessionRequest",

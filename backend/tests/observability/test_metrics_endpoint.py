@@ -19,7 +19,7 @@ TOKEN = "token-de-prueba-1234"
 
 
 def test_metrics_sin_token_configurado_responde_404(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("CHATIAPP_METRICS_TOKEN", raising=False)
+    monkeypatch.delenv("CHATWITHDATA_METRICS_TOKEN", raising=False)
     client = TestClient(create_app())
 
     assert client.get("/metrics").status_code == 404
@@ -27,7 +27,7 @@ def test_metrics_sin_token_configurado_responde_404(monkeypatch: pytest.MonkeyPa
 
 
 def test_metrics_expone_las_series_en_formato_prometheus(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_METRICS_TOKEN", TOKEN)
+    monkeypatch.setenv("CHATWITHDATA_METRICS_TOKEN", TOKEN)
     response = TestClient(create_app()).get(
         "/metrics", headers={"Authorization": f"Bearer {TOKEN}"}
     )
@@ -35,17 +35,17 @@ def test_metrics_expone_las_series_en_formato_prometheus(monkeypatch: pytest.Mon
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/plain")
     for name in (
-        "chatiapp_turns",
-        "chatiapp_guard_rejections",
-        "chatiapp_provider_errors",
-        "chatiapp_turn_duration_seconds",
-        "chatiapp_llm_cost_usd",
+        "chatwithdata_turns",
+        "chatwithdata_guard_rejections",
+        "chatwithdata_provider_errors",
+        "chatwithdata_turn_duration_seconds",
+        "chatwithdata_llm_cost_usd",
     ):
         assert name in response.text
 
 
 def test_metrics_exige_el_token_si_esta_configurado(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_METRICS_TOKEN", TOKEN)
+    monkeypatch.setenv("CHATWITHDATA_METRICS_TOKEN", TOKEN)
     client = TestClient(create_app())
 
     assert client.get("/metrics").status_code == 401

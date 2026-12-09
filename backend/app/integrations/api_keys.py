@@ -1,6 +1,6 @@
 """API keys de servidor: creación, verificación, revocación y el `Principal` común (ADR 0007).
 
-Formato `chia_<id>_<secreto>`. En la base solo vive el HMAC-SHA256 del secreto calculado con una
+Formato `cwd_<id>_<secreto>`. En la base solo vive el HMAC-SHA256 del secreto calculado con una
 llave del servidor; el secreto completo se devuelve una única vez al crear la key.
 """
 
@@ -24,7 +24,7 @@ from app.db.session import get_session
 from app.security.auth import AuthError, decode_token
 from app.security.crypto import api_key_hmac_key
 
-KEY_PREFIX = "chia"
+KEY_PREFIX = "cwd"
 SECRET_BYTES = 32  # al menos 32 bytes aleatorios
 ID_BYTES = 6
 
@@ -62,7 +62,7 @@ def hash_secret(secret: str) -> str:
 
 
 def parse_api_key(raw: str) -> tuple[str, str] | None:
-    """Separa `chia_<id>_<secreto>` en (`chia_<id>`, secreto); `None` si no tiene el formato."""
+    """Separa `cwd_<id>_<secreto>` en (`cwd_<id>`, secreto); `None` si no tiene el formato."""
     head, sep, secret = raw.partition("_")
     if head != KEY_PREFIX or not sep:
         return None
@@ -173,7 +173,7 @@ def get_api_key(session: Session, key_id: uuid.UUID) -> ApiKey:
 
 
 def find_api_key(session: Session, ref: str) -> ApiKey:
-    """Busca por id (UUID) o por prefijo visible (`chia_<id>`)."""
+    """Busca por id (UUID) o por prefijo visible (`cwd_<id>`)."""
     try:
         return get_api_key(session, uuid.UUID(ref))
     except ValueError:

@@ -39,7 +39,7 @@ export function LoginPage() {
       >
         <picture>
           <source srcSet="/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img src="/logo-light.svg" alt="ChatIApp" className="h-8 w-auto" />
+          <img src="/logo-light.svg" alt="ChatWithData" className="h-8 w-auto" />
         </picture>
         <h1 className="text-xl font-semibold tracking-tight">Iniciar sesión</h1>
         <div className="flex flex-col gap-1.5">

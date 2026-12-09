@@ -5,10 +5,10 @@ import json
 import httpx
 import pytest
 
-from chatiapp import (
+from chatwithdata import (
     AnswerDeltaEvent,
-    ChatIApp,
-    ChatIAppError,
+    ChatWithData,
+    ChatWithDataError,
     EndUser,
     ErrorEvent,
     SqlEvent,
@@ -16,9 +16,9 @@ from chatiapp import (
     TurnStartedEvent,
     UnknownEvent,
 )
-from chatiapp.events import parse_sse
+from chatwithdata.events import parse_sse
 
-BASE = "https://chatiapp.tuempresa.com"
+BASE = "https://chatwithdata.tuempresa.com"
 KEY = "clave-de-prueba-1234"
 USER = EndUser(id="u-123", role="gerente_sucursal", attributes={"sucursales": [1, 2]})
 
@@ -63,7 +63,7 @@ SSE = (
 
 def make_client(
     handler: httpx.MockTransport | None = None, datasource: str | None = None
-) -> tuple[ChatIApp, list[httpx.Request]]:
+) -> tuple[ChatWithData, list[httpx.Request]]:
     seen: list[httpx.Request] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -82,7 +82,7 @@ def make_client(
         return httpx.Response(404, json={"error": {"code": "nope", "message": "no", "details": {}}})
 
     http = httpx.Client(transport=handler or httpx.MockTransport(respond))
-    return ChatIApp(BASE, KEY, datasource=datasource, http_client=http), seen
+    return ChatWithData(BASE, KEY, datasource=datasource, http_client=http), seen
 
 
 def test_ejemplo_de_la_documentacion() -> None:
@@ -146,10 +146,10 @@ def test_errores_http() -> None:
         return httpx.Response(403, json={"error": error})
 
     client, _ = make_client(httpx.MockTransport(deny))
-    with pytest.raises(ChatIAppError) as info:
+    with pytest.raises(ChatWithDataError) as info:
         client.chat("hola", datasource="ventas", user=USER)
     assert info.value.status_code == 403 and info.value.code == "role_not_allowed"
-    with pytest.raises(ChatIAppError) as info:
+    with pytest.raises(ChatWithDataError) as info:
         list(client.chat_stream("hola", datasource="ventas", user=USER))
     assert info.value.code == "role_not_allowed"
 

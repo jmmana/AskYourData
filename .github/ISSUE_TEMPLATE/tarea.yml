@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Una tarea, un resultado verificable. Guía: [CONTRIBUTING.md](https://github.com/jmmana/ChatIApp/blob/main/CONTRIBUTING.md#cómo-se-escribe-una-tarea).
+        Una tarea, un resultado verificable. Guía: [CONTRIBUTING.md](https://github.com/jmmana/ChatWithData/blob/main/CONTRIBUTING.md#cómo-se-escribe-una-tarea).
   - type: textarea
     id: objetivo
     attributes:

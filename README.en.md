@@ -2,20 +2,20 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img alt="ChatIApp" src="docs/assets/logo-light.svg" width="380">
+  <img alt="ChatWithData" src="docs/assets/logo-light.svg" width="380">
 </picture>
 
 ### Ask your database the way you'd ask your best analyst.
 
-ChatIApp is an AI chat that **reasons about your question, asks for what's missing and writes safe SQL** against your database, using the AI provider of your choice.
+ChatWithData is an AI chat that **reasons about your question, asks for what's missing and writes safe SQL** against your database, using the AI provider of your choice.
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://github.com/jmmana/AmeChat/tree/main/docs"><img alt="Docs" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-docs.svg" height="36"></a>
-<a href="https://github.com/jmmana/AmeChat/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/button-release-v0-1-0.svg" height="36"></a>
+<a href="https://github.com/jmmana/ChatWithData/tree/main/docs"><img alt="Docs" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/button-docs.svg" height="36"></a>
+<a href="https://github.com/jmmana/ChatWithData/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/button-release-v0-1-0.svg" height="36"></a>
 
-[![CI](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/ChatIApp/actions/workflows/ci.yml)
+[![CI](https://github.com/jmmana/ChatWithData/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/ChatWithData/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v0.1.0-8B5CF6)](https://github.com/jmmana/ChatIApp/releases/tag/v0.1.0)
+[![Version](https://img.shields.io/badge/version-v0.1.0-8B5CF6)](https://github.com/jmmana/ChatWithData/releases/tag/v0.1.0)
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](docs/ARQUITECTURA.md)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](docs/ARQUITECTURA.md)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](docs/INTERFAZ.md)
@@ -23,12 +23,12 @@ ChatIApp is an AI chat that **reasons about your question, asks for what's missi
 
 [Español](README.md) · **English**
 
-<img src="docs/assets/hero.en.svg" alt="A ChatIApp conversation: the user asks how much they sold, ChatIApp asks for the period, the user answers this month and ChatIApp shows the validated SQL and the sales total" width="100%">
+<img src="docs/assets/hero.en.svg" alt="A ChatWithData conversation: the user asks how much they sold, ChatWithData asks for the period, the user answers this month and ChatWithData shows the validated SQL and the sales total" width="100%">
 
 </div>
 
 > [!NOTE]
-> **Status: open design.** The architecture, roadmap and full backlog are published; coding starts with milestone [M0 · Foundations](https://github.com/jmmana/ChatIApp/milestone/1). This is the best moment to shape the design: comment on any [issue](https://github.com/jmmana/ChatIApp/issues) or ⭐ the repo to follow along.
+> **Status: open design.** The architecture, roadmap and full backlog are published; coding starts with milestone [M0 · Foundations](https://github.com/jmmana/ChatWithData/milestone/1). This is the best moment to shape the design: comment on any [issue](https://github.com/jmmana/ChatWithData/issues) or ⭐ the repo to follow along.
 >
 > The detailed docs and the backlog are written in Spanish, the project's primary language. Questions and issues in English are welcome.
 
@@ -38,15 +38,15 @@ ChatIApp is an AI chat that **reasons about your question, asks for what's missi
 
 A manager asks *"how much did we sell?"* and the answer takes days, because it depends on someone who knows SQL and knows the database. Text-to-SQL tools promise to fix that, but they **guess**: if you don't say the period they make one up, if they confuse a column they hand you a wrong number with full confidence, and they run whatever the model writes.
 
-ChatIApp is built on three ideas:
+ChatWithData is built on three ideas:
 
-1. **Ask instead of guessing.** If the period is missing, the metric is ambiguous or there are two "Bogotá" stores, ChatIApp asks, with one-click options. It also shows its reasoning: which metric it understood, which dates it computed and which table it used.
+1. **Ask instead of guessing.** If the period is missing, the metric is ambiguous or there are two "Bogotá" stores, ChatWithData asks, with one-click options. It also shows its reasoning: which metric it understood, which dates it computed and which table it used.
 2. **The AI proposes, the engine decides.** The model understands intent and returns a structured plan. Dates are computed by deterministic code. SQL for your metrics is built by the engine from your catalog. And **every** SQL statement, wherever it comes from, goes through a guard that can't be talked out of its rules.
 3. **Your AI, your database, your rules.** Claude, ChatGPT, Gemini, DeepSeek, Qwen or a local model; PostgreSQL, SQL Server, Oracle or BigQuery. You decide what the model sees, what each role sees and what gets audited.
 
 ## How a conversation flows
 
-![ChatIApp answering "How much did I sell?" on the demo](docs/assets/demo.gif)
+![ChatWithData answering "How much did I sell?" on the demo](docs/assets/demo.gif)
 
 *Real capture of the demo (the interface is in Spanish): the question, the period clarification ("Este mes" = this month) and the answer with its reasoning and SQL in plain sight.*
 
@@ -157,7 +157,7 @@ A golden question set compares providers on accuracy, cost and latency. Pick you
 <td valign="top">
 
 **🧩 Embed it in your app**<br/>
-Your backend asks through the `/api/v1` API with an API key, or your frontend embeds the chat with `<chatiapp-chat>`. Your login, your brand, your users; role filters apply just the same.
+Your backend asks through the `/api/v1` API with an API key, or your frontend embeds the chat with `<chatwithdata-chat>`. Your login, your brand, your users; role filters apply just the same.
 
 </td>
 <td valign="top">
@@ -242,7 +242,7 @@ The table is replaced by an already-filtered version, so the filter also applies
 | **Chinese models** | DeepSeek · Qwen (Alibaba Model Studio) · Kimi (Moonshot) · GLM (Zhipu / Z.ai) · MiniMax · Doubao (Volcengine) | API key, international or mainland China endpoint |
 | **Local** | Ollama · vLLM · LM Studio · any OpenAI-compatible server | Server URL, no data leaves your network |
 
-Configure them from a gallery with a guided form and a **Test connection** button, or as code in [`chatiapp.yaml`](examples/chatiapp.example.yaml). Use a strong model to reason and a cheap one to write the answer.
+Configure them from a gallery with a guided form and a **Test connection** button, or as code in [`chatwithdata.yaml`](examples/chatwithdata.example.yaml). Use a strong model to reason and a cheap one to write the answer.
 
 ## Databases
 
@@ -258,7 +258,7 @@ Configure them from a gallery with a guided form and a **Test connection** butto
 
 ## Your business, explained in one file
 
-The semantic model is everything ChatIApp knows about your database. Build it in the UI (import DDL, a data dictionary, or read the connected database) or version it as YAML next to your code:
+The semantic model is everything ChatWithData knows about your database. Build it in the UI (import DDL, a data dictionary, or read the connected database) or version it as YAML next to your code:
 
 ```yaml
 metrics:
@@ -284,32 +284,32 @@ The bundled demo dataset uses Spanish names (`facturas`, `ventas_diarias`…); s
 
 ## Embed it in your app
 
-ChatIApp doesn't have to be yet another tab for your users: it can live inside your product.
+ChatWithData doesn't have to be yet another tab for your users: it can live inside your product.
 
 | Mode | Who calls | Credential |
 |---|---|---|
-| **Full app** | People, through the ChatIApp UI | Username and password |
+| **Full app** | People, through the ChatWithData UI | Username and password |
 | **Headless API** | Your backend: asks and gets SQL, result and answer back | **Server API key** with scopes, allowed data sources and roles |
 | **Embedded chat** | Your frontend, with your colors and your users | **15-minute session token** issued by your backend; the API key never reaches the browser |
 
 ```html
-<script src="https://chatiapp.yourcompany.com/embed/v1/chatiapp.js" defer></script>
-<chatiapp-chat base-url="https://chatiapp.yourcompany.com" lang="en" theme="auto"></chatiapp-chat>
+<script src="https://chatwithdata.yourcompany.com/embed/v1/chatwithdata.js" defer></script>
+<chatwithdata-chat base-url="https://chatwithdata.yourcompany.com" lang="en" theme="auto"></chatwithdata-chat>
 ```
 
-Your backend states on whose behalf each question is asked (`id`, `role`, `attributes`) and ChatIApp applies that user's role filters, within the ceiling set by the API key. Full flow, backend examples, Python and TypeScript SDKs and deployment next to your app: [docs/INTEGRACION.md](docs/INTEGRACION.md) (Spanish).
+Your backend states on whose behalf each question is asked (`id`, `role`, `attributes`) and ChatWithData applies that user's role filters, within the ceiling set by the API key. Full flow, backend examples, Python and TypeScript SDKs and deployment next to your app: [docs/INTEGRACION.md](docs/INTEGRACION.md) (Spanish).
 
 ## Project status
 
-ChatIApp is in **active development; v0.1.0 is already released**. The main flow works end to end and was tested in a real container: start-up with the "Ventas (demo)" data, sign-in, AI provider (including local Ollama), streaming chat ("How much did I sell this month?"), semantic model with roles, audit and metrics. Still to do: polish quality with small models and publish the image to GHCR. Every task is an issue with a goal, verifiable acceptance criteria, files and size.
+ChatWithData is in **active development; v0.1.0 is already released**. The main flow works end to end and was tested in a real container: start-up with the "Ventas (demo)" data, sign-in, AI provider (including local Ollama), streaming chat ("How much did I sell this month?"), semantic model with roles, audit and metrics. Still to do: polish quality with small models and publish the image to GHCR. Every task is an issue with a goal, verifiable acceptance criteria, files and size.
 
 | Milestone | Delivers | Epics |
 |---|---|---|
-| [**M0 · Foundations**](https://github.com/jmmana/ChatIApp/milestone/1) | Backend and frontend that build, CI, single image with SQLite, app database, validated config, demo dataset | [#1](https://github.com/jmmana/ChatIApp/issues/1) |
-| [**M1 · MVP "How much did I sell?"**](https://github.com/jmmana/ChatIApp/milestone/2) | End to end with one provider: semantic model, query engine, agent with clarifications, chat with visible reasoning | [#2](https://github.com/jmmana/ChatIApp/issues/2) [#3](https://github.com/jmmana/ChatIApp/issues/3) [#4](https://github.com/jmmana/ChatIApp/issues/4) [#6](https://github.com/jmmana/ChatIApp/issues/6) |
-| [**M2 · Any AI**](https://github.com/jmmana/ChatIApp/milestone/3) | Full provider hub: direct API, platforms, Chinese and local models; per-task routing | [#5](https://github.com/jmmana/ChatIApp/issues/5) |
-| [**M3 · Enterprise-ready**](https://github.com/jmmana/ChatIApp/milestone/4) | Login and roles, role filters from user attributes, audit log, privacy levels, and embedding into other apps: API keys, embeddable chat and SDKs | [#7](https://github.com/jmmana/ChatIApp/issues/7) [#82](https://github.com/jmmana/ChatIApp/issues/82) |
-| [**M4 · Measurable quality**](https://github.com/jmmana/ChatIApp/milestone/5) | Evaluation set, model comparison, observability, multi-engine tests, v1.0 | [#8](https://github.com/jmmana/ChatIApp/issues/8) [#9](https://github.com/jmmana/ChatIApp/issues/9) |
+| [**M0 · Foundations**](https://github.com/jmmana/ChatWithData/milestone/1) | Backend and frontend that build, CI, single image with SQLite, app database, validated config, demo dataset | [#1](https://github.com/jmmana/ChatWithData/issues/1) |
+| [**M1 · MVP "How much did I sell?"**](https://github.com/jmmana/ChatWithData/milestone/2) | End to end with one provider: semantic model, query engine, agent with clarifications, chat with visible reasoning | [#2](https://github.com/jmmana/ChatWithData/issues/2) [#3](https://github.com/jmmana/ChatWithData/issues/3) [#4](https://github.com/jmmana/ChatWithData/issues/4) [#6](https://github.com/jmmana/ChatWithData/issues/6) |
+| [**M2 · Any AI**](https://github.com/jmmana/ChatWithData/milestone/3) | Full provider hub: direct API, platforms, Chinese and local models; per-task routing | [#5](https://github.com/jmmana/ChatWithData/issues/5) |
+| [**M3 · Enterprise-ready**](https://github.com/jmmana/ChatWithData/milestone/4) | Login and roles, role filters from user attributes, audit log, privacy levels, and embedding into other apps: API keys, embeddable chat and SDKs | [#7](https://github.com/jmmana/ChatWithData/issues/7) [#82](https://github.com/jmmana/ChatWithData/issues/82) |
+| [**M4 · Measurable quality**](https://github.com/jmmana/ChatWithData/milestone/5) | Evaluation set, model comparison, observability, multi-engine tests, v1.0 | [#8](https://github.com/jmmana/ChatWithData/issues/8) [#9](https://github.com/jmmana/ChatWithData/issues/9) |
 
 Detailed plan in [docs/ROADMAP.md](docs/ROADMAP.md) and live progress on the [project board](https://github.com/users/jmmana/projects/2).
 
@@ -318,9 +318,9 @@ Detailed plan in [docs/ROADMAP.md](docs/ROADMAP.md) and live progress on the [pr
 With Docker installed, the demo is ready in a few minutes, using the published image (verified with `0.1.0`):
 
 ```bash
-docker run -p 8080:8080 -v chatiapp:/data \
-  -e CHATIAPP_ADMIN_EMAIL=you@example.com -e CHATIAPP_ADMIN_PASSWORD='a-long-password' \
-  ghcr.io/jmmana/chatiapp
+docker run -p 8080:8080 -v chatwithdata:/data \
+  -e CHATWITHDATA_ADMIN_EMAIL=you@example.com -e CHATWITHDATA_ADMIN_PASSWORD='a-long-password' \
+  ghcr.io/jmmana/chatwithdata
 # open http://localhost:8080 and sign in with that email and password
 ```
 
@@ -329,14 +329,14 @@ The "Ventas (demo)" data source is already created. To get answers, add an AI pr
 To build the image yourself from the repository:
 
 ```bash
-git clone https://github.com/jmmana/ChatIApp && cd ChatIApp
+git clone https://github.com/jmmana/ChatWithData && cd ChatWithData
 cp .env.example .env
-echo "CHATIAPP_ADMIN_EMAIL=you@example.com" >> .env
-echo "CHATIAPP_ADMIN_PASSWORD=a-long-password" >> .env
+echo "CHATWITHDATA_ADMIN_EMAIL=you@example.com" >> .env
+echo "CHATWITHDATA_ADMIN_PASSWORD=a-long-password" >> .env
 docker compose up --build
 ```
 
-Everything lives in the `chatiapp` volume (SQLite database, demo and encryption key). For PostgreSQL or Ollama, use the profiles in [`docker-compose.yml`](docker-compose.yml).
+Everything lives in the `chatwithdata` volume (SQLite database, demo and encryption key). For PostgreSQL or Ollama, use the profiles in [`docker-compose.yml`](docker-compose.yml).
 
 Without a cloud AI key, use Compose with the Ollama profile (local models):
 
@@ -363,12 +363,12 @@ Ideas and design critique are welcome right now, before code exists: see [CONTRI
 
 <div align="center">
 
-<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AmeChat/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/author-light.svg"></picture></a>
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/author-light.svg"></picture></a>
 
-<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/linkedin.svg" height="36"></a>
-<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20AmeChat%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/whatsapp.svg" height="36"></a>
-<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/telegram.svg" height="36"></a>
-<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/email.svg" height="36"></a>
-<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/AmeChat/badges/website.svg" height="36"></a>
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/linkedin.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20ChatWithData%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/telegram.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/email.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/ChatWithData/badges/website.svg" height="36"></a>
 
 </div>

@@ -112,7 +112,7 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
           </label>
           <p className="text-xs text-muted-foreground">
             {execute
-              ? "ChatIApp ejecuta el SQL en esta base y muestra los resultados."
+              ? "ChatWithData ejecuta el SQL en esta base y muestra los resultados."
               : "Solo genera el SQL: no se ejecuta nada en esta base."}
           </p>
         </div>

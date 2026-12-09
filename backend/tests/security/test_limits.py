@@ -86,10 +86,10 @@ def test_el_rechazo_no_consume_cupo_y_los_usuarios_son_independientes() -> None:
 
 
 def test_limites_desde_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_LIMIT_TURNS_PER_MINUTE", "5")
-    monkeypatch.setenv("CHATIAPP_LIMIT_TURNS_PER_DAY", "0")
+    monkeypatch.setenv("CHATWITHDATA_LIMIT_TURNS_PER_MINUTE", "5")
+    monkeypatch.setenv("CHATWITHDATA_LIMIT_TURNS_PER_DAY", "0")
     assert UsageLimits.from_env() == UsageLimits(turns_per_minute=5, turns_per_day=None)
-    monkeypatch.setenv("CHATIAPP_LIMIT_TURNS_PER_MINUTE", "mucho")
+    monkeypatch.setenv("CHATWITHDATA_LIMIT_TURNS_PER_MINUTE", "mucho")
     with pytest.raises(ValueError):
         UsageLimits.from_env()
 
@@ -211,8 +211,8 @@ def test_proveedor_sin_presupuesto_nunca_se_limita(session: Session) -> None:
 
 
 def test_presupuesto_mensual_por_api_key(session: Session) -> None:
-    key = ApiKey(name="k", prefix="chia_abc", secret_hash="0" * 64, monthly_budget_usd=Decimal(2))
-    other = ApiKey(name="o", prefix="chia_def", secret_hash="0" * 64)
+    key = ApiKey(name="k", prefix="cwd_abc", secret_hash="0" * 64, monthly_budget_usd=Decimal(2))
+    other = ApiKey(name="o", prefix="cwd_def", secret_hash="0" * 64)
     session.add_all([key, other])
     session.commit()
     _spend(session, "1.7", api_key=key)

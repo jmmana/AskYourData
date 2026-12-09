@@ -1,4 +1,4 @@
-"""Entorno de Alembic: la URL sale de CHATIAPP_DATABASE_URL."""
+"""Entorno de Alembic: la URL sale de CHATWITHDATA_DATABASE_URL."""
 
 from sqlalchemy import Connection
 

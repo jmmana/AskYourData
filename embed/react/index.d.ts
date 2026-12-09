@@ -22,8 +22,8 @@ export interface ErrorDetail {
   recoverable: boolean;
 }
 
-export interface ChatIAppChatProps {
-  /** Origen de tu ChatIApp, p. ej. `https://chatiapp.tuempresa.com`. */
+export interface ChatWithDataChatProps {
+  /** Origen de tu ChatWithData, p. ej. `https://chatwithdata.tuempresa.com`. */
   baseUrl: string;
   /** Pide un token de sesión a tu backend; se vuelve a llamar cuando expira. */
   getToken: GetToken;
@@ -39,4 +39,4 @@ export interface ChatIAppChatProps {
   style?: CSSProperties;
 }
 
-export function ChatIAppChat(props: ChatIAppChatProps): ReactElement;
+export function ChatWithDataChat(props: ChatWithDataChatProps): ReactElement;

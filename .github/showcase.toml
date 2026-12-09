@@ -3,7 +3,7 @@ languages = ["es", "en"]
 analytics = ""
 
 # No package is published yet. When the SDKs ship, list them here and the README gets the
-# download cards and chart (pypi = ["chatiapp"], npm = ["@chatiapp/client"]).
+# download cards and chart (pypi = ["chatwithdata"], npm = ["@chatwithdata/client"]).
 [packages]
 
 
@@ -11,9 +11,9 @@ analytics = ""
 label = "Docs"
 label_es = "Documentación"
 icon = "book"
-url = "https://github.com/jmmana/AmeChat/tree/main/docs"
+url = "https://github.com/jmmana/ChatWithData/tree/main/docs"
 
 [[buttons]]
 label = "Release v0.1.0"
 icon = "github"
-url = "https://github.com/jmmana/AmeChat/releases/tag/v0.1.0"
+url = "https://github.com/jmmana/ChatWithData/releases/tag/v0.1.0"

@@ -6,7 +6,7 @@ const { expect, test } = createRequire(import.meta.url)(
   "@playwright/test",
 ) as typeof import("@playwright/test");
 
-const CHATIAPP = "http://localhost:4101";
+const CHATWITHDATA = "http://localhost:4101";
 const HOST = "http://localhost:4102";
 
 /** Estilos computados de los elementos de la página anfitriona (fuera del widget). */
@@ -36,13 +36,13 @@ test("una página de otro origen embebe el widget, pregunta y recibe la respuest
   page,
 }) => {
   await page.goto("/");
-  const textarea = page.locator("chatiapp-chat textarea");
+  const textarea = page.locator("chatwithdata-chat textarea");
   await expect(textarea).toBeVisible();
   const before = await hostStyles(page);
 
   await textarea.fill("ventas de hoy");
   await textarea.press("Enter");
-  await expect(page.locator("chatiapp-chat").getByText("Vendiste 10.")).toBeVisible();
+  await expect(page.locator("chatwithdata-chat").getByText("Vendiste 10.")).toBeVisible();
 
   // El evento DOM llega a la página, que lo usa para su analítica.
   const events = await page.evaluate(() => (window as unknown as { __events: unknown[] }).__events);
@@ -53,8 +53,8 @@ test("una página de otro origen embebe el widget, pregunta y recibe la respuest
     },
   ]);
 
-  // ChatIApp vio el origen de la página y el token que le dio su backend, no una cookie.
-  const requests = await (await page.request.get(`${CHATIAPP}/__requests`)).json();
+  // ChatWithData vio el origen de la página y el token que le dio su backend, no una cookie.
+  const requests = await (await page.request.get(`${CHATWITHDATA}/__requests`)).json();
   expect(requests).toHaveLength(1);
   expect(requests[0].origin).toBe(HOST);
   expect(requests[0].authorization).toMatch(/^Bearer .+\..+\..+$/);
@@ -67,11 +67,11 @@ test("una página de otro origen embebe el widget, pregunta y recibe la respuest
   expect(await hostStyles(page)).toEqual(before);
 });
 
-test("los estilos de la página no se filtran al widget y sus variables --chatiapp-* sí aplican", async ({
+test("los estilos de la página no se filtran al widget y sus variables --chatwithdata-* sí aplican", async ({
   page,
 }) => {
   await page.goto("/");
-  const inside = page.locator("chatiapp-chat textarea");
+  const inside = page.locator("chatwithdata-chat textarea");
   await expect(inside).toBeVisible();
   // La página pinta todo `textarea` de amarillo con borde azul: el del widget no lo hereda…
   const style = await inside.evaluate((el) => {
@@ -83,8 +83,8 @@ test("los estilos de la página no se filtran al widget y sus variables --chatia
   // …mientras que el de la página sí lo conserva.
   await expect(page.locator("#fuera")).toHaveCSS("background-color", "rgb(255, 255, 0)");
 
-  // El acento sale de --chatiapp-accent, definida en la página.
-  const send = page.locator("chatiapp-chat").getByRole("button", { name: "Enviar" });
+  // El acento sale de --chatwithdata-accent, definida en la página.
+  const send = page.locator("chatwithdata-chat").getByRole("button", { name: "Enviar" });
   await expect(send).toHaveCSS("background-color", "rgb(200, 30, 90)");
 });
 
@@ -92,7 +92,7 @@ test("pide otro token cuando el servidor lo rechaza, sin perder la conversación
   page,
 }) => {
   let first = true;
-  await page.route(`${CHATIAPP}/api/v1/chat/stream`, async (route) => {
+  await page.route(`${CHATWITHDATA}/api/v1/chat/stream`, async (route) => {
     // La primera petición con el token inicial «vence»; el widget debe pedir otro y reintentar.
     if (first && route.request().method() === "POST") {
       first = false;
@@ -108,11 +108,11 @@ test("pide otro token cuando el servidor lo rechaza, sin perder la conversación
   await page.goto("/");
   const tokens: string[] = [];
   page.on("request", (request) => {
-    if (request.url().endsWith("/chatiapp-token")) tokens.push(request.url());
+    if (request.url().endsWith("/chatwithdata-token")) tokens.push(request.url());
   });
-  const textarea = page.locator("chatiapp-chat textarea");
+  const textarea = page.locator("chatwithdata-chat textarea");
   await textarea.fill("ventas de hoy");
   await textarea.press("Enter");
-  await expect(page.locator("chatiapp-chat").getByText("Vendiste 10.")).toBeVisible();
+  await expect(page.locator("chatwithdata-chat").getByText("Vendiste 10.")).toBeVisible();
   expect(tokens.length).toBeGreaterThanOrEqual(2);
 });

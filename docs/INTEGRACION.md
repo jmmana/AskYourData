@@ -1,6 +1,6 @@
 # Integración en tu app
 
-ChatIApp se distribuye como contenedores que corren en **tu** infraestructura. Puedes usar la aplicación completa, o integrarla dentro de tu propio producto: tu backend le hace preguntas por API, o tu frontend muestra el chat embebido, con tu marca y tus usuarios.
+ChatWithData se distribuye como contenedores que corren en **tu** infraestructura. Puedes usar la aplicación completa, o integrarla dentro de tu propio producto: tu backend le hace preguntas por API, o tu frontend muestra el chat embebido, con tu marca y tus usuarios.
 
 > Estado: **diseño**. Este documento es el contrato de la épica de integración (hito M3). Decisión de fondo: [ADR 0007](adr/0007-api-keys-y-tokens-de-sesion.md).
 
@@ -8,19 +8,19 @@ ChatIApp se distribuye como contenedores que corren en **tu** infraestructura. P
 
 | Modo | Para qué | Quién llama | Credencial |
 |---|---|---|---|
-| **App completa** | Equipos que quieren el chat listo, con su login | Personas, desde la interfaz de ChatIApp | Usuario y contraseña (JWT) |
+| **App completa** | Equipos que quieren el chat listo, con su login | Personas, desde la interfaz de ChatWithData | Usuario y contraseña (JWT) |
 | **API sin interfaz** | Tu backend pregunta y recibe SQL, resultados y respuesta para mostrarlos a su manera | Tu servidor | **API key de servidor** |
-| **Chat embebido** | El chat de ChatIApp dentro de tu app, con tus colores y tus usuarios | El navegador de tu usuario | **Token de sesión** de 15 minutos que emite tu backend con su API key |
+| **Chat embebido** | El chat de ChatWithData dentro de tu app, con tus colores y tus usuarios | El navegador de tu usuario | **Token de sesión** de 15 minutos que emite tu backend con su API key |
 
 ```mermaid
 flowchart LR
     subgraph TU["Tu aplicación"]
-        FE["Tu frontend<br/>+ widget ChatIApp"]
+        FE["Tu frontend<br/>+ widget ChatWithData"]
         BE["Tu backend"]
     end
-    subgraph CH["ChatIApp · tus contenedores"]
+    subgraph CH["ChatWithData · tus contenedores"]
         API["API /api/v1"]
-        W["Widget<br/>/embed/v1/chatiapp.js"]
+        W["Widget<br/>/embed/v1/chatwithdata.js"]
     end
     FE -->|"carga el script"| W
     BE -->|"API key · servidor a servidor"| API
@@ -38,18 +38,18 @@ flowchart LR
 Las crea un administrador desde **Integraciones** en la interfaz o con la línea de comandos del contenedor (útil en despliegues sin interfaz):
 
 ```bash
-docker compose exec api chatiapp keys create \
+docker compose exec api chatwithdata keys create \
   --name "Portal de clientes" \
   --scopes chat,embed \
   --datasource ventas \
   --roles gerente_sucursal \
   --origin https://portal.tuempresa.com
-# chia_k7Hx2Lm9_Qp4…   ← se muestra UNA sola vez
+# cwd_k7Hx2Lm9_Qp4…   ← se muestra UNA sola vez
 ```
 
 | Propiedad | Descripción |
 |---|---|
-| Formato | `chia_<id>_<secreto>`. El prefijo `chia_` permite detectarlas con escáneres de secretos |
+| Formato | `cwd_<id>_<secreto>`. El prefijo `cwd_` permite detectarlas con escáneres de secretos |
 | Almacenamiento | Solo el hash (HMAC-SHA256 con una llave del servidor). Si se pierde, se crea otra |
 | Alcances | `chat`, `embed`, `sql:preview`, `semantic:read`, `semantic:write`. Ninguna key puede administrar usuarios ni otras keys |
 | Fuentes permitidas | Lista de fuentes de datos que puede consultar |
@@ -71,7 +71,7 @@ Una API key identifica a **tu aplicación**, no a la persona que pregunta. Como 
 }
 ```
 
-- ChatIApp **confía en tu backend** para decir quién es el usuario: por eso la key es secreta y de servidor.
+- ChatWithData **confía en tu backend** para decir quién es el usuario: por eso la key es secreta y de servidor.
 - Esa confianza tiene **techo**: el rol debe estar en los roles permitidos de la key (o se usa su rol fijo), y deben venir los atributos que exigen los filtros del rol. Si no, la petición se rechaza.
 - El `id` del usuario queda en la auditoría junto con la key.
 
@@ -94,8 +94,8 @@ Las conversaciones quedan ligadas a la key y al `user.id`: otra key u otro usuar
 ### Con streaming (SSE)
 
 ```bash
-curl -N https://chatiapp.tuempresa.com/api/v1/chat/stream \
-  -H "Authorization: Bearer $CHATIAPP_API_KEY" \
+curl -N https://chatwithdata.tuempresa.com/api/v1/chat/stream \
+  -H "Authorization: Bearer $CHATWITHDATA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
         "datasource": "ventas",
@@ -137,16 +137,16 @@ Para integraciones simples, `POST /api/v1/chat` devuelve el turno completo en un
 
 `sql.metric` (opcional) es el nombre de la métrica del plan cuando el SQL sale del catálogo; no aparece en SQL libre. Úsalo para buscar la etiqueta legible de la métrica, porque la columna del resultado puede llevar un alias técnico como `valor`.
 
-Si tu app prefiere ejecutar el SQL por su cuenta, usa una fuente en **modo solo SQL** (`execute: false`): recibes la consulta validada y con el filtro del rol, sin que ChatIApp toque la base.
+Si tu app prefiere ejecutar el SQL por su cuenta, usa una fuente en **modo solo SQL** (`execute: false`): recibes la consulta validada y con el filtro del rol, sin que ChatWithData toque la base.
 
 ### SDKs
 
-Clientes oficiales (`pip install chatiapp` · `npm install @chatiapp/client`; código en [`sdks/`](../sdks/README.md)). Los modelos se generan desde la especificación OpenAPI y el chat, el streaming y los eventos SSE tipados están escritos a mano. El CI falla si los modelos quedan desactualizados respecto a `docs/openapi/v1.json`.
+Clientes oficiales (`pip install chatwithdata` · `npm install @chatwithdata/client`; código en [`sdks/`](../sdks/README.md)). Los modelos se generan desde la especificación OpenAPI y el chat, el streaming y los eventos SSE tipados están escritos a mano. El CI falla si los modelos quedan desactualizados respecto a `docs/openapi/v1.json`.
 
 ```python
-from chatiapp import ChatIApp, EndUser
+from chatwithdata import ChatWithData, EndUser
 
-client = ChatIApp(base_url="https://chatiapp.tuempresa.com", api_key=os.environ["CHATIAPP_API_KEY"])
+client = ChatWithData(base_url="https://chatwithdata.tuempresa.com", api_key=os.environ["CHATWITHDATA_API_KEY"])
 user = EndUser(id="u-123", role="gerente_sucursal", attributes={"sucursales": [1, 2]})
 
 turn = client.chat("¿Cuánto vendí?", datasource="ventas", user=user)
@@ -156,16 +156,16 @@ print(turn.answer, turn.sql.sql)
 ```
 
 ```ts
-import { ChatIApp } from "@chatiapp/client";
+import { ChatWithData } from "@chatwithdata/client";
 
-const client = new ChatIApp({ baseUrl: "https://chatiapp.tuempresa.com", apiKey: process.env.CHATIAPP_API_KEY! });
+const client = new ChatWithData({ baseUrl: "https://chatwithdata.tuempresa.com", apiKey: process.env.CHATWITHDATA_API_KEY! });
 for await (const event of client.chatStream({ datasource: "ventas", message: "¿Cuánto vendí este mes?", user })) {
   if (event.type === "answer.delta") process.stdout.write(event.data.text);
 }
 ```
 
 - `chat()` devuelve el turno con `status` (`answered`, `needs_clarification`, `rejected`, `error`); en la respuesta de una aclaración, el SDK recuerda la fuente de la `conversation_id` y no hace falta repetirla.
-- Los errores HTTP lanzan `ChatIAppError` (`code`, `message`, estado HTTP). En el stream, un fallo del turno llega como evento `error`.
+- Los errores HTTP lanzan `ChatWithDataError` (`code`, `message`, estado HTTP). En el stream, un fallo del turno llega como evento `error`.
 - Los eventos de `chat_stream`/`chatStream` están tipados (`turn.started`, `step`, `sql`, `answer.delta`…); un evento que el SDK no conoce llega como `UnknownEvent` en Python y se omite en TypeScript.
 - Tokens de sesión del chat embebido, desde tu backend: `client.create_embed_session(datasource=…, origin=…, user=…)` (Python) o `client.createEmbedSession({ datasource, origin, user })` (TypeScript); devuelve `token` y `expires_at` para pasar el token al widget.
 
@@ -179,7 +179,7 @@ sequenceDiagram
     actor U as Usuario de tu app
     participant F as Tu frontend con el widget
     participant B as Tu backend
-    participant C as ChatIApp
+    participant C as ChatWithData
 
     U->>F: abre «Pregúntale a tus datos»
     F->>B: pide un token (con la sesión de TU app)
@@ -194,11 +194,11 @@ sequenceDiagram
 En tu backend (ejemplo con FastAPI; es igual en cualquier lenguaje):
 
 ```python
-@app.post("/chatiapp-token")
-def chatiapp_token(session = Depends(current_session)):
+@app.post("/chatwithdata-token")
+def chatwithdata_token(session = Depends(current_session)):
     r = httpx.post(
-        f"{CHATIAPP_URL}/api/v1/embed/sessions",
-        headers={"Authorization": f"Bearer {CHATIAPP_API_KEY}"},
+        f"{CHATWITHDATA_URL}/api/v1/embed/sessions",
+        headers={"Authorization": f"Bearer {CHATWITHDATA_API_KEY}"},
         json={
             "datasource": "ventas",
             "origin": "https://portal.tuempresa.com",
@@ -212,18 +212,18 @@ def chatiapp_token(session = Depends(current_session)):
 ### En tu página
 
 ```html
-<script src="https://chatiapp.tuempresa.com/embed/v1/chatiapp.js" defer></script>
+<script src="https://chatwithdata.tuempresa.com/embed/v1/chatwithdata.js" defer></script>
 
-<chatiapp-chat
-  base-url="https://chatiapp.tuempresa.com"
+<chatwithdata-chat
+  base-url="https://chatwithdata.tuempresa.com"
   lang="es"
   theme="auto"
   show-sql="true">
-</chatiapp-chat>
+</chatwithdata-chat>
 
 <script>
-  document.querySelector("chatiapp-chat").getToken = async () => {
-    const r = await fetch("/chatiapp-token", { method: "POST", credentials: "include" });
+  document.querySelector("chatwithdata-chat").getToken = async () => {
+    const r = await fetch("/chatwithdata-token", { method: "POST", credentials: "include" });
     return (await r.json()).token;
   };
 </script>
@@ -232,37 +232,37 @@ def chatiapp_token(session = Depends(current_session)):
 O en React:
 
 ```tsx
-import { ChatIAppChat } from "@chatiapp/react";
+import { ChatWithDataChat } from "@chatwithdata/react";
 
-<ChatIAppChat baseUrl="https://chatiapp.tuempresa.com" getToken={fetchChatiappToken} lang="es" />
+<ChatWithDataChat baseUrl="https://chatwithdata.tuempresa.com" getToken={fetchChatWithDataToken} lang="es" />
 ```
 
 | Opción | Valores | Para qué |
 |---|---|---|
 | `lang` | `es`, `en` | Idioma de la interfaz y de las respuestas |
-| `theme` | `auto`, `light`, `dark` o variables CSS (`--chatiapp-accent`, `--chatiapp-radius`, `--chatiapp-font`) | Que se vea como tu app |
+| `theme` | `auto`, `light`, `dark` o variables CSS (`--chatwithdata-accent`, `--chatwithdata-radius`, `--chatwithdata-font`) | Que se vea como tu app |
 | `show-sql` / `show-reasoning` | `true`, `false` | Ocultar el detalle técnico a usuarios de negocio (sigue en la auditoría) |
 | `suggested-questions` | lista | Preguntas iniciales propias |
-| Eventos DOM | `chatiapp:answer`, `chatiapp:clarification`, `chatiapp:error` | Reaccionar desde tu app (analítica, navegación) |
+| Eventos DOM | `chatwithdata:answer`, `chatwithdata:clarification`, `chatwithdata:error` | Reaccionar desde tu app (analítica, navegación) |
 
 **Detalle de cada opción**
 
 - `suggested-questions` acepta una lista JSON (`suggested-questions='["¿Ventas de hoy?"]'`) o textos separados por `|`; desde JavaScript, la propiedad `suggestedQuestions` (arreglo).
-- `theme="auto"` sigue la preferencia del sistema. Variables CSS (se definen en la página, sobre `chatiapp-chat` o un ancestro): `--chatiapp-accent`, `--chatiapp-radius`, `--chatiapp-font`, y además `--chatiapp-background`, `--chatiapp-foreground`, `--chatiapp-card`, `--chatiapp-muted`, `--chatiapp-muted-foreground`, `--chatiapp-border`. El alto lo fija tu CSS sobre `chatiapp-chat` (mínimo 24 rem).
-- `getToken()` devuelve el token de `POST /embed/sessions` (cadena o promesa). El widget lo guarda hasta 30 s antes de que expire y, si el servidor responde 401, vuelve a llamarlo y repite la petición **una vez**; la conversación sigue (mismo `conversation_id`). Si `getToken` falla, emite `chatiapp:error` con `code: "token_error"`.
-- Los eventos son `CustomEvent` que burbujean (`bubbles`, `composed`) desde `<chatiapp-chat>`; su `detail`:
+- `theme="auto"` sigue la preferencia del sistema. Variables CSS (se definen en la página, sobre `chatwithdata-chat` o un ancestro): `--chatwithdata-accent`, `--chatwithdata-radius`, `--chatwithdata-font`, y además `--chatwithdata-background`, `--chatwithdata-foreground`, `--chatwithdata-card`, `--chatwithdata-muted`, `--chatwithdata-muted-foreground`, `--chatwithdata-border`. El alto lo fija tu CSS sobre `chatwithdata-chat` (mínimo 24 rem).
+- `getToken()` devuelve el token de `POST /embed/sessions` (cadena o promesa). El widget lo guarda hasta 30 s antes de que expire y, si el servidor responde 401, vuelve a llamarlo y repite la petición **una vez**; la conversación sigue (mismo `conversation_id`). Si `getToken` falla, emite `chatwithdata:error` con `code: "token_error"`.
+- Los eventos son `CustomEvent` que burbujean (`bubbles`, `composed`) desde `<chatwithdata-chat>`; su `detail`:
 
 | Evento | `detail` |
 |---|---|
-| `chatiapp:answer` | `{ text, conversationId, sql, columns, rows }` (`sql` es `null` si no hubo consulta) |
-| `chatiapp:clarification` | `{ question, options, conversationId }` |
-| `chatiapp:error` | `{ code, message, recoverable }` |
+| `chatwithdata:answer` | `{ text, conversationId, sql, columns, rows }` (`sql` es `null` si no hubo consulta) |
+| `chatwithdata:clarification` | `{ question, options, conversationId }` |
+| `chatwithdata:error` | `{ code, message, recoverable }` |
 
 `show-sql="false"` y `show-reasoning="false"` solo ocultan el detalle en el widget; el servidor lo sigue enviando y auditando.
 
-**Qué se descarga.** `/embed/v1/chatiapp.js` es un cargador de unos 200 bytes que importa `chatiapp-widget.js` desde la misma carpeta (`/embed/v1/`); los gráficos y el formato del SQL son partes que solo se descargan cuando una respuesta las usa. Lo que se descarga al cargar la página pesa menos de 150 KB comprimido (`pnpm run build` en `embed/` lo verifica). Esos archivos son públicos y se sirven con `Access-Control-Allow-Origin: *` (`import()` entre orígenes exige CORS); no contienen datos.
+**Qué se descarga.** `/embed/v1/chatwithdata.js` es un cargador de unos 200 bytes que importa `chatwithdata-widget.js` desde la misma carpeta (`/embed/v1/`); los gráficos y el formato del SQL son partes que solo se descargan cuando una respuesta las usa. Lo que se descarga al cargar la página pesa menos de 150 KB comprimido (`pnpm run build` en `embed/` lo verifica). Esos archivos son públicos y se sirven con `Access-Control-Allow-Origin: *` (`import()` entre orígenes exige CORS); no contienen datos.
 
-**React.** `@chatiapp/react` (carpeta `embed/react/`) envuelve el mismo elemento: `baseUrl`, `getToken`, `lang`, `theme`, `showSql`, `showReasoning`, `suggestedQuestions`, `onAnswer`, `onClarification`, `onError`, `className` y `style` (las variables `--chatiapp-*` van en `style`). `react` y `react-dom` (≥ 19) son dependencias peer.
+**React.** `@chatwithdata/react` (carpeta `embed/react/`) envuelve el mismo elemento: `baseUrl`, `getToken`, `lang`, `theme`, `showSql`, `showReasoning`, `suggestedQuestions`, `onAnswer`, `onClarification`, `onError`, `className` y `style` (las variables `--chatwithdata-*` van en `style`). `react` y `react-dom` (≥ 19) son dependencias peer.
 
 El widget vive en un **Shadow DOM**: no hereda ni altera los estilos de tu página y no lee nada de ella. Los textos propios del widget (título, sugerencias, enviar, cancelar) siguen `lang`; los de los bloques compartidos con la interfaz (razonamiento, SQL, resultados) están por ahora solo en español.
 
@@ -279,53 +279,53 @@ Revocar la API key invalida al instante todos sus tokens.
 
 ## Desplegar junto a tu app
 
-Una sola imagen, `ghcr.io/jmmana/chatiapp`, trae la API, el motor, el agente, la interfaz completa y el script del widget ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). Si solo integras por API o widget, la interfaz sigue ahí para administrar fuentes, proveedores y API keys. Un fragmento para tu `docker-compose.yml`:
+Una sola imagen, `ghcr.io/jmmana/chatwithdata`, trae la API, el motor, el agente, la interfaz completa y el script del widget ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). Si solo integras por API o widget, la interfaz sigue ahí para administrar fuentes, proveedores y API keys. Un fragmento para tu `docker-compose.yml`:
 
 ```yaml
 services:
-  chatiapp:
-    image: ghcr.io/jmmana/chatiapp:1
+  chatwithdata:
+    image: ghcr.io/jmmana/chatwithdata:1
     environment:
-      CHATIAPP_SECRET_KEY: ${CHATIAPP_SECRET_KEY}
-      CHATIAPP_CONFIG: /config/chatiapp.yaml
+      CHATWITHDATA_SECRET_KEY: ${CHATWITHDATA_SECRET_KEY}
+      CHATWITHDATA_CONFIG: /config/chatwithdata.yaml
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       VENTAS_DB_URL: ${VENTAS_DB_URL}
     volumes:
-      - chatiapp:/data              # base SQLite de la app
-      - ./chatiapp:/config:ro       # chatiapp.yaml + semantic-model.yaml
+      - chatwithdata:/data              # base SQLite de la app
+      - ./chatwithdata:/config:ro       # chatwithdata.yaml + semantic-model.yaml
     ports: ["8090:8080"]
 
 volumes:
-  chatiapp:
+  chatwithdata:
 ```
 
-La base de la app es SQLite en `/data`, suficiente para una réplica. Con varias réplicas, apunta `CHATIAPP_DATABASE_URL` a PostgreSQL (`postgresql+psycopg://…`).
+La base de la app es SQLite en `/data`, suficiente para una réplica. Con varias réplicas, apunta `CHATWITHDATA_DATABASE_URL` a PostgreSQL (`postgresql+psycopg://…`).
 
 ### Kubernetes con Helm
 
-El chart en [`deploy/helm/chatiapp`](../deploy/helm/chatiapp) despliega la imagen única, publica la API mediante un Service y puede crear un Ingress. Crea antes un Secret en el namespace de destino; no guardes credenciales en `values.yaml` ni en el repositorio. El archivo, protegido fuera del repositorio, contiene una línea por variable, por ejemplo `CHATIAPP_SECRET_KEY`, `ANTHROPIC_API_KEY` y `VENTAS_DB_URL`:
+El chart en [`deploy/helm/chatwithdata`](../deploy/helm/chatwithdata) despliega la imagen única, publica la API mediante un Service y puede crear un Ingress. Crea antes un Secret en el namespace de destino; no guardes credenciales en `values.yaml` ni en el repositorio. El archivo, protegido fuera del repositorio, contiene una línea por variable, por ejemplo `CHATWITHDATA_SECRET_KEY`, `ANTHROPIC_API_KEY` y `VENTAS_DB_URL`:
 
 ```bash
 kubectl create namespace analytics
-kubectl -n analytics create secret generic chatiapp-secrets \
-  --from-env-file=/ruta/segura/chatiapp.env
+kubectl -n analytics create secret generic chatwithdata-secrets \
+  --from-env-file=/ruta/segura/chatwithdata.env
 ```
 
 La configuración y el modelo semántico de ejemplo se incluyen en el ConfigMap del chart. Para usar los tuyos, pasa ambos archivos como valores de texto (sin credenciales):
 
 ```bash
-helm upgrade --install chatiapp ./deploy/helm/chatiapp \
+helm upgrade --install chatwithdata ./deploy/helm/chatwithdata \
   --namespace analytics \
-  --set existingSecret=chatiapp-secrets \
+  --set existingSecret=chatwithdata-secrets \
   --set app.publicUrl=https://chat.tuempresa.com \
   --set ingress.enabled=true \
   --set ingress.className=nginx \
   --set 'ingress.hosts[0].host=chat.tuempresa.com' \
-  --set-file configuration.chatiappYaml=/ruta/config/chatiapp.yaml \
+  --set-file configuration.chatwithdataYaml=/ruta/config/chatwithdata.yaml \
   --set-file configuration.semanticModelYaml=/ruta/config/semantic-model.yaml
 ```
 
-El modelo se monta como `/config/ventas/semantic-model.yaml`; en `chatiapp.yaml`, usa `semantic_model: ./ventas/semantic-model.yaml`. El Secret debe incluir `CHATIAPP_SECRET_KEY`, y su valor debe ser estable entre reinicios y compartido por todas las réplicas. Para PostgreSQL también debe contener `CHATIAPP_DATABASE_URL` con una URL `postgresql+psycopg://…`. SQLite usa un PVC persistente en `/data` y exige una réplica. Para escalar, configura `database.type=postgresql` y `replicaCount` mayor que uno; el chart no crea una base PostgreSQL, así que apunta a una instancia externa. Las actualizaciones de SQLite usan estrategia `Recreate` para evitar que dos pods abran simultáneamente el mismo volumen.
+El modelo se monta como `/config/ventas/semantic-model.yaml`; en `chatwithdata.yaml`, usa `semantic_model: ./ventas/semantic-model.yaml`. El Secret debe incluir `CHATWITHDATA_SECRET_KEY`, y su valor debe ser estable entre reinicios y compartido por todas las réplicas. Para PostgreSQL también debe contener `CHATWITHDATA_DATABASE_URL` con una URL `postgresql+psycopg://…`. SQLite usa un PVC persistente en `/data` y exige una réplica. Para escalar, configura `database.type=postgresql` y `replicaCount` mayor que uno; el chart no crea una base PostgreSQL, así que apunta a una instancia externa. Las actualizaciones de SQLite usan estrategia `Recreate` para evitar que dos pods abran simultáneamente el mismo volumen.
 
 El Ingress incluye, por defecto, anotaciones de NGINX para desactivar el buffering y permitir tiempos de espera largos para SSE. Adáptalas si usas otro controlador.
 
@@ -340,7 +340,7 @@ El Ingress incluye, por defecto, anotaciones de NGINX para desactivar el bufferi
 
 | Riesgo | Mitigación |
 |---|---|
-| API key expuesta en el navegador o en un repositorio | El widget nunca usa keys; prefijo `chia_` detectable por escáneres de secretos; revocación y rotación inmediatas |
+| API key expuesta en el navegador o en un repositorio | El widget nunca usa keys; prefijo `cwd_` detectable por escáneres de secretos; revocación y rotación inmediatas |
 | Tu backend asigna un rol que no debería | Roles permitidos o rol fijo por key; atributos obligatorios validados; auditoría con el usuario final |
 | Token de sesión robado | Vida corta, atado a un usuario, una fuente y un origen; solo alcance de chat; revocable con la key |
 | Otro sitio embebe tu chat | CORS y verificación de `Origin` contra los orígenes permitidos de la key |
@@ -351,5 +351,5 @@ Modelo de amenazas general: [SEGURIDAD.md](SEGURIDAD.md#modelo-de-amenazas).
 
 ## Más adelante
 
-- **Servidor MCP**, para que otros agentes de IA (asistentes de escritorio, copilotos internos) consulten ChatIApp como una herramienta, con los mismos permisos de una API key.
+- **Servidor MCP**, para que otros agentes de IA (asistentes de escritorio, copilotos internos) consulten ChatWithData como una herramienta, con los mismos permisos de una API key.
 - **Inicio de sesión federado** (OIDC/SAML) para la app completa.

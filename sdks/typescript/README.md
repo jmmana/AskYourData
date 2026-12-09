@@ -1,15 +1,15 @@
-# @chatiapp/client
+# @chatwithdata/client
 
-Cliente oficial de [ChatIApp](https://github.com/jmmana/ChatIApp) para tu backend (Node 18+): chat, streaming SSE tipado y tokens de sesión para el chat embebido.
+Cliente oficial de [ChatWithData](https://github.com/jmmana/ChatWithData) para tu backend (Node 18+): chat, streaming SSE tipado y tokens de sesión para el chat embebido.
 
 ```bash
-npm install @chatiapp/client
+npm install @chatwithdata/client
 ```
 
 ```ts
-import { ChatIApp } from "@chatiapp/client";
+import { ChatWithData } from "@chatwithdata/client";
 
-const client = new ChatIApp({ baseUrl: "https://chatiapp.tuempresa.com", apiKey: process.env.CHATIAPP_API_KEY! });
+const client = new ChatWithData({ baseUrl: "https://chatwithdata.tuempresa.com", apiKey: process.env.CHATWITHDATA_API_KEY! });
 const user = { id: "u-123", role: "gerente_sucursal", attributes: { sucursales: [1, 2] } };
 
 for await (const event of client.chatStream({ datasource: "ventas", message: "¿Cuánto vendí este mes?", user })) {
@@ -32,7 +32,7 @@ const { token } = await client.createEmbedSession({
 });
 ```
 
-- Los errores HTTP lanzan `ChatIAppError` (`status`, `code`, `message`).
+- Los errores HTTP lanzan `ChatWithDataError` (`status`, `code`, `message`).
 - Una respuesta de aclaración recuerda la fuente: el segundo `chat()` no necesita `datasource`.
 - `src/generated/types.ts` se genera desde `docs/openapi/v1.json` (`node sdks/scripts/generate.mjs`); no lo edites.
 

@@ -90,7 +90,7 @@ export function DatasourcesPage() {
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Fuentes de datos</h1>
           <p className="text-muted-foreground">
-            Conecta las bases de datos que ChatIApp puede consultar.
+            Conecta las bases de datos que ChatWithData puede consultar.
           </p>
         </div>
         {isAdmin && (

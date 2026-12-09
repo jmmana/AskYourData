@@ -71,7 +71,7 @@ class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     conversation_id: uuid.UUID | None = None
-    datasource_id: str = Field(min_length=1, description="UUID o `id` de `chatiapp.yaml`")
+    datasource_id: str = Field(min_length=1, description="UUID o `id` de `chatwithdata.yaml`")
     message: str = Field(min_length=1, max_length=4000)
     provider_override: str | None = Field(default=None, description="UUID o `id` del archivo")
     view_as: ViewAs | None = None

@@ -548,7 +548,7 @@ _PALABRAS_DE_PRUEBA = frozenset({"it", "test", "tests", "testing", "demo"})
 def es_base_de_pruebas(nombre: str | None) -> bool:
     """¿El nombre tiene la palabra it, test o demo? Se compara por palabras, no por fragmentos.
 
-    `chatiapp_it`, `test-db` o `demo` sí; `capital`, `audit`, `digital` o `produccion` no.
+    `chatwithdata_it`, `test-db` o `demo` sí; `capital`, `audit`, `digital` o `produccion` no.
     """
     palabras = re.split(r"[^a-z0-9]+", (nombre or "").lower())
     return any(p in _PALABRAS_DE_PRUEBA for p in palabras)
@@ -564,7 +564,7 @@ def cargar(engine: Engine, seed: int = 42, hasta: date | None = None) -> None:
         # drop_all borra las tablas de la demo: nunca sobre una base que no sea de pruebas.
         raise ValueError(
             "cargar() reemplaza tablas; el nombre de la base debe tener la palabra «it», «test» "
-            "o «demo» (por ejemplo chatiapp_it)"
+            "o «demo» (por ejemplo chatwithdata_it)"
         )
     datos = _datos(seed, hasta)
     md = _metadata()

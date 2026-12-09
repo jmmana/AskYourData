@@ -3,7 +3,7 @@
 El ADR afirma que el optimizador empuja el filtro hacia la tabla, así que la tabla derivada
 cuesta lo mismo que escribir el `WHERE` a mano. Aquí se comprueba: el plan de la consulta con la
 tabla derivada debe tener los mismos operadores que el de la consulta con el filtro directo. Si
-`CHATIAPP_IT_PLANES_DIR` está definida, cada plan se guarda ahí (el CI los sube como artefacto).
+`CHATWITHDATA_IT_PLANES_DIR` está definida, cada plan se guarda ahí (el CI los sube como artefacto).
 """
 
 import os
@@ -39,7 +39,7 @@ CASOS = {
 
 
 def _guardar(motor: Motor, nombre: str, variante: str, plan: str) -> None:
-    carpeta = os.environ.get("CHATIAPP_IT_PLANES_DIR")
+    carpeta = os.environ.get("CHATWITHDATA_IT_PLANES_DIR")
     if carpeta:
         destino = Path(carpeta)
         destino.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,5 @@
 # Colector OpenTelemetry del perfil `observability` de docker-compose.yml.
-# Recibe las trazas OTLP/HTTP de ChatIApp y las reenvía a Jaeger.
+# Recibe las trazas OTLP/HTTP de ChatWithData y las reenvía a Jaeger.
 receivers:
   otlp:
     protocols:

@@ -1,28 +1,28 @@
-# ChatIApp en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md).
+# ChatWithData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md).
 #
 #   docker compose up --build                       → http://localhost:8080
 #   docker compose --profile local-ai up --build    → + Ollama para modelos locales
 #   docker compose --profile postgres up --build    → + PostgreSQL como base de la app
-#                                                     (define CHATIAPP_DATABASE_URL y
-#                                                      CHATIAPP_DB_PASSWORD en .env)
+#                                                     (define CHATWITHDATA_DATABASE_URL y
+#                                                      CHATWITHDATA_DB_PASSWORD en .env)
 #   docker compose --profile observability up       → + colector OpenTelemetry y Jaeger
 #                                                     (http://localhost:16686). Define en .env
-#                                                      CHATIAPP_OTEL_ENDPOINT=http://otel-collector:4318
+#                                                      CHATWITHDATA_OTEL_ENDPOINT=http://otel-collector:4318
 #                                                     para que la app exporte las trazas.
-name: chatiapp
+name: chatwithdata
 
 services:
-  chatiapp:
+  chatwithdata:
     build: .
-    image: chatiapp:local
+    image: chatwithdata:local
     ports:
-      - "${CHATIAPP_PORT:-8080}:8080"
+      - "${CHATWITHDATA_PORT:-8080}:8080"
     env_file:
       - path: .env
         required: false
     volumes:
-      - chatiapp-data:/data
-      - ${CHATIAPP_CONFIG_DIR:-./examples}:/config:ro
+      - chatwithdata-data:/data
+      - ${CHATWITHDATA_CONFIG_DIR:-./examples}:/config:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -33,14 +33,14 @@ services:
     profiles: ["postgres"]
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: chatiapp
+      POSTGRES_USER: chatwithdata
       # Sin contraseña, PostgreSQL no arranca: defínela en .env.
-      POSTGRES_PASSWORD: ${CHATIAPP_DB_PASSWORD:-}
-      POSTGRES_DB: chatiapp
+      POSTGRES_PASSWORD: ${CHATWITHDATA_DB_PASSWORD:-}
+      POSTGRES_DB: chatwithdata
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chatiapp -d chatiapp"]
+      test: ["CMD-SHELL", "pg_isready -U chatwithdata -d chatwithdata"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -62,7 +62,7 @@ services:
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
     ports:
-      - "${CHATIAPP_JAEGER_PORT:-16686}:16686"
+      - "${CHATWITHDATA_JAEGER_PORT:-16686}:16686"
     restart: unless-stopped
 
   ollama:
@@ -73,6 +73,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  chatiapp-data:
+  chatwithdata-data:
   postgres-data:
   ollama-data:

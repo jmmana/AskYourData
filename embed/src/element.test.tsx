@@ -1,8 +1,8 @@
 import { act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { defineChatiappChat } from "./element";
-import type { ChatiappChatElement } from "./element";
+import { defineChatWithDataChat } from "./element";
+import type { ChatWithDataChatElement } from "./element";
 
 function jwt(claims: Record<string, unknown>): string {
   return `cabecera.${btoa(JSON.stringify(claims))}.firma`;
@@ -29,9 +29,9 @@ const answer = (text: string): Response =>
     ["turn.completed", { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 }],
   ]);
 
-function mount(attributes: Record<string, string> = {}): ChatiappChatElement {
-  const element = document.createElement("chatiapp-chat") as ChatiappChatElement;
-  element.setAttribute("base-url", "https://chatiapp.example.com");
+function mount(attributes: Record<string, string> = {}): ChatWithDataChatElement {
+  const element = document.createElement("chatwithdata-chat") as ChatWithDataChatElement;
+  element.setAttribute("base-url", "https://chatwithdata.example.com");
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   act(() => {
     document.body.append(element);
@@ -39,15 +39,15 @@ function mount(attributes: Record<string, string> = {}): ChatiappChatElement {
   return element;
 }
 
-const shadow = (element: ChatiappChatElement) => element.shadowRoot as ShadowRoot;
+const shadow = (element: ChatWithDataChatElement) => element.shadowRoot as ShadowRoot;
 
-beforeAll(() => defineChatiappChat());
+beforeAll(() => defineChatWithDataChat());
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
-describe("<chatiapp-chat>", () => {
+describe("<chatwithdata-chat>", () => {
   it("se pinta dentro del Shadow DOM y no deja nada en la página", () => {
     const element = mount();
     expect(shadow(element).querySelector("textarea")).not.toBeNull();
@@ -62,7 +62,7 @@ describe("<chatiapp-chat>", () => {
     expect(shadow(element).textContent).toContain("Sales today?");
   });
 
-  it("pregunta con el token del anfitrión y emite chatiapp:answer", async () => {
+  it("pregunta con el token del anfitrión y emite chatwithdata:answer", async () => {
     const calls: { url: string; auth: string | null; body: string }[] = [];
     vi.stubGlobal(
       "fetch",
@@ -79,7 +79,7 @@ describe("<chatiapp-chat>", () => {
     const token = jwt({ exp: 9_999_999_999, ds: "ds-1" });
     element.getToken = async () => token;
     const received: unknown[] = [];
-    document.addEventListener("chatiapp:answer", (event) =>
+    document.addEventListener("chatwithdata:answer", (event) =>
       received.push((event as CustomEvent).detail),
     );
 
@@ -88,7 +88,7 @@ describe("<chatiapp-chat>", () => {
 
     await waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({ text: "Vendiste 10.", conversationId: "c1" });
-    expect(calls[0].url).toBe("https://chatiapp.example.com/api/v1/chat/stream");
+    expect(calls[0].url).toBe("https://chatwithdata.example.com/api/v1/chat/stream");
     expect(calls[0].auth).toBe(`Bearer ${token}`);
     expect(JSON.parse(calls[0].body)).toMatchObject({ datasource_id: "ds-1", message: "ventas de hoy" });
     expect(shadow(element).textContent).toContain("Vendiste 10.");
@@ -126,14 +126,14 @@ describe("<chatiapp-chat>", () => {
     expect(bodies[2]).toMatchObject({ conversation_id: "c1", message: "segunda" });
   });
 
-  it("emite chatiapp:error si getToken falla", async () => {
+  it("emite chatwithdata:error si getToken falla", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const element = mount();
     element.getToken = async () => {
       throw new Error("sin sesión");
     };
     const errors: unknown[] = [];
-    element.addEventListener("chatiapp:error", (event) =>
+    element.addEventListener("chatwithdata:error", (event) =>
       errors.push((event as CustomEvent).detail),
     );
     const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;
@@ -143,7 +143,7 @@ describe("<chatiapp-chat>", () => {
     expect(shadow(element).querySelector('[role="alert"]')).not.toBeNull();
   });
 
-  it("emite chatiapp:clarification y puede ocultar SQL y razonamiento", async () => {
+  it("emite chatwithdata:clarification y puede ocultar SQL y razonamiento", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -168,7 +168,7 @@ describe("<chatiapp-chat>", () => {
     const element = mount({ "show-sql": "false", "show-reasoning": "false" });
     element.getToken = async () => jwt({ exp: 9_999_999_999, ds: "ds-1" });
     const events: unknown[] = [];
-    element.addEventListener("chatiapp:clarification", (event) =>
+    element.addEventListener("chatwithdata:clarification", (event) =>
       events.push((event as CustomEvent).detail),
     );
     const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;

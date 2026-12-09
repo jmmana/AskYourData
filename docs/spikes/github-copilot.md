@@ -4,7 +4,7 @@ Issues #64 y #173 · Épica #5 · Hito M2
 
 ## Decisión
 
-**ChatIApp no ofrece la suscripción de Copilot (`github_copilot/`) ni GitHub Models (`github/`).**
+**ChatWithData no ofrece la suscripción de Copilot (`github_copilot/`) ni GitHub Models (`github/`).**
 
 - **GitHub Models está retirado.** La página oficial dice que desde el 30 de julio de 2026 «the playground, model catalog, inference API, and bring your own key (BYOK) are no longer available to any customer». La recomendación anterior («ofrecer solo GitHub Models») ya no se puede cumplir.
 - **`github_copilot/` no se ofrece** como proveedor de un servidor multiusuario: el acceso es de una sola persona, LiteLLM se presenta como el editor oficial y los términos de GitHub no contemplan servir una suscripción a otros usuarios (detalle abajo).
@@ -29,7 +29,7 @@ Contrastado con `litellm/llms/github_copilot/` (`authenticator.py`, `common_util
 - **Endpoint interno** `https://api.github.com/copilot_internal/user` para resolver la URL base; las llamadas de modelo van a `https://api.githubcopilot.com`.
 - **Se hace pasar por el editor oficial:** envía `editor-version: vscode/1.85.1` y `user-agent: GithubCopilot/1.155.0`.
 - El token se guarda en un archivo (`GITHUB_COPILOT_TOKEN_DIR`, archivo `access-token`) y se reutiliza.
-- **No puede iniciar sesión dentro de un servidor en marcha:** si se pide el token desde un bucle de eventos o un hilo de trabajo (el caso de ChatIApp con FastAPI o del proxy de LiteLLM), lanza `GetAccessTokenError` y pide iniciar sesión una vez fuera y montar el archivo del token.
+- **No puede iniciar sesión dentro de un servidor en marcha:** si se pide el token desde un bucle de eventos o un hilo de trabajo (el caso de ChatWithData con FastAPI o del proxy de LiteLLM), lanza `GetAccessTokenError` y pide iniciar sesión una vez fuera y montar el archivo del token.
 
 ## ¿Funciona en un servidor sin navegador?
 
@@ -37,7 +37,7 @@ A medias. El flujo de dispositivo no necesita navegador *en el servidor*: otra p
 
 - El código se imprime por consola y el inicio de sesión no puede hacerse dentro del servidor (ver arriba): habría que hacerlo aparte y montar el archivo del token.
 - El token está ligado a **un solo usuario de GitHub** y vive en el disco del servidor; en un contenedor efímero se pierde.
-- Cada usuario de ChatIApp no puede usar *su* suscripción sin un flujo por usuario, que el catálogo no contempla (la configuración es del servidor).
+- Cada usuario de ChatWithData no puede usar *su* suscripción sin un flujo por usuario, que el catálogo no contempla (la configuración es del servidor).
 
 ## Términos de uso
 

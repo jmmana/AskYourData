@@ -15,7 +15,7 @@ export function RequireAdmin({
     <section role="alert" className="mx-auto max-w-md py-12 text-center">
       <h1 className="text-xl font-semibold tracking-tight">Necesitas permisos de administrador</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Esta pantalla es solo para administradores. Pide acceso a quien administra ChatIApp.
+        Esta pantalla es solo para administradores. Pide acceso a quien administra ChatWithData.
       </p>
     </section>
   );

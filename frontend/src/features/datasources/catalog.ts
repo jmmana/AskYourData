@@ -6,26 +6,26 @@ export const DIALECTS: { value: Dialect; label: string; driver: string; urlExamp
     value: "postgres",
     label: "PostgreSQL",
     driver: "psycopg (extra postgres)",
-    urlExample: "postgresql+psycopg://chatiapp_ro:***@host:5432/ventas",
+    urlExample: "postgresql+psycopg://chatwithdata_ro:***@host:5432/ventas",
   },
   {
     value: "tsql",
     label: "SQL Server / Azure SQL",
     driver: "pyodbc (extra sqlserver)",
     urlExample:
-      "mssql+pyodbc://chatiapp_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server",
+      "mssql+pyodbc://chatwithdata_ro:***@host/ventas?driver=ODBC+Driver+18+for+SQL+Server",
   },
   {
     value: "mysql",
     label: "MySQL / MariaDB",
     driver: "pymysql (extra mysql)",
-    urlExample: "mysql+pymysql://chatiapp_ro:***@host:3306/ventas",
+    urlExample: "mysql+pymysql://chatwithdata_ro:***@host:3306/ventas",
   },
   {
     value: "oracle",
     label: "Oracle",
     driver: "oracledb (extra oracle)",
-    urlExample: "oracle+oracledb://chatiapp_ro:***@host:1521/?service_name=VENTAS",
+    urlExample: "oracle+oracledb://chatwithdata_ro:***@host:1521/?service_name=VENTAS",
   },
   {
     value: "snowflake",
@@ -87,7 +87,7 @@ export const ERROR_HELP: Record<ErrorKind, { title: string; action: string }> = 
   },
   driver_missing: {
     title: "Falta el driver",
-    action: "Instala el extra indicado en el mensaje y reinicia ChatIApp.",
+    action: "Instala el extra indicado en el mensaje y reinicia ChatWithData.",
   },
   unknown: {
     title: "Error al conectar",

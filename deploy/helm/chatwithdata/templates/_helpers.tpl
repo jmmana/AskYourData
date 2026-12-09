@@ -1,14 +1,14 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "chatiapp.name" -}}
+{{- define "chatwithdata.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Create a default fully qualified app name.
 */}}
-{{- define "chatiapp.fullname" -}}
+{{- define "chatwithdata.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -24,9 +24,9 @@ Create a default fully qualified app name.
 {{/*
 Common labels.
 */}}
-{{- define "chatiapp.labels" -}}
+{{- define "chatwithdata.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
-app.kubernetes.io/name: {{ include "chatiapp.name" . }}
+app.kubernetes.io/name: {{ include "chatwithdata.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
@@ -35,7 +35,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels.
 */}}
-{{- define "chatiapp.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "chatiapp.name" . }}
+{{- define "chatwithdata.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "chatwithdata.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}

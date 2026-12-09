@@ -8,11 +8,11 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-DEFAULT_DATABASE_URL = "sqlite:///./chatiapp.db"
+DEFAULT_DATABASE_URL = "sqlite:///./chatwithdata.db"
 
 
 def get_database_url() -> str:
-    return os.environ.get("CHATIAPP_DATABASE_URL") or DEFAULT_DATABASE_URL
+    return os.environ.get("CHATWITHDATA_DATABASE_URL") or DEFAULT_DATABASE_URL
 
 
 def make_engine(url: str) -> Engine:

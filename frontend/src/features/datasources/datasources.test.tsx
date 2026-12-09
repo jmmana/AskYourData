@@ -135,7 +135,7 @@ describe("formulario", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Mi base");
     await userEvent.selectOptions(screen.getByLabelText("Dialecto"), "mysql");
-    expect(screen.getByText("mysql+pymysql://chatiapp_ro:***@host:3306/ventas")).toBeInTheDocument();
+    expect(screen.getByText("mysql+pymysql://chatwithdata_ro:***@host:3306/ventas")).toBeInTheDocument();
 
     const url = screen.getByLabelText("URL de conexión");
     expect(url).toHaveAttribute("type", "password");

@@ -4,7 +4,7 @@ Uso (lo invoca `docker-entrypoint.sh` después de crear `ventas.db`):
 
     python -m app.demo.bootstrap
 
-Es idempotente y solo actúa la primera vez: no hace nada si `CHATIAPP_DEMO` la desactiva
+Es idempotente y solo actúa la primera vez: no hace nada si `CHATWITHDATA_DEMO` la desactiva
 (`0`, `false`, `no` u `off`), si falta la base de la demo, o si ya existe alguna fuente.
 """
 
@@ -27,11 +27,11 @@ _OFF = {"0", "false", "no", "off"}
 
 
 def demo_enabled() -> bool:
-    return os.environ.get("CHATIAPP_DEMO", "true").strip().lower() not in _OFF
+    return os.environ.get("CHATWITHDATA_DEMO", "true").strip().lower() not in _OFF
 
 
 def demo_db_path() -> Path:
-    data_dir = os.environ.get("CHATIAPP_DATA_DIR") or "/data"
+    data_dir = os.environ.get("CHATWITHDATA_DATA_DIR") or "/data"
     return Path(data_dir) / "demo" / "ventas.db"
 
 
@@ -74,7 +74,7 @@ def main() -> int:
     with factory() as session:
         created = bootstrap_demo(session, get_cipher())
     if created:
-        print(f"chatiapp: fuente «{DEMO_NAME}» creada con el modelo semántico v1")
+        print(f"chatwithdata: fuente «{DEMO_NAME}» creada con el modelo semántico v1")
     return 0
 
 

@@ -1,7 +1,7 @@
 # =============================================================================
-# ChatIApp · Modelo semántico de ejemplo: «Ventas»
+# ChatWithData · Modelo semántico de ejemplo: «Ventas»
 #
-# El modelo semántico es lo que ChatIApp sabe de tu base de datos: qué significa
+# El modelo semántico es lo que ChatWithData sabe de tu base de datos: qué significa
 # cada tabla y columna, cómo se relacionan, cómo se calculan tus métricas, qué
 # tablas resumidas existen y qué puede ver cada rol.
 #

@@ -1,7 +1,7 @@
-"""Línea de comandos de ChatIApp: `chatiapp keys create|list|revoke` (docs/INTEGRACION.md).
+"""Línea de comandos de ChatWithData: `chatwithdata keys create|list|revoke` (docs/INTEGRACION.md).
 
 Usa las mismas opciones y las mismas reglas que la API de administración, directamente sobre la
-base de la app (`CHATIAPP_DATABASE_URL`).
+base de la app (`CHATWITHDATA_DATABASE_URL`).
 """
 
 import argparse
@@ -44,7 +44,9 @@ def _extend(values: list[list[str]] | None) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="chatiapp", description="Administración de ChatIApp")
+    parser = argparse.ArgumentParser(
+        prog="chatwithdata", description="Administración de ChatWithData"
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     keys_parser = commands.add_parser("keys", help="API keys de servidor")
     keys = keys_parser.add_subparsers(dest="action", required=True)
@@ -73,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
     keys.add_parser("list", help="Lista las keys")
 
     revoke = keys.add_parser("revoke", help="Revoca una key al instante")
-    revoke.add_argument("key", help="Id o prefijo visible (chia_<id>)")
+    revoke.add_argument("key", help="Id o prefijo visible (cwd_<id>)")
     return parser
 
 

@@ -1,16 +1,16 @@
-# SDKs de ChatIApp
+# SDKs de ChatWithData
 
 | Paquete | Carpeta | Registro |
 |---|---|---|
-| `chatiapp` | [`python/`](python/) | PyPI |
-| `@chatiapp/client` | [`typescript/`](typescript/) | npm |
+| `chatwithdata` | [`python/`](python/) | PyPI |
+| `@chatwithdata/client` | [`typescript/`](typescript/) | npm |
 
 Cada SDK tiene dos capas:
 
-- **Generada** desde [`docs/openapi/v1.json`](../docs/openapi/v1.json): los modelos de toda la API (`python/chatiapp/_generated.py`, `typescript/src/generated/types.ts`). Se regeneran con `node sdks/scripts/generate.mjs` (sin dependencias); `--check` falla si están desactualizados, y es lo que corre el CI.
+- **Generada** desde [`docs/openapi/v1.json`](../docs/openapi/v1.json): los modelos de toda la API (`python/chatwithdata/_generated.py`, `typescript/src/generated/types.ts`). Se regeneran con `node sdks/scripts/generate.mjs` (sin dependencias); `--check` falla si están desactualizados, y es lo que corre el CI.
 - **Escrita a mano**: el cliente de chat (`chat`, `chat_stream`, `cancel`), los eventos SSE tipados y el ayudante de tokens de sesión (`create_embed_session`). El contrato OpenAPI no describe el stream ni la respuesta de `POST /chat`; se documentan en [FLUJO_CONVERSACIONAL.md](../docs/FLUJO_CONVERSACIONAL.md#eventos-de-streaming) y [INTEGRACION.md](../docs/INTEGRACION.md#sin-streaming).
 
-Cuando cambie `docs/openapi/v1.json`, regenera y commitea. Las pruebas `test_demo.py` y `demo.test.ts` corren contra una instancia real si defines `CHATIAPP_DEMO_URL` y `CHATIAPP_DEMO_API_KEY`.
+Cuando cambie `docs/openapi/v1.json`, regenera y commitea. Las pruebas `test_demo.py` y `demo.test.ts` corren contra una instancia real si defines `CHATWITHDATA_DEMO_URL` y `CHATWITHDATA_DEMO_API_KEY`.
 
 ## Publicación
 

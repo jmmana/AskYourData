@@ -3,9 +3,9 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "chatiapp"
+name = "chatwithdata"
 version = "0.1.0"
-description = "Cliente oficial de Python para la API de ChatIApp, con streaming SSE tipado."
+description = "Cliente oficial de Python para la API de ChatWithData, con streaming SSE tipado."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jmmana/ChatIApp"
+Homepage = "https://github.com/jmmana/ChatWithData"
 
 [project.optional-dependencies]
 dev = [
@@ -29,14 +29,14 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["chatiapp"]
+packages = ["chatwithdata"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["chatiapp/_generated.py"]
+extend-exclude = ["chatwithdata/_generated.py"]
 
 [tool.mypy]
 strict = true

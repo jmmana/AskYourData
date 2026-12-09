@@ -1,7 +1,7 @@
 """Tokens de sesión cortos para el chat embebido (docs/INTEGRACION.md#chat-embebido).
 
 El backend de la app anfitriona cambia su API key (alcance `embed`) por un JWT firmado por
-ChatIApp, atado a un usuario final, una fuente, un rol con sus atributos y un origen. El
+ChatWithData, atado a un usuario final, una fuente, un rol con sus atributos y un origen. El
 navegador solo ve ese token, que sirve únicamente para el chat y las conversaciones de ese
 usuario. Cada petición vuelve a leer la key: revocarla, vencerla o quitarle el origen o el
 alcance `embed` invalida sus tokens en la siguiente petición.

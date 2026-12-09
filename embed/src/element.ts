@@ -6,7 +6,7 @@ import { parseLang } from "./i18n";
 import styles from "./styles.css?inline";
 import type { GetToken } from "./tokens";
 
-export const TAG_NAME = "chatiapp-chat";
+export const TAG_NAME = "chatwithdata-chat";
 
 const ATTRIBUTES = [
   "base-url",
@@ -38,10 +38,10 @@ function parseList(value: string | null): string[] | undefined {
 }
 
 /**
- * `<chatiapp-chat>`: el chat en un Shadow DOM. La página no le cambia los estilos ni el chat lee
- * nada de la página; solo le llegan los atributos, `getToken` y las variables `--chatiapp-*`.
+ * `<chatwithdata-chat>`: el chat en un Shadow DOM. La página no le cambia los estilos ni el chat lee
+ * nada de la página; solo le llegan los atributos, `getToken` y las variables `--chatwithdata-*`.
  */
-export class ChatiappChatElement extends HTMLElement {
+export class ChatWithDataChatElement extends HTMLElement {
   static observedAttributes = ATTRIBUTES;
 
   private root: Root | null = null;
@@ -126,15 +126,15 @@ export class ChatiappChatElement extends HTMLElement {
         showSql: flag(this.getAttribute("show-sql")),
         showReasoning: flag(this.getAttribute("show-reasoning")),
         suggestedQuestions: this.suggestedQuestions,
-        onAnswer: (detail) => this.emit("chatiapp:answer", detail),
-        onClarification: (detail) => this.emit("chatiapp:clarification", detail),
-        onError: (detail) => this.emit("chatiapp:error", detail),
+        onAnswer: (detail) => this.emit("chatwithdata:answer", detail),
+        onClarification: (detail) => this.emit("chatwithdata:clarification", detail),
+        onError: (detail) => this.emit("chatwithdata:error", detail),
       }),
     );
   }
 }
 
-/** Registra `<chatiapp-chat>` una sola vez (cargar el script dos veces no falla). */
-export function defineChatiappChat(): void {
-  if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, ChatiappChatElement);
+/** Registra `<chatwithdata-chat>` una sola vez (cargar el script dos veces no falla). */
+export function defineChatWithDataChat(): void {
+  if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, ChatWithDataChatElement);
 }

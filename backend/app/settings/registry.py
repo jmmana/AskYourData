@@ -1,4 +1,4 @@
-"""Registro en la BD de los proveedores y fuentes declarados en `chatiapp.yaml`."""
+"""Registro en la BD de los proveedores y fuentes declarados en `chatwithdata.yaml`."""
 
 import json
 import uuid

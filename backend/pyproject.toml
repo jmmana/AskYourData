@@ -1,7 +1,7 @@
 [project]
-name = "chatiapp-backend"
+name = "chatwithdata-backend"
 version = "0.1.0"
-description = "Backend de ChatIApp: chat en lenguaje natural sobre bases de datos"
+description = "Backend de ChatWithData: chat en lenguaje natural sobre bases de datos"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.scripts]
-chatiapp = "app.cli:main"
+chatwithdata = "app.cli:main"
 
 # Drivers de bases de datos: se instala solo lo que se usa (docs/BASES_DE_DATOS.md).
 [project.optional-dependencies]
@@ -69,5 +69,5 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "integration: contra PostgreSQL, MySQL o SQL Server reales (se omiten sin CHATIAPP_IT_*_URL)",
+    "integration: contra PostgreSQL, MySQL o SQL Server reales (se omiten sin CHATWITHDATA_IT_*_URL)",
 ]

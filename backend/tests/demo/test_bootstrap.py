@@ -42,7 +42,7 @@ def factory(tmp_path: Path) -> Iterator[sessionmaker[Session]]:
 
 @pytest.fixture
 def demo_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.delenv("CHATIAPP_DEMO", raising=False)
+    monkeypatch.delenv("CHATWITHDATA_DEMO", raising=False)
     path = tmp_path / "data" / "demo" / "ventas.db"
     path.parent.mkdir(parents=True)
     generar(path, seed=42, hasta=date(2026, 11, 25))
@@ -119,7 +119,7 @@ def test_no_hace_nada_si_hay_otras_fuentes(factory: sessionmaker[Session], demo_
 def test_con_demo_desactivada_no_crea_nada(
     factory: sessionmaker[Session], demo_db: Path, monkeypatch: pytest.MonkeyPatch, valor: str
 ) -> None:
-    monkeypatch.setenv("CHATIAPP_DEMO", valor)
+    monkeypatch.setenv("CHATWITHDATA_DEMO", valor)
 
     assert _arrancar(factory, demo_db) is False
 

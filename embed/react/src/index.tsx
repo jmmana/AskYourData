@@ -1,13 +1,13 @@
 import { createElement, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import type { AnswerDetail, ClarificationDetail, ErrorDetail } from "../../src/EmbeddedChat";
-import { ChatiappChatElement, defineChatiappChat, TAG_NAME } from "../../src/element";
+import { ChatWithDataChatElement, defineChatWithDataChat, TAG_NAME } from "../../src/element";
 import type { GetToken } from "../../src/tokens";
 
 export type { AnswerDetail, ClarificationDetail, ErrorDetail, GetToken };
 
-export interface ChatIAppChatProps {
-  /** Origen de tu ChatIApp, p. ej. `https://chatiapp.tuempresa.com`. */
+export interface ChatWithDataChatProps {
+  /** Origen de tu ChatWithData, p. ej. `https://chatwithdata.tuempresa.com`. */
   baseUrl: string;
   /** Pide un token de sesión a tu backend; se vuelve a llamar cuando expira. */
   getToken: GetToken;
@@ -20,12 +20,12 @@ export interface ChatIAppChatProps {
   onClarification?: (detail: ClarificationDetail) => void;
   onError?: (detail: ErrorDetail) => void;
   className?: string;
-  /** Tamaño y variables `--chatiapp-*`: `style={{ "--chatiapp-accent": "#0a7" }}`. */
+  /** Tamaño y variables `--chatwithdata-*`: `style={{ "--chatwithdata-accent": "#0a7" }}`. */
   style?: CSSProperties;
 }
 
-/** `<chatiapp-chat>` como componente de React. */
-export function ChatIAppChat({
+/** `<chatwithdata-chat>` como componente de React. */
+export function ChatWithDataChat({
   baseUrl,
   getToken,
   lang,
@@ -38,9 +38,9 @@ export function ChatIAppChat({
   onError,
   className,
   style,
-}: ChatIAppChatProps) {
-  defineChatiappChat();
-  const [element, setElement] = useState<ChatiappChatElement | null>(null);
+}: ChatWithDataChatProps) {
+  defineChatWithDataChat();
+  const [element, setElement] = useState<ChatWithDataChatElement | null>(null);
 
   useEffect(() => {
     if (!element) return;
@@ -50,9 +50,9 @@ export function ChatIAppChat({
   useEffect(() => {
     if (!element) return;
     const listeners: [string, ((detail: never) => void) | undefined][] = [
-      ["chatiapp:answer", onAnswer],
-      ["chatiapp:clarification", onClarification],
-      ["chatiapp:error", onError],
+      ["chatwithdata:answer", onAnswer],
+      ["chatwithdata:clarification", onClarification],
+      ["chatwithdata:error", onError],
     ];
     const bound = listeners.map(([name, handler]) => {
       const listener = (event: Event) => handler?.((event as CustomEvent).detail as never);

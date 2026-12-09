@@ -38,8 +38,8 @@ DEFAULT_TURNS_PER_DAY = 500
 MINUTE = 60.0
 DAY = 86_400.0
 
-ENV_TURNS_PER_MINUTE = "CHATIAPP_LIMIT_TURNS_PER_MINUTE"
-ENV_TURNS_PER_DAY = "CHATIAPP_LIMIT_TURNS_PER_DAY"
+ENV_TURNS_PER_MINUTE = "CHATWITHDATA_LIMIT_TURNS_PER_MINUTE"
+ENV_TURNS_PER_DAY = "CHATWITHDATA_LIMIT_TURNS_PER_DAY"
 
 BudgetLevel = Literal["ok", "warning", "exceeded"]
 
@@ -64,7 +64,7 @@ class UsageLimits:
 
     @classmethod
     def from_env(cls) -> "UsageLimits":
-        """Lee `CHATIAPP_LIMIT_TURNS_PER_MINUTE` y `..._PER_DAY`; `0` desactiva el límite."""
+        """Lee `CHATWITHDATA_LIMIT_TURNS_PER_MINUTE` y `..._PER_DAY`; `0` desactiva el límite."""
         return cls(
             _env_limit(ENV_TURNS_PER_MINUTE, DEFAULT_TURNS_PER_MINUTE),
             _env_limit(ENV_TURNS_PER_DAY, DEFAULT_TURNS_PER_DAY),

@@ -20,5 +20,5 @@ embed-check:
 
 # Imagen única y prueba de humo (requiere Docker), igual que el job «imagen» del CI.
 image:
-	docker build -t chatiapp:local .
-	sh scripts/smoke-image.sh chatiapp:local
+	docker build -t chatwithdata:local .
+	sh scripts/smoke-image.sh chatwithdata:local

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import { sharedConfig } from "./vite.shared";
 
-// `@chatiapp/react`: envoltorio de React sobre el mismo elemento; React queda como peer.
+// `@chatwithdata/react`: envoltorio de React sobre el mismo elemento; React queda como peer.
 export default defineConfig({
   ...sharedConfig,
   define: { "process.env.NODE_ENV": JSON.stringify("production") },

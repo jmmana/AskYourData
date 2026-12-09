@@ -50,7 +50,7 @@ export const appRoutes: AppRoute[] = [
   {
     path: "/integraciones",
     title: "Integraciones",
-    description: "Aquí podrás administrar las API keys de las apps que integran ChatIApp.",
+    description: "Aquí podrás administrar las API keys de las apps que integran ChatWithData.",
     icon: Plug,
     adminOnly: true,
   },

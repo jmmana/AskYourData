@@ -30,37 +30,37 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: chatiapp
-          POSTGRES_PASSWORD: chatiapp
-          POSTGRES_DB: chatiapp_it
+          POSTGRES_USER: chatwithdata
+          POSTGRES_PASSWORD: chatwithdata
+          POSTGRES_DB: chatwithdata_it
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U chatiapp -d chatiapp_it"
+          --health-cmd "pg_isready -U chatwithdata -d chatwithdata_it"
           --health-interval 5s --health-timeout 5s --health-retries 20
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: chatiapp
-          MYSQL_DATABASE: chatiapp_it
+          MYSQL_ROOT_PASSWORD: chatwithdata
+          MYSQL_DATABASE: chatwithdata_it
         ports: ["3306:3306"]
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pchatiapp"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pchatwithdata"
           --health-interval 5s --health-timeout 5s --health-retries 30
       mssql:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "Chatiapp-IT-2026"
+          MSSQL_SA_PASSWORD: "ChatWithData-IT-2026"
         ports: ["1433:1433"]
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Chatiapp-IT-2026 -Q 'SELECT 1' || exit 1"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P ChatWithData-IT-2026 -Q 'SELECT 1' || exit 1"
           --health-interval 10s --health-timeout 5s --health-retries 30 --health-start-period 20s
     env:
-      CHATIAPP_IT_POSTGRES_URL: postgresql+psycopg://chatiapp:chatiapp@localhost:5432/chatiapp_it
-      CHATIAPP_IT_MYSQL_URL: mysql+pymysql://root:chatiapp@127.0.0.1:3306/chatiapp_it
-      # Las pruebas crean la base chatiapp_it desde master (tests/integration/helpers.py).
-      CHATIAPP_IT_TSQL_URL: mssql+pyodbc://sa:Chatiapp-IT-2026@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
-      CHATIAPP_IT_PLANES_DIR: ${{ github.workspace }}/planes
+      CHATWITHDATA_IT_POSTGRES_URL: postgresql+psycopg://chatwithdata:chatwithdata@localhost:5432/chatwithdata_it
+      CHATWITHDATA_IT_MYSQL_URL: mysql+pymysql://root:chatwithdata@127.0.0.1:3306/chatwithdata_it
+      # Las pruebas crean la base chatwithdata_it desde master (tests/integration/helpers.py).
+      CHATWITHDATA_IT_TSQL_URL: mssql+pyodbc://sa:ChatWithData-IT-2026@localhost:1433/master?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+      CHATWITHDATA_IT_PLANES_DIR: ${{ github.workspace }}/planes
     steps:
       - uses: actions/checkout@v4
 

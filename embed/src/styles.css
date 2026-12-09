@@ -5,35 +5,35 @@
 /*
  * Estilos del widget: viven dentro del Shadow DOM, así que no heredan ni alteran los de la
  * página. Los tokens son los de la interfaz (docs/INTERFAZ.md); el anfitrión los ajusta con
- * `--chatiapp-*`.
+ * `--chatwithdata-*`.
  */
 :host {
   display: block;
   color-scheme: light;
-  --background: var(--chatiapp-background, #ffffff);
-  --foreground: var(--chatiapp-foreground, #0f172a);
-  --card: var(--chatiapp-card, #ffffff);
+  --background: var(--chatwithdata-background, #ffffff);
+  --foreground: var(--chatwithdata-foreground, #0f172a);
+  --card: var(--chatwithdata-card, #ffffff);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --muted: var(--chatiapp-muted, #f1f5f9);
-  --muted-foreground: var(--chatiapp-muted-foreground, #64748b);
+  --muted: var(--chatwithdata-muted, #f1f5f9);
+  --muted-foreground: var(--chatwithdata-muted-foreground, #64748b);
   --secondary: #e2e8f0;
   --secondary-foreground: #0f172a;
-  --border: var(--chatiapp-border, #e2e8f0);
-  --input: var(--chatiapp-border-strong, #cbd5e1);
-  --primary: var(--chatiapp-accent, #4f46e5);
-  --primary-foreground: var(--chatiapp-accent-foreground, #ffffff);
-  --accent: var(--chatiapp-accent-soft, #eef2ff);
-  --accent-foreground: var(--chatiapp-accent-soft-foreground, #3730a3);
+  --border: var(--chatwithdata-border, #e2e8f0);
+  --input: var(--chatwithdata-border-strong, #cbd5e1);
+  --primary: var(--chatwithdata-accent, #4f46e5);
+  --primary-foreground: var(--chatwithdata-accent-foreground, #ffffff);
+  --accent: var(--chatwithdata-accent-soft, #eef2ff);
+  --accent-foreground: var(--chatwithdata-accent-soft-foreground, #3730a3);
   --brand-from: var(--primary);
   --brand-to: #06b6d4;
   --ring: var(--primary);
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --radius: var(--chatiapp-radius, 0.625rem);
-  --chatiapp-font-stack: var(
-    --chatiapp-font,
+  --radius: var(--chatwithdata-radius, 0.625rem);
+  --chatwithdata-font-stack: var(
+    --chatwithdata-font,
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -45,18 +45,18 @@
 
 :host([theme="dark"]) {
   color-scheme: dark;
-  --background: var(--chatiapp-background, #020617);
-  --foreground: var(--chatiapp-foreground, #f1f5f9);
-  --card: var(--chatiapp-card, #0f172a);
-  --muted: var(--chatiapp-muted, #1e293b);
-  --muted-foreground: var(--chatiapp-muted-foreground, #94a3b8);
+  --background: var(--chatwithdata-background, #020617);
+  --foreground: var(--chatwithdata-foreground, #f1f5f9);
+  --card: var(--chatwithdata-card, #0f172a);
+  --muted: var(--chatwithdata-muted, #1e293b);
+  --muted-foreground: var(--chatwithdata-muted-foreground, #94a3b8);
   --secondary: #1e293b;
   --secondary-foreground: #f1f5f9;
-  --border: var(--chatiapp-border, #1e293b);
-  --input: var(--chatiapp-border-strong, #334155);
-  --primary: var(--chatiapp-accent, #6366f1);
-  --accent: var(--chatiapp-accent-soft, #1e1b4b);
-  --accent-foreground: var(--chatiapp-accent-soft-foreground, #c7d2fe);
+  --border: var(--chatwithdata-border, #1e293b);
+  --input: var(--chatwithdata-border-strong, #334155);
+  --primary: var(--chatwithdata-accent, #6366f1);
+  --accent: var(--chatwithdata-accent-soft, #1e1b4b);
+  --accent-foreground: var(--chatwithdata-accent-soft-foreground, #c7d2fe);
   --brand-to: #22d3ee;
   --destructive: #ef4444;
 }
@@ -64,18 +64,18 @@
 @media (prefers-color-scheme: dark) {
   :host(:not([theme="light"]):not([theme="dark"])) {
     color-scheme: dark;
-    --background: var(--chatiapp-background, #020617);
-    --foreground: var(--chatiapp-foreground, #f1f5f9);
-    --card: var(--chatiapp-card, #0f172a);
-    --muted: var(--chatiapp-muted, #1e293b);
-    --muted-foreground: var(--chatiapp-muted-foreground, #94a3b8);
+    --background: var(--chatwithdata-background, #020617);
+    --foreground: var(--chatwithdata-foreground, #f1f5f9);
+    --card: var(--chatwithdata-card, #0f172a);
+    --muted: var(--chatwithdata-muted, #1e293b);
+    --muted-foreground: var(--chatwithdata-muted-foreground, #94a3b8);
     --secondary: #1e293b;
     --secondary-foreground: #f1f5f9;
-    --border: var(--chatiapp-border, #1e293b);
-    --input: var(--chatiapp-border-strong, #334155);
-    --primary: var(--chatiapp-accent, #6366f1);
-    --accent: var(--chatiapp-accent-soft, #1e1b4b);
-    --accent-foreground: var(--chatiapp-accent-soft-foreground, #c7d2fe);
+    --border: var(--chatwithdata-border, #1e293b);
+    --input: var(--chatwithdata-border-strong, #334155);
+    --primary: var(--chatwithdata-accent, #6366f1);
+    --accent: var(--chatwithdata-accent-soft, #1e1b4b);
+    --accent-foreground: var(--chatwithdata-accent-soft-foreground, #c7d2fe);
     --brand-to: #22d3ee;
     --destructive: #ef4444;
   }
@@ -107,7 +107,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--chatiapp-font-stack);
+  --font-sans: var(--chatwithdata-font-stack);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -149,10 +149,10 @@
   }
 }
 
-.chatiapp-root {
+.chatwithdata-root {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--chatiapp-font-stack);
+  font-family: var(--chatwithdata-font-stack);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   display: flex;

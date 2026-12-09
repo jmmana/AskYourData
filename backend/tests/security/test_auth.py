@@ -30,8 +30,8 @@ USER = ("ana@example.com", "clave-ana-1")
 
 @pytest.fixture(autouse=True)
 def _entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
-    monkeypatch.setenv("CHATIAPP_COOKIE_SECURE", "false")
+    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
+    monkeypatch.setenv("CHATWITHDATA_COOKIE_SECURE", "false")
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def test_login_correcto_devuelve_jwt_y_cookie_httponly(client: TestClient) -> No
     assert body["user"]["email"] == USER[0]
     assert body["user"]["is_admin"] is False
     cookie = response.headers["set-cookie"].lower()
-    assert "chatiapp_refresh=" in cookie
+    assert "chatwithdata_refresh=" in cookie
     assert "httponly" in cookie
     assert "samesite=strict" in cookie
     assert "refresh_token" not in body
@@ -144,7 +144,7 @@ def test_refresh_sin_cookie_o_con_token_de_acceso_se_rechaza(client: TestClient)
     access = create_access_token(uuid.UUID(me["id"]))
     # Sin limpiar, el cliente seguiría enviando la cookie de refresco válida del login.
     client.cookies.clear()
-    client.cookies.set("chatiapp_refresh", access, path="/api/v1/auth")
+    client.cookies.set("chatwithdata_refresh", access, path="/api/v1/auth")
     assert client.post(f"{API_PREFIX}/auth/refresh").status_code == 401
 
 
@@ -271,8 +271,8 @@ def test_administrador_inicial_se_crea_una_vez(
 ) -> None:
     fresh = make_engine(f"sqlite:///{tmp_path / 'vacia.db'}")
     Base.metadata.create_all(fresh)
-    monkeypatch.setenv("CHATIAPP_ADMIN_EMAIL", "Root@Example.com")
-    monkeypatch.setenv("CHATIAPP_ADMIN_PASSWORD", "inicial-123")
+    monkeypatch.setenv("CHATWITHDATA_ADMIN_EMAIL", "Root@Example.com")
+    monkeypatch.setenv("CHATWITHDATA_ADMIN_PASSWORD", "inicial-123")
 
     with Session(fresh) as session:
         created = ensure_initial_admin(session)
@@ -290,8 +290,8 @@ def test_sin_variables_no_se_crea_administrador(
 ) -> None:
     fresh = make_engine(f"sqlite:///{tmp_path / 'vacia.db'}")
     Base.metadata.create_all(fresh)
-    monkeypatch.delenv("CHATIAPP_ADMIN_EMAIL", raising=False)
-    monkeypatch.delenv("CHATIAPP_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("CHATWITHDATA_ADMIN_EMAIL", raising=False)
+    monkeypatch.delenv("CHATWITHDATA_ADMIN_PASSWORD", raising=False)
 
     with Session(fresh) as session:
         assert ensure_initial_admin(session) is None
@@ -302,8 +302,8 @@ def test_sin_variables_no_se_crea_administrador(
 def test_no_crea_administrador_si_ya_existe_uno(
     engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("CHATIAPP_ADMIN_EMAIL", "otro@example.com")
-    monkeypatch.setenv("CHATIAPP_ADMIN_PASSWORD", "inicial-123")
+    monkeypatch.setenv("CHATWITHDATA_ADMIN_EMAIL", "otro@example.com")
+    monkeypatch.setenv("CHATWITHDATA_ADMIN_PASSWORD", "inicial-123")
 
     with Session(engine) as session:
         assert ensure_initial_admin(session) is None

@@ -1,4 +1,4 @@
-"""Conexión a las bases que consulta ChatIApp: enmascarado de URL y prueba de conexión.
+"""Conexión a las bases que consulta ChatWithData: enmascarado de URL y prueba de conexión.
 
 No importa nada de ``app/llm``. La URL se descifra fuera de este módulo; aquí solo se usa.
 """

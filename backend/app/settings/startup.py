@@ -1,4 +1,4 @@
-"""Carga de `chatiapp.yaml` al arrancar y registro en la BD."""
+"""Carga de `chatwithdata.yaml` al arrancar y registro en la BD."""
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -10,15 +10,15 @@ from app.settings.registry import sync_config_to_db
 
 
 def load_and_register(settings: Settings, session: Session | None = None) -> ProjectConfig | None:
-    """Valida el archivo de `CHATIAPP_CONFIG` y lo registra. Lanza `ConfigError` si falla.
+    """Valida el archivo de `CHATWITHDATA_CONFIG` y lo registra. Lanza `ConfigError` si falla.
 
-    Sin `CHATIAPP_CONFIG` no hace nada. Requiere que las migraciones ya estén aplicadas.
+    Sin `CHATWITHDATA_CONFIG` no hace nada. Requiere que las migraciones ya estén aplicadas.
     """
     if settings.config is None:
         return None
     config = load_project_config(settings.config)
     if settings.secret_key is None:
-        raise ConfigError(["CHATIAPP_SECRET_KEY: es obligatoria para registrar el archivo"])
+        raise ConfigError(["CHATWITHDATA_SECRET_KEY: es obligatoria para registrar el archivo"])
     previous = settings.secret_key_previous
     cipher = make_cipher(
         settings.secret_key.get_secret_value(),

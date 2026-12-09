@@ -45,7 +45,7 @@ GERENTE = {"id": "u-1", "role": "gerente_sucursal", "attributes": {"sucursales":
 
 @pytest.fixture(autouse=True)
 def _entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
+    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
 
 
 @pytest.fixture(scope="module")
@@ -201,7 +201,7 @@ def test_el_origen_debe_estar_entre_los_permitidos_de_la_key(
 def test_exige_alcance_embed_y_una_api_key(client: TestClient, session: Session) -> None:
     _, solo_chat = _key(session, scopes=["chat"], name="chat")
     assert _emitir(client, solo_chat).status_code == 403
-    assert _emitir(client, "chia_noexiste_secreto").status_code == 401
+    assert _emitir(client, "cwd_noexiste_secreto").status_code == 401
     assert client.post(f"{API_PREFIX}/embed/sessions", json={}).status_code == 401
 
 

@@ -865,7 +865,7 @@
             "title": "Conversation Id"
           },
           "datasource_id": {
-            "description": "UUID o `id` de `chatiapp.yaml`",
+            "description": "UUID o `id` de `chatwithdata.yaml`",
             "minLength": 1,
             "title": "Datasource Id",
             "type": "string"
@@ -1371,7 +1371,7 @@
         "additionalProperties": false,
         "properties": {
           "datasource": {
-            "description": "UUID o `id` de `chatiapp.yaml`",
+            "description": "UUID o `id` de `chatwithdata.yaml`",
             "minLength": 1,
             "title": "Datasource",
             "type": "string"
@@ -3470,7 +3470,7 @@
     }
   },
   "info": {
-    "title": "ChatIApp",
+    "title": "ChatWithData",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -4048,7 +4048,7 @@
         "parameters": [
           {
             "in": "cookie",
-            "name": "chatiapp_refresh",
+            "name": "chatwithdata_refresh",
             "required": false,
             "schema": {
               "anyOf": [
@@ -4059,7 +4059,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Chatiapp Refresh"
+              "title": "Chatwithdata Refresh"
             }
           }
         ],

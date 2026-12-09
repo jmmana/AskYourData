@@ -10,8 +10,8 @@ Todas las rutas salvo `/api/v1/health` y `/api/v1/auth/*` exigen `Authorization:
 
 | Credencial | Quién la usa | Qué puede |
 |---|---|---|
-| JWT de usuario | La interfaz de ChatIApp, tras el login | Lo que permita el usuario (administrador o no) |
-| API key `chia_…` | El backend de una app que integra ChatIApp | Lo que permitan sus alcances, fuentes y roles; declara el usuario final en `user` |
+| JWT de usuario | La interfaz de ChatWithData, tras el login | Lo que permita el usuario (administrador o no) |
+| API key `cwd_…` | El backend de una app que integra ChatWithData | Lo que permitan sus alcances, fuentes y roles; declara el usuario final en `user` |
 | Token de sesión | El chat embebido en el navegador | Solo chat, en una fuente, como un usuario, desde un origen, por 15 minutos |
 
 Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
@@ -20,16 +20,16 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `chatiapp_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
+| `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `chatwithdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
 | `POST` | `/api/v1/auth/logout` | Borra la cookie |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
 
-- El JWT (HS256, firmado con `CHATIAPP_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
+- El JWT (HS256, firmado con `CHATWITHDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
 - Las rutas de administración exigen `is_admin` (403 `forbidden` si no); sin credencial válida, 401.
 - 5 intentos fallidos por correo en 15 minutos bloquean el correo durante el resto de la ventana (429 `too_many_attempts`). El contador es en memoria, por proceso.
-- Primer arranque: si no hay ningún administrador y existen `CHATIAPP_ADMIN_EMAIL` y `CHATIAPP_ADMIN_PASSWORD`, se crea ese administrador.
-- `CHATIAPP_COOKIE_SECURE` (por defecto `true`) controla el atributo `Secure` de la cookie; ponla en `false` solo en desarrollo sin HTTPS.
+- Primer arranque: si no hay ningún administrador y existen `CHATWITHDATA_ADMIN_EMAIL` y `CHATWITHDATA_ADMIN_PASSWORD`, se crea ese administrador.
+- `CHATWITHDATA_COOKIE_SECURE` (por defecto `true`) controla el atributo `Secure` de la cookie; ponla en `false` solo en desarrollo sin HTTPS.
 
 ## Salud
 
@@ -119,7 +119,7 @@ Cuerpo de `POST /api/v1/chat/stream`:
 }
 ```
 
-- `datasource_id` acepta el UUID o el `id` declarado en `chatiapp.yaml` (por ejemplo `"ventas"`).
+- `datasource_id` acepta el UUID o el `id` declarado en `chatwithdata.yaml` (por ejemplo `"ventas"`).
 - `view_as` (`{role, attributes}`) solo lo pueden usar administradores, para probar permisos.
 - `user` (`{id, role, attributes}`) es **obligatorio con API key** y se ignora con otras credenciales: es el usuario final en cuyo nombre pregunta la app que integra ([INTEGRACION.md](INTEGRACION.md#identidad-del-usuario-final)).
 
@@ -152,7 +152,7 @@ Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-
 `POST /api/v1/chat` (sin streaming), además de lo descrito en [INTEGRACION.md](INTEGRACION.md):
 
 - `status` es `rejected` cuando el error es `sql_rejected` o `user_config` (el guardián o la configuración rechazó el turno) y `error` en cualquier otro fallo.
-- Tiempo máximo del turno: `CHATIAPP_CHAT_TIMEOUT_SECONDS` (por defecto 120). Si se supera responde **504** `turn_timeout` y el turno se cancela.
+- Tiempo máximo del turno: `CHATWITHDATA_CHAT_TIMEOUT_SECONDS` (por defecto 120). Si se supera responde **504** `turn_timeout` y el turno se cancela.
 
 Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 
@@ -197,7 +197,7 @@ Al consultar una fuente (chat o vista previa), el rol y los atributos salen del 
 | `PATCH` | `/api/v1/api-keys/{id}` | Administrador | Cambia alcances, fuentes, roles, orígenes, límites o expiración |
 | `POST` | `/api/v1/api-keys/{id}/revoke` | Administrador | Revoca la key y todos sus tokens de sesión al instante |
 | `POST` | `/api/v1/embed/sessions` | API key con alcance `embed` | `{datasource, origin, user, ttl_seconds?}` → `{token, expires_at}` para el chat embebido |
-| `GET` | `/embed/v1/chatiapp.js` | Pública | Script del chat embebido (web component). Carga `chatiapp-widget.js` y `chunks/*` de la misma carpeta (`/embed/v1/*`, públicos, CORS `*`) |
+| `GET` | `/embed/v1/chatwithdata.js` | Pública | Script del chat embebido (web component). Carga `chatwithdata-widget.js` y `chunks/*` de la misma carpeta (`/embed/v1/*`, públicos, CORS `*`) |
 | `GET` | `/api/v1/openapi.json` | Pública | Especificación OpenAPI de la versión `v1` |
 
 **Token de sesión** (`POST /embed/sessions`): `ttl_seconds` por defecto 900, máximo 3600 (422 fuera de rango). `origin` debe estar en los orígenes permitidos de la key (**403** `origin_not_allowed`); la fuente, el rol y los atributos se validan igual que en las llamadas con API key. El token es un JWT con usuario, fuente, rol, atributos, origen, id de la key y alcance `chat`, y solo se acepta en `POST /chat/stream`, `POST /chat/{turn_id}/cancel`, `GET /conversations` y `GET /conversations/{id}`; el resto responde 401. Con token:

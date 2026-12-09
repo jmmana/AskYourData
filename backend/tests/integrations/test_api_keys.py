@@ -30,7 +30,7 @@ from app.security.auth import AuthError, create_access_token, hash_password
 
 @pytest.fixture(autouse=True)
 def _entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATIAPP_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
+    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
 
 
 @pytest.fixture
@@ -94,7 +94,7 @@ def test_formato_y_secreto_de_al_menos_32_bytes(session: Session) -> None:
     parsed = parse_api_key(secret)
     assert parsed is not None
     prefix, raw_secret = parsed
-    assert secret.startswith("chia_")
+    assert secret.startswith("cwd_")
     assert prefix == api_key.prefix
     assert len(raw_secret) >= 43  # token_urlsafe(32)
 
@@ -141,7 +141,7 @@ def test_key_valida_autentica_y_registra_ultimo_uso(session: Session) -> None:
     assert found.last_used_at is not None
 
 
-@pytest.mark.parametrize("mal", ["", "chia_", "chia_abc", "otra_abc_def", "chia__x", "chia_a_"])
+@pytest.mark.parametrize("mal", ["", "cwd_", "cwd_abc", "otra_abc_def", "cwd__x", "cwd_a_"])
 def test_formato_incorrecto_es_401(session: Session, mal: str) -> None:
     with pytest.raises(AuthError) as exc:
         authenticate_api_key(session, mal)
@@ -150,7 +150,7 @@ def test_formato_incorrecto_es_401(session: Session, mal: str) -> None:
 
 def test_secreto_incorrecto_o_key_inexistente_es_401(session: Session) -> None:
     api_key, secret = create_api_key(session, name="Portal", scopes=["chat"])
-    for bad in (f"{api_key.prefix}_otro-secreto", "chia_noexiste_secreto", secret + "x"):
+    for bad in (f"{api_key.prefix}_otro-secreto", "cwd_noexiste_secreto", secret + "x"):
         with pytest.raises(AuthError) as exc:
             authenticate_api_key(session, bad)
         assert exc.value.status_code == 401
@@ -320,7 +320,7 @@ def test_cli_crea_lista_y_revoca(engine: Engine, capsys: pytest.CaptureFixture[s
     )
     assert code == 0
     secret = capsys.readouterr().out.strip()
-    assert secret.startswith("chia_")
+    assert secret.startswith("cwd_")
     with Session(engine) as s:
         key = s.query(ApiKey).one()
         assert key.scopes == ["chat", "embed"]
@@ -348,4 +348,4 @@ def test_cli_rechaza_alcance_invalido(engine: Engine, capsys: pytest.CaptureFixt
 
     assert cli.main(["keys", "create", "--name", "x", "--scopes", "admin"], factory) == 1
     assert "Alcances desconocidos" in capsys.readouterr().err
-    assert cli.main(["keys", "revoke", "chia_noexiste"], factory) == 1
+    assert cli.main(["keys", "revoke", "cwd_noexiste"], factory) == 1

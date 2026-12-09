@@ -31,7 +31,7 @@ def derive_key(secret: str, purpose: str) -> bytes:
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=f"chatiapp:{purpose}".encode(),
+        info=f"chatwithdata:{purpose}".encode(),
     ).derive(secret.encode())
 
 
@@ -50,19 +50,21 @@ def make_cipher(secret_key: str, previous_key: str | None = None) -> MultiFernet
 @lru_cache(maxsize=1)
 def _ephemeral_key() -> str:
     logger.warning(
-        "CHATIAPP_SECRET_KEY no está definida: se usa una llave temporal. "
+        "CHATWITHDATA_SECRET_KEY no está definida: se usa una llave temporal. "
         "Los secretos cifrados no se podrán descifrar tras reiniciar."
     )
     return Fernet.generate_key().decode()
 
 
 def resolve_secret_key(settings: Settings | None = None) -> str:
-    """Devuelve `CHATIAPP_SECRET_KEY`; en desarrollo genera una temporal y avisa en el log."""
+    """Devuelve `CHATWITHDATA_SECRET_KEY`; en desarrollo genera una temporal y avisa en el log."""
     settings = settings or get_settings()
     if settings.secret_key is not None:
         return settings.secret_key.get_secret_value()
     if settings.env == "production":
-        raise SecretKeyError("CHATIAPP_SECRET_KEY es obligatoria cuando CHATIAPP_ENV=production")
+        raise SecretKeyError(
+            "CHATWITHDATA_SECRET_KEY es obligatoria cuando CHATWITHDATA_ENV=production"
+        )
     return _ephemeral_key()
 
 
@@ -96,7 +98,8 @@ def decrypt(token: bytes, cipher: MultiFernet | None = None) -> str:
         return (cipher or get_cipher()).decrypt(token).decode()
     except InvalidToken as exc:
         raise SecretKeyError(
-            "No se pudo descifrar: revisa CHATIAPP_SECRET_KEY y CHATIAPP_SECRET_KEY_PREVIOUS"
+            "No se pudo descifrar: revisa CHATWITHDATA_SECRET_KEY y "
+            "CHATWITHDATA_SECRET_KEY_PREVIOUS"
         ) from exc
 
 

@@ -1,5 +1,5 @@
 # =============================================================================
-# ChatIApp · Configuración como código
+# ChatWithData · Configuración como código
 #
 # Se valida con Pydantic al arrancar. Si algo está mal (un campo que no existe,
 # un proveedor sin credenciales, un archivo que no se encuentra), la app NO

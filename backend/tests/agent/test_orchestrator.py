@@ -547,27 +547,27 @@ def test_el_turno_genera_un_span_por_etapa_con_proveedor_tokens_y_tabla(
         query_executor,
     )
     orchestrator.tracer = provider.get_tracer("prueba")
-    turns_before = _sample("chatiapp_turns_total", {"outcome": "ok"})
+    turns_before = _sample("chatwithdata_turns_total", {"outcome": "ok"})
 
     events = _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
 
     spans = {s.name: s for s in exporter.get_finished_spans()}
     for stage in ("planner", "builder", "guard", "executor", "answer"):
-        assert f"chatiapp.{stage}" in spans, stage
-    turn = spans["chatiapp.turn"]
+        assert f"chatwithdata.{stage}" in spans, stage
+    turn = spans["chatwithdata.turn"]
     assert all(
         s.parent is not None and s.parent.span_id == turn.context.span_id
         for name, s in spans.items()
-        if name != "chatiapp.turn"
+        if name != "chatwithdata.turn"
     )
-    planner = spans["chatiapp.planner"].attributes or {}
+    planner = spans["chatwithdata.planner"].attributes or {}
     assert planner["llm.provider"] == "fake" and planner["llm.model"] == "fake-1"
     assert int(planner["llm.tokens.input"]) > 0
-    assert "ventas_diarias" in str((spans["chatiapp.executor"].attributes or {})["db.tables"])
+    assert "ventas_diarias" in str((spans["chatwithdata.executor"].attributes or {})["db.tables"])
     turn_attributes = turn.attributes or {}
-    assert turn_attributes["chatiapp.turn_id"] == _of(events, "turn.started")[0]["turn_id"]
-    assert turn_attributes["chatiapp.outcome"] == "ok"
-    assert _sample("chatiapp_turns_total", {"outcome": "ok"}) == turns_before + 1
+    assert turn_attributes["chatwithdata.turn_id"] == _of(events, "turn.started")[0]["turn_id"]
+    assert turn_attributes["chatwithdata.outcome"] == "ok"
+    assert _sample("chatwithdata_turns_total", {"outcome": "ok"}) == turns_before + 1
 
 
 def test_un_rechazo_del_guardian_se_cuenta_en_las_metricas(
@@ -583,13 +583,15 @@ def test_un_rechazo_del_guardian_se_cuenta_en_las_metricas(
         demo_url,
         query_executor,
     )
-    rejections = _sample("chatiapp_guard_rejections_total", {})
-    errors = _sample("chatiapp_turns_total", {"outcome": "error"})
+    rejections = _sample("chatwithdata_guard_rejections_total", {})
+    errors = _sample("chatwithdata_turns_total", {"outcome": "error"})
 
     _turn(orchestrator, conversation, "Borra las facturas")
 
-    assert _sample("chatiapp_guard_rejections_total", {}) == rejections + 2  # intento y reparación
-    assert _sample("chatiapp_turns_total", {"outcome": "error"}) == errors + 1
+    assert (
+        _sample("chatwithdata_guard_rejections_total", {}) == rejections + 2
+    )  # intento y reparación
+    assert _sample("chatwithdata_turns_total", {"outcome": "error"}) == errors + 1
 
 
 DATE_FILTER_PLAN = {

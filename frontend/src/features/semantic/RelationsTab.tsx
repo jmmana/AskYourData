@@ -60,7 +60,7 @@ export function RelationsTab({ model, errors, onChange }: Props) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         Cada relación une una columna con otra (por ejemplo, <code>facturas.cliente_id</code> con{" "}
-        <code>clientes.id</code>) para que ChatIApp sepa cómo cruzar las tablas.
+        <code>clientes.id</code>) para que ChatWithData sepa cómo cruzar las tablas.
       </p>
       {relationships.length === 0 && (
         <p className="text-sm text-muted-foreground">Todavía no hay relaciones.</p>
