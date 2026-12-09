@@ -17,6 +17,7 @@ import { listProviders, putRouting, type Provider, type Task } from "@/features/
 import { TASKS, formatLatency, initialRouting, taskLabel } from "@/features/providers/catalog";
 import { listRuns, startRun, type EvalRun, type ProviderReport } from "./api";
 import { SelectField } from "@/components/ui/select-field";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const selectClass =
   "flex h-9 rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -131,42 +132,42 @@ function Results({ run, providers }: { run: EvalRun; providers: Provider[] }) {
         Resultados · {run.report.set}
       </h2>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <caption className="sr-only">Comparativa de modelos</caption>
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th className="py-2 pr-4 font-medium">Proveedor</th>
-              <th className="py-2 pr-4 font-medium">Modelo</th>
-              <th className="py-2 pr-4 font-medium">Exactitud</th>
-              <th className="py-2 pr-4 font-medium">Latencia p50</th>
-              <th className="py-2 pr-4 font-medium">Latencia p95</th>
-              <th className="py-2 pr-4 font-medium">Costo</th>
-              <th className="py-2 font-medium">Asignar</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-sm">
+          <TableCaption className="sr-only">Comparativa de modelos</TableCaption>
+          <TableHeader>
+            <TableRow className="border-b text-left text-muted-foreground">
+              <TableHead className="py-2 pr-4 font-medium">Proveedor</TableHead>
+              <TableHead className="py-2 pr-4 font-medium">Modelo</TableHead>
+              <TableHead className="py-2 pr-4 font-medium">Exactitud</TableHead>
+              <TableHead className="py-2 pr-4 font-medium">Latencia p50</TableHead>
+              <TableHead className="py-2 pr-4 font-medium">Latencia p95</TableHead>
+              <TableHead className="py-2 pr-4 font-medium">Costo</TableHead>
+              <TableHead className="py-2 font-medium">Asignar</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.proveedor} className="border-b align-top last:border-0">
-                <td className="py-2 pr-4 font-medium">{r.proveedor}</td>
-                <td className="py-2 pr-4 font-mono text-xs">{r.modelo}</td>
-                <td className="py-2 pr-4">
+              <TableRow key={r.proveedor} className="border-b align-top last:border-0">
+                <TableCell className="py-2 pr-4 font-medium">{r.proveedor}</TableCell>
+                <TableCell className="py-2 pr-4 font-mono text-xs">{r.modelo}</TableCell>
+                <TableCell className="py-2 pr-4">
                   {percent(r.exactitud)} ({r.correctos}/{r.total})
-                </td>
-                <td className="py-2 pr-4">{formatLatency(r.latencia_ms.p50)}</td>
-                <td className="py-2 pr-4">{formatLatency(r.latencia_ms.p95)}</td>
-                <td className="py-2 pr-4">{dollars(r.costo_usd)}</td>
-                <td className="py-2">
+                </TableCell>
+                <TableCell className="py-2 pr-4">{formatLatency(r.latencia_ms.p50)}</TableCell>
+                <TableCell className="py-2 pr-4">{formatLatency(r.latencia_ms.p95)}</TableCell>
+                <TableCell className="py-2 pr-4">{dollars(r.costo_usd)}</TableCell>
+                <TableCell className="py-2">
                   <UseForTask
                     report={r}
                     provider={providers.find(
                       (p) => p.id === run.providers.find((rp) => rp.name === r.proveedor)?.id,
                     )}
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div

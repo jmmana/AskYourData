@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { createUser, deleteUser, listUsers, putGrants, type ManagedUser, type UserInput } from "./api";
 import { GrantsDialog } from "./GrantsDialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : null);
 
@@ -144,26 +145,26 @@ export function UsersPage() {
       )}
       {users.data && users.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs text-muted-foreground">
-              <tr>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="border-b text-xs text-muted-foreground">
+              <TableRow>
                 {["Correo", "Permisos", "Acciones"].map((h) => (
-                  <th key={h} className="px-3 py-2 font-medium">
+                  <TableHead key={h} className="px-3 py-2 font-medium">
                     {h}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {users.data.map((user) => (
-                <tr key={user.id} className="border-b align-top last:border-0">
-                  <td className="px-3 py-2 font-medium">
+                <TableRow key={user.id} className="border-b align-top last:border-0">
+                  <TableCell className="px-3 py-2 font-medium">
                     {user.email} {user.is_admin && <Badge>Administrador</Badge>}
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">
                     {user.grants.length === 0 ? "Sin acceso a fuentes" : `${user.grants.length} fuente(s)`}
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
@@ -188,11 +189,11 @@ export function UsersPage() {
                         Eliminar
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

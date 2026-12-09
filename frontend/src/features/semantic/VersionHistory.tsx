@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listVersions } from "./api";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const dateFormat = new Intl.DateTimeFormat("es", {
   dateStyle: "medium",
@@ -33,30 +34,30 @@ export function VersionHistory({ datasourceId }: { datasourceId: string }) {
   }
 
   return (
-    <table className="w-full text-sm">
-      <caption className="sr-only">Historial de versiones</caption>
-      <thead>
-        <tr className="border-b text-left text-muted-foreground">
-          <th scope="col" className="py-2 pr-4 font-medium">
+    <Table className="w-full text-sm">
+      <TableCaption className="sr-only">Historial de versiones</TableCaption>
+      <TableHeader>
+        <TableRow className="border-b text-left text-muted-foreground">
+          <TableHead scope="col" className="py-2 pr-4 font-medium">
             Versión
-          </th>
-          <th scope="col" className="py-2 pr-4 font-medium">
+          </TableHead>
+          <TableHead scope="col" className="py-2 pr-4 font-medium">
             Fecha
-          </th>
-          <th scope="col" className="py-2 font-medium">
+          </TableHead>
+          <TableHead scope="col" className="py-2 font-medium">
             Autor
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {versions.data.map((item) => (
-          <tr key={item.version} className="border-b">
-            <td className="py-2 pr-4 font-medium">v{item.version}</td>
-            <td className="py-2 pr-4">{dateFormat.format(new Date(item.created_at))}</td>
-            <td className="py-2">{author(item.created_by)}</td>
-          </tr>
+          <TableRow key={item.version} className="border-b">
+            <TableCell className="py-2 pr-4 font-medium">v{item.version}</TableCell>
+            <TableCell className="py-2 pr-4">{dateFormat.format(new Date(item.created_at))}</TableCell>
+            <TableCell className="py-2">{author(item.created_by)}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

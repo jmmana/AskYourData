@@ -23,6 +23,7 @@ import {
 import { CopyButton } from "./CopyButton";
 import { KeyFormDialog } from "./KeyFormDialog";
 import { backendSnippet, widgetSnippet } from "./snippets";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const none = "—";
 const join = (items: string[]) => (items.length ? items.join(", ") : none);
@@ -174,9 +175,9 @@ export function IntegrationsPage() {
       )}
       {keys.data && keys.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs text-muted-foreground">
-              <tr>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="border-b text-xs text-muted-foreground">
+              <TableRow>
                 {[
                   "Nombre",
                   "Prefijo",
@@ -188,26 +189,26 @@ export function IntegrationsPage() {
                   "Consumo del mes",
                   "Acciones",
                 ].map((h) => (
-                  <th key={h} className="px-3 py-2 font-medium">
+                  <TableHead key={h} className="px-3 py-2 font-medium">
                     {h}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {keys.data.map((key) => (
-                <tr key={key.id} className="border-b align-top last:border-0">
-                  <td className="px-3 py-2 font-medium">
+                <TableRow key={key.id} className="border-b align-top last:border-0">
+                  <TableCell className="px-3 py-2 font-medium">
                     {key.name} {key.revoked_at && <Badge variant="destructive">Revocada</Badge>}
-                  </td>
-                  <td className="px-3 py-2 font-mono text-xs">{key.prefix}</td>
-                  <td className="px-3 py-2">{join(key.scopes)}</td>
-                  <td className="px-3 py-2">{join(key.datasources)}</td>
-                  <td className="px-3 py-2">{join(key.allowed_roles)}</td>
-                  <td className="px-3 py-2">{join(key.allowed_origins)}</td>
-                  <td className="px-3 py-2">{date(key.last_used_at)}</td>
-                  <td className="px-3 py-2">{usageText(key)}</td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 font-mono text-xs">{key.prefix}</TableCell>
+                  <TableCell className="px-3 py-2">{join(key.scopes)}</TableCell>
+                  <TableCell className="px-3 py-2">{join(key.datasources)}</TableCell>
+                  <TableCell className="px-3 py-2">{join(key.allowed_roles)}</TableCell>
+                  <TableCell className="px-3 py-2">{join(key.allowed_origins)}</TableCell>
+                  <TableCell className="px-3 py-2">{date(key.last_used_at)}</TableCell>
+                  <TableCell className="px-3 py-2">{usageText(key)}</TableCell>
+                  <TableCell className="px-3 py-2">
                     {!key.revoked_at && (
                       <div className="flex gap-1">
                         <Button
@@ -234,11 +235,11 @@ export function IntegrationsPage() {
                         </Button>
                       </div>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

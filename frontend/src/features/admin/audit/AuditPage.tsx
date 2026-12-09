@@ -23,6 +23,7 @@ import {
   type AuditStatus,
 } from "./api";
 import { SelectField } from "@/components/ui/select-field";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
@@ -273,33 +274,33 @@ export function AuditPage() {
       )}
       {audit.data && audit.data.items.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs text-muted-foreground">
-              <tr>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="border-b text-xs text-muted-foreground">
+              <TableRow>
                 {["Fecha", "Quién", "Fuente", "Pregunta", "Resultado", "Filas", "Costo", ""].map(
                   (h) => (
-                    <th key={h || "acciones"} className="px-3 py-2 font-medium">
+                    <TableHead key={h || "acciones"} className="px-3 py-2 font-medium">
                       {h}
-                    </th>
+                    </TableHead>
                   ),
                 )}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {audit.data.items.map((entry) => (
-                <tr key={entry.id} className="border-b align-top last:border-0">
-                  <td className="px-3 py-2">{dateTime(entry.created_at)}</td>
-                  <td className="px-3 py-2">{who(entry)}</td>
-                  <td className="px-3 py-2">{text(entry.datasource)}</td>
-                  <td className="max-w-xs truncate px-3 py-2">{text(entry.question)}</td>
-                  <td className="px-3 py-2">
+                <TableRow key={entry.id} className="border-b align-top last:border-0">
+                  <TableCell className="px-3 py-2">{dateTime(entry.created_at)}</TableCell>
+                  <TableCell className="px-3 py-2">{who(entry)}</TableCell>
+                  <TableCell className="px-3 py-2">{text(entry.datasource)}</TableCell>
+                  <TableCell className="max-w-xs truncate px-3 py-2">{text(entry.question)}</TableCell>
+                  <TableCell className="px-3 py-2">
                     <StatusBadge status={entry.status} />
-                  </td>
-                  <td className="px-3 py-2">{text(entry.row_count)}</td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">{text(entry.row_count)}</TableCell>
+                  <TableCell className="px-3 py-2">
                     {entry.cost_usd === null ? none : `US$ ${Number(entry.cost_usd).toFixed(4)}`}
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -308,11 +309,11 @@ export function AuditPage() {
                     >
                       Ver detalle
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

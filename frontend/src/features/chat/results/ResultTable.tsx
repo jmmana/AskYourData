@@ -5,6 +5,7 @@ import { formatCell } from "./format";
 import type { FormatOptions } from "./format";
 import { isNumericColumn } from "./shape";
 import { sortRows } from "./sort";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface Sort {
   index: number;
@@ -31,15 +32,15 @@ export function ResultTable({ result, locale }: { result: ResultData } & FormatO
 
   return (
     <div className="max-h-96 overflow-auto rounded-md border">
-      <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-muted">
-          <tr>
+      <Table className="w-full text-sm">
+        <TableHeader className="sticky top-0 bg-muted">
+          <TableRow>
             {result.columns.map((name, i) => {
               const active = sort?.index === i ? sort.dir : null;
               const Icon =
                 active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ChevronsUpDown;
               return (
-                <th
+                <TableHead
                   key={i}
                   scope="col"
                   aria-sort={
@@ -55,26 +56,26 @@ export function ResultTable({ result, locale }: { result: ResultData } & FormatO
                     {name}
                     <Icon aria-hidden className="size-3.5" />
                   </button>
-                </th>
+                </TableHead>
               );
             })}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row, r) => (
-            <tr key={r} className="border-t">
+            <TableRow key={r} className="border-t">
               {result.columns.map((_, c) => (
-                <td
+                <TableCell
                   key={c}
                   className={`px-3 py-1.5 ${numeric[c] ? "text-right tabular-nums" : "text-left"}`}
                 >
                   {formatCell(row[c], { locale })}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
