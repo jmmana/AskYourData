@@ -178,8 +178,9 @@ jobs:
         env:
           NPM_VERSION: ${{ needs.build.outputs.npm_version }}
           NPM_TAG: ${{ needs.build.outputs.npm_tag }}
+        # The leading ./ matters: without it npm reads "npm-pack/x.tgz" as a GitHub user/repo and runs git.
         run: |
-          npm publish "npm-pack/askyourdata-client-$NPM_VERSION.tgz" --provenance --access public --tag "$NPM_TAG"
+          npm publish "./npm-pack/askyourdata-client-$NPM_VERSION.tgz" --provenance --access public --tag "$NPM_TAG"
 
   publish-nuget:
     name: Publish to NuGet

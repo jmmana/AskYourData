@@ -1,7 +1,7 @@
 <Project>
-  <!-- The only place the SDK version lives. PyPI 0.1.0b2 == npm/NuGet 0.1.0-beta.2 (checked by publish-sdks.yml). -->
+  <!-- The only place the SDK version lives. PyPI 0.1.0b2 == npm/NuGet 0.1.0-beta.3 (checked by publish-sdks.yml). -->
   <PropertyGroup>
-    <Version>0.1.0-beta.2</Version>
+    <Version>0.1.0-beta.3</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
