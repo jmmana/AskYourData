@@ -1,8 +1,9 @@
 {
   "name": "@askyourdata/client",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Cliente oficial de TypeScript para la API de AskYourData, con streaming SSE tipado.",
   "license": "Apache-2.0",
+  "author": "Juan Manuel Castillo <33883620+jmmana@users.noreply.github.com>",
   "homepage": "https://github.com/jmmana/AskYourData#readme",
   "bugs": { "url": "https://github.com/jmmana/AskYourData/issues" },
   "keywords": ["askyourdata", "text-to-sql", "chat", "sdk", "sse"],
