@@ -153,6 +153,11 @@ The full threat model, the privacy levels and **what AskYourData does not guaran
 
 ## How it works
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-flow-dark.png">
+  <img alt="Flow: question, reasoning, safe SQL, result, answer." src="docs/assets/banner-flow-light.png" width="100%">
+</picture>
+
 ```mermaid
 flowchart LR
     U["User asks<br/>a question"] --> UN["Understand<br/>(the only required AI call)"]
@@ -170,6 +175,11 @@ flowchart LR
     GU --> EX[("Run on your database<br/>read-only user")]
     EX --> AN["Answer<br/>checked against the result"]
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.png">
+  <img alt="Architecture: your app or browser talks to AskYourData (reasoning, SQL guard, answer), which uses the AI provider you choose and a read-only connection to your database." src="docs/assets/architecture-light.png" width="100%">
+</picture>
 
 Every step reaches the chat **live** (Server-Sent Events): you watch the reasoning as it happens, not a spinner. States, the plan contract, when it asks and how dates are resolved: [docs/FLUJO_CONVERSACIONAL.md](docs/FLUJO_CONVERSACIONAL.md). Components, data model and design decisions: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 

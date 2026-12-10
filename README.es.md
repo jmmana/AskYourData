@@ -153,6 +153,11 @@ El modelo de amenazas completo, los niveles de privacidad y **lo que AskYourData
 
 ## Cómo funciona
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-flow-dark.png">
+  <img alt="Flujo: pregunta, razonamiento, SQL seguro, resultado, respuesta." src="docs/assets/banner-flow-light.png" width="100%">
+</picture>
+
 ```mermaid
 flowchart LR
     U["El usuario hace<br/>una pregunta"] --> UN["Entender<br/>(la única llamada obligatoria a la IA)"]
@@ -170,6 +175,11 @@ flowchart LR
     GU --> EX[("Ejecutar en tu base<br/>usuario de solo lectura")]
     EX --> AN["Responder<br/>contrastado con el resultado"]
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.png">
+  <img alt="Arquitectura: tu app o navegador habla con AskYourData (razonamiento, guardián de SQL, respuesta), que usa el proveedor de IA que elijas y una conexión de solo lectura a tu base de datos." src="docs/assets/architecture-light.png" width="100%">
+</picture>
 
 Cada paso llega al chat **en vivo** (Server-Sent Events): ves el razonamiento mientras ocurre, no un spinner. Los estados, el contrato del plan, cuándo pregunta y cómo se resuelven las fechas: [docs/FLUJO_CONVERSACIONAL.md](docs/FLUJO_CONVERSACIONAL.md). Componentes, modelo de datos y decisiones de diseño: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 

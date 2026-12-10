@@ -14,6 +14,14 @@ Cada tarea tiene objetivo, criterios de aceptación verificables, archivos relev
 | [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, filtros por rol con atributos del usuario, auditoría, niveles de privacidad hacia la IA, defensa contra inyección de prompt, límites de uso y accesibilidad AA. Además, integración en otras apps: API keys de servidor, chat embebible con tokens de sesión, SDKs y API /api/v1 versionada. | 17 |
 | [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación dorado, comparativa de modelos, observabilidad, pruebas de integración multimotor y lanzamiento de v1.0. | 8 |
 
+## Visión objetivo de la respuesta del chat
+
+Las maquetas siguientes son la visión objetivo de la respuesta del chat: análisis en texto, tabla descargable como CSV, botón «SQL» que abre un modal con la consulta ejecutada, y gráficas. **Nada de esto está implementado todavía**; son imágenes de diseño, no capturas del producto.
+
+![Maqueta de la respuesta del chat, claro](assets/mockup-answer-light.png)
+![Maqueta de la respuesta del chat, oscuro](assets/mockup-answer-dark.png)
+![Maqueta del modal de SQL](assets/mockup-sql-modal.png)
+
 ## Dependencias entre épicas
 
 ```mermaid
