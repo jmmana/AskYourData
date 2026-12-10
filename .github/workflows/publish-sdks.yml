@@ -108,6 +108,7 @@ jobs:
         working-directory: sdks/typescript
         run: |
           npm pack --dry-run
+          mkdir -p ../../npm-pack
           npm pack --pack-destination ../../npm-pack
           test -f "../../npm-pack/askyourdata-client-${{ steps.version.outputs.npm_version }}.tgz"
 
