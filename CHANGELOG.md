@@ -8,9 +8,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 - SDKs oficiales `askyourdata` (Python) y `@askyourdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
 - App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/askyourdata-token` y `<askyourdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.
+- SDK de .NET (`AskYourData`, `net8.0`) en `sdks/dotnet/`, y publicación de los tres SDKs en beta con la misma versión y Trusted Publishing; las primeras betas son `askyourdata` `0.1.0b1` en PyPI y `@askyourdata/client` y `AskYourData` `0.1.0-beta.1` en npm y NuGet (`.github/workflows/publish-sdks.yml`, tags `sdk-v*`).
 
 ### Cambiado
 
+- Documentación: `README.md` pasa a ser el principal, en inglés y con la estructura del estándar de repositorios de jmmana (por qué existe, inicio rápido ejecutado de punta a punta, qué obtienes con su estado, qué garantiza, cómo funciona, SDKs, estado del proyecto), y `README.es.md` es su versión en español; se elimina `README.en.md`. `.github/showcase.toml` declara los tres registros, para las tarjetas de descargas.
+- `docs/RELEASING-SDKS.md` reescrito con la configuración real de PyPI, npm y NuGet, la regla de versiones, cómo verificar cada registro y una tabla de problemas conocidos. Los README de los tres SDKs ahora son guías completas (instalación, inicio rápido, streaming, errores, autenticación con keys `ayd_` y compatibilidad); el índice `docs/README.md` actualizado y estados «diseño» obsoletos corregidos en la documentación.
+- `askyourdata keys create|list|revoke` dentro del contenedor se invoca con `docker compose exec askyourdata docker-entrypoint.sh askyourdata keys …` (el entrypoint carga la llave de cifrado de `/data/secret.key`); la documentación y el ejemplo de integración ya lo dicen así.
 - El proyecto se llama ahora **AskYourData** (antes ChatWithData, y antes ChatIApp) y vive en [jmmana/AskYourData](https://github.com/jmmana/AskYourData). Al ser un proyecto sin publicar, solo se leen los nombres nuevos. Si venías de una versión anterior:
   - Variables de entorno: `CHATWITHDATA_*` (y `CHATIAPP_*` de la v0.1.0) pasan a `ASKYOURDATA_*` (por ejemplo `ASKYOURDATA_SECRET_KEY`).
   - Archivo de configuración: `chatwithdata.yaml` pasa a `askyourdata.yaml`.

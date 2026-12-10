@@ -5,262 +5,177 @@
   <img alt="AskYourData" src="docs/assets/logo-light.svg" width="380">
 </picture>
 
-### Pregúntale a tu base de datos como le preguntarías a tu mejor analista.
+### Ask your database the way you would ask your best analyst.
 
-AskYourData es un chat de IA que **razona tu pregunta, te pide lo que falta y escribe SQL seguro** sobre tu base de datos, con el proveedor de IA que tú elijas.
+AskYourData is an AI chat that **reasons about your question, asks for what is missing and writes safe SQL** on your own database, with the AI provider you choose. It is for teams that want answers without handing a model free access to their data, and for developers who want to embed that chat in their own product.
 
-<!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://github.com/jmmana/AskYourData/tree/main/docs"><img alt="Documentación" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-docs-es.svg" height="36"></a>
-<a href="https://github.com/jmmana/AskYourData/releases/tag/v0.1.0"><img alt="Release v0.1.0" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-release-v0-1-0-es.svg" height="36"></a>
+<!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://github.com/jmmana/AskYourData/tree/main/docs"><img alt="Docs" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-docs.svg" height="36"></a>
+<a href="https://github.com/jmmana/AskYourData/releases/latest"><img alt="Releases" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/button-releases.svg" height="36"></a>
+
+<a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/total-light.svg"></picture></a>
+
+<a href="https://pepy.tech/projects/askyourdata"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/pypi-light.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=@askyourdata/client&amp;from=2026-12-10"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/npm-light.svg"></picture></a>
+<a href="https://www.nuget.org/packages/AskYourData"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/nuget-light.svg"></picture></a>
 
 [![CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml)
-[![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v0.1.0-8B5CF6)](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0)
+[![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/jmmana/AskYourData?color=8B5CF6)](https://github.com/jmmana/AskYourData/releases/latest)
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](docs/ARQUITECTURA.md)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](docs/ARQUITECTURA.md)
-[![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](docs/INTERFAZ.md)
-[![PRs](https://img.shields.io/badge/PRs-bienvenidos-22C55E)](CONTRIBUTING.md)
+[![Built on sqlguardllm](https://img.shields.io/badge/SQL%20safety-sqlguardllm-10B981)](https://github.com/jmmana/sqlguardllm)
 
-**Español** · [English](README.en.md)
+**English** · [Español](README.es.md)
 
-<img src="docs/assets/hero.svg" alt="Conversación en AskYourData: el usuario pregunta cuánto vendió, AskYourData pregunta el período, el usuario responde este mes y AskYourData muestra el SQL validado y el total de ventas" width="100%">
+**[Docs](docs/README.md)** · **[Quick start](#try-it-in-60-seconds)** · **[Integrate in your app](#integrate-in-your-app)** · **[Security model](docs/SEGURIDAD.md)** · **[API](docs/API.md)** · **[Roadmap](docs/ROADMAP.md)**
+
+<img src="docs/assets/hero.en.svg" alt="A conversation in AskYourData: the user asks how much was sold, AskYourData asks for the period, the user answers this month, and AskYourData shows the validated SQL and the total sales" width="100%">
 
 </div>
 
 > [!NOTE]
-> **Estado: diseño abierto.** La arquitectura, el roadmap y el backlog completo ya están publicados; el código empieza con el hito [M0 · Fundaciones](https://github.com/jmmana/AskYourData/milestone/1). Es el mejor momento para opinar sobre el diseño: comenta en cualquier [issue](https://github.com/jmmana/AskYourData/issues) o dale ⭐ para seguir el avance.
+> **v0.1.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. The Docker image under the new name `ghcr.io/jmmana/askyourdata` appears with the next `v*` release; until then, build it from this repository ([quick start](#try-it-in-60-seconds)). The documentation in [`docs/`](docs/README.md) is written in Spanish.
 
----
+## Why it exists
 
-## Por qué existe
+A manager asks *"how much did we sell?"* and the answer takes days, because it depends on someone who knows SQL and knows the database. *Text-to-SQL* tools promise to fix that, but they **guess**: if you do not say the period they invent one, if they confuse a column they give you a wrong number with total confidence, and they run whatever the model writes.
 
-Un gerente pregunta *«¿cuánto vendimos?»* y la respuesta tarda días, porque depende de alguien que sepa SQL y conozca la base. Las herramientas de *text-to-SQL* prometen resolverlo, pero **adivinan**: si no dices el período inventan uno, si confunden una columna te dan un número equivocado con total seguridad, y ejecutan lo que el modelo escriba.
+| Question | A plain text-to-SQL tool | AskYourData |
+|---|---|---|
+| *"How much did I sell?"* (no period) | Picks a period and answers | Asks *"Which period?"* with one-click options, and shows what it understood |
+| *"This month"* | The model computes the dates | Deterministic code computes them, in your time zone and fiscal calendar |
+| "Net sales" | Whatever the model decides it means | The metric you defined once in the catalog, always calculated the same way |
+| The model writes `DELETE` inside a CTE | Runs it, or blocks it by luck | Rejected: the SQL is checked on the whole syntax tree |
+| A branch manager asks for all branches | Sees all branches | The role filter is injected into the SQL, and the model never decides it |
+| A model returns a distorted figure | You read it as true | The answer is checked against the result; otherwise a local template is used |
 
-AskYourData parte de tres ideas:
+Three ideas drive the design ([ADR 0001](docs/adr/0001-la-ia-propone-el-motor-dispone.md)):
 
-1. **Preguntar antes de adivinar.** Si falta el período, la métrica es ambigua o hay dos tiendas «Bogotá», AskYourData pregunta con opciones de un clic. Y te muestra su razonamiento: qué métrica entendió, qué fechas calculó y qué tabla usó.
-2. **La IA propone, el motor dispone.** El modelo de IA entiende la intención y devuelve un plan estructurado. Las fechas las calcula código determinista. El SQL de tus métricas lo arma el motor desde tu catálogo. Y **todo** SQL, venga de donde venga, pasa por un guardián que no se deja convencer.
-3. **Tu IA, tu base, tus reglas.** Claude, ChatGPT, Gemini, DeepSeek, Qwen o un modelo local; PostgreSQL, SQL Server, Oracle o BigQuery. Tú decides qué ve el modelo, qué ve cada rol y qué se audita.
+1. **Ask before guessing.** When the period is missing, the metric is ambiguous or there are two stores called "Bogotá", it asks. You always see the reasoning: which metric, which dates, which table.
+2. **The AI proposes, the engine decides.** The model understands intent and returns a structured plan. Dates come from deterministic code. The SQL for your metrics is built by the engine from your catalog. And **all** SQL, wherever it comes from, goes through a guard that cannot be talked into anything.
+3. **Your AI, your database, your rules.** Claude, ChatGPT, Gemini, DeepSeek, Qwen or a local model. You decide what the model sees, what each role sees and what is audited.
 
-## Así fluye una conversación
+## Try it in 60 seconds
 
-![AskYourData respondiendo «¿Cuánto vendí?» con la demo](docs/assets/demo.gif)
+You need Docker. The image is built from this repository, so the first build takes a few minutes.
 
-*Captura real de la demo: la pregunta, la aclaración del período («Este mes») y la respuesta con su razonamiento y su SQL a la vista.*
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant C as Chat
-    participant A as Agente
-    participant L as Proveedor de IA
-    participant M as Motor de consultas
-    participant G as Guardián SQL
-    participant D as Tu base de datos
-
-    U->>C: ¿Cuánto vendí?
-    C->>A: pregunta
-    A->>L: pregunta + modelo semántico
-    L-->>A: plan: métrica ventas_netas, período sin definir
-    A-->>C: ¿De qué período? · Hoy · Este mes · Mes pasado · Este año
-    U->>C: Este mes
-    C->>A: respuesta a la aclaración
-    A->>M: ventas_netas + «este mes»
-    Note over M: Período: 2026-11-01 a 2026-12-01<br/>Tabla resumida: ventas_diarias
-    M->>G: SQL candidato
-    Note over G: solo SELECT · lista blanca<br/>filtro por rol · LIMIT
-    G->>D: SQL validado, usuario de solo lectura
-    D-->>A: 482 315 000
-    A->>L: redactar la respuesta con el resultado
-    L-->>C: Este mes llevas $482,3 M en ventas netas, 12,4 % más que octubre al mismo día
+```bash
+git clone https://github.com/jmmana/AskYourData && cd AskYourData
+cp .env.example .env
+echo "ASKYOURDATA_ADMIN_EMAIL=you@example.com" >> .env
+echo "ASKYOURDATA_ADMIN_PASSWORD=a-long-password" >> .env
+docker compose up --build -d
+curl -s http://localhost:8080/api/v1/health
 ```
 
-Cada paso llega al chat **en vivo** (Server-Sent Events): ves el razonamiento mientras ocurre, no un spinner. Detalle del flujo, de las reglas para pedir aclaraciones y de cómo se resuelven las fechas en [docs/FLUJO_CONVERSACIONAL.md](docs/FLUJO_CONVERSACIONAL.md).
+```json
+{"status":"ok","version":"0.1.0"}
+```
 
-## Qué hace
+Open <http://localhost:8080> and sign in with that email and password. The **Ventas (demo)** data source is created for you, with its semantic model and roles. To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+![AskYourData answering "How much did I sell?" on the demo, in the Spanish interface](docs/assets/demo.gif)
 
-**🧠 Razonamiento visible**<br/>
-Ves cada paso: qué métrica entendió, qué período resolvió, qué tabla resumida usó y por qué. Si algo no cuadra, lo notas antes de confiar en el número.
+*A capture of the demo: the question, the period clarification and the answer with its reasoning and SQL in view.*
 
-</td>
-<td width="50%" valign="top">
+No API key for a provider? Run [Ollama](https://ollama.com) on your machine (`ollama pull qwen2.5:7b`) and add it with the URL `http://host.docker.internal:11434`. Compose also has profiles for PostgreSQL, a bundled Ollama and observability; see the header of [`docker-compose.yml`](docker-compose.yml).
 
-**🛡️ SQL seguro por diseño**<br/>
-Solo `SELECT`, verificado sobre el árbol sintáctico completo con [sqlglot](https://github.com/tobymao/sqlglot). Tablas y columnas en lista blanca, datos personales ocultos, filtro por rol inyectado, `LIMIT` y tiempo máximo.
+The same thing without the browser, as your backend would do it. This is the exact script that was run against a local instance, with `qwen2.5:7b` on Ollama as the provider (added in the UI, or with the two calls below):
 
-</td>
-</tr>
-<tr>
-<td valign="top">
+```bash
+export ASKYOURDATA_URL=http://localhost:8080
+TOKEN=$(curl -s "$ASKYOURDATA_URL/api/v1/auth/login" -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"a-long-password"}' | jq -r .access_token)
+DS=$(curl -s "$ASKYOURDATA_URL/api/v1/datasources" -H "authorization: Bearer $TOKEN" | jq -r '.[0].id')
 
-**🗂️ Estudio del modelo semántico**<br/>
-Sube tu DDL, un diccionario de datos en Excel o CSV, o conecta la base y lee la estructura. Explica tu negocio y cada columna con tus palabras; la IA sugiere lo que falta y tú lo apruebas.
+# Add the provider once (skip this if you did it in the UI) and route the three AI tasks to it.
+PID=$(curl -s "$ASKYOURDATA_URL/api/v1/providers" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"name":"local","kind":"ollama","model":"qwen2.5:7b","config":{"api_base":"http://host.docker.internal:11434"},"secrets":{},"params":{},"tasks":["planner","sql","answer"]}' | jq -r .id)
+curl -s -X PUT "$ASKYOURDATA_URL/api/v1/providers/routing" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"tasks\":{\"planner\":\"$PID\",\"sql\":\"$PID\",\"answer\":\"$PID\"},\"fallback\":[]}" > /dev/null
 
-</td>
-<td valign="top">
+# An API key is a server credential. It is printed once.
+KEY=$(docker compose exec -T askyourdata docker-entrypoint.sh askyourdata keys create \
+  --name quickstart --scopes chat --datasource "$DS" --roles gerencia_general | grep '^ayd_')
 
-**📐 Catálogo de métricas**<br/>
-Defines «ventas netas» una vez y se calcula igual siempre, sin depender de cómo la interprete el modelo. El motor usa tus tablas resumidas cuando responden igual de bien y más rápido.
+curl -s "$ASKYOURDATA_URL/api/v1/chat" -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+  -d "{\"message\": \"How much did I sell this month?\", \"datasource_id\": \"$DS\", \"user\": {\"id\": \"u-1\", \"role\": \"gerencia_general\"}}" \
+  | jq '{status, answer, sql: .sql.sql}'
+```
 
-</td>
-</tr>
-<tr>
-<td valign="top">
+```json
+{
+  "status": "answered",
+  "answer": "En diciembre de 2026 (hasta el 10 de diciembre), vendiste $15,173,699,295 COP. (Período: Diciembre 2026 (al día 10).)",
+  "sql": "SELECT STRFTIME('%Y-%m-01', ventas_diarias.fecha) AS periodo, SUM(ventas_diarias.total_ventas) AS valor FROM ventas_diarias WHERE ventas_diarias.fecha >= '2026-12-01' AND ventas_diarias.fecha < '2027-01-01' GROUP BY STRFTIME('%Y-%m-01', ventas_diarias.fecha) ORDER BY periodo ASC LIMIT 1000"
+}
+```
 
-**🔌 Cualquier proveedor de IA**<br/>
-Claude, ChatGPT, Gemini, DeepSeek, Qwen, Kimi y GLM por API directa; o a través de Bedrock, Azure, Vertex AI, OpenRouter; o local con Ollama. Un modelo distinto para cada tarea, con respaldo automático si uno falla.
+The demo data and the model's wording are Spanish, so the answer is too. The exact text and the dates change with the model and the day.
 
-</td>
-<td valign="top">
+## What you get
 
-**🗄️ Cualquier base de datos**<br/>
-PostgreSQL, SQL Server, MySQL, Oracle, Snowflake, BigQuery, SQLite y más vía SQLAlchemy. Mismo flujo, SQL en el dialecto correcto, con los detalles finos resueltos (fechas en SQL Server, `TOP` contra `LIMIT`, `FETCH FIRST`).
+| | Capability | Where it lives | Status |
+|---|---|---|---|
+| 🧠 | **Visible reasoning and clarifying questions**: the agent shows what it understood and asks when something is missing | [`backend/app/agent`](backend/app/agent), [flow](docs/FLUJO_CONVERSACIONAL.md) | stable |
+| 🛡️ | **Safe SQL** with [sqlguardllm](https://github.com/jmmana/sqlguardllm): one read-only statement, allowlisted tables and columns, denied functions, row limit | [`backend/app/engine/guard.py`](backend/app/engine/guard.py), [security](docs/SEGURIDAD.md) | stable |
+| 🔑 | **Roles and row filters** injected as derived tables, with attributes of the signed-in user | [`backend/app/engine/rls.py`](backend/app/engine/rls.py), [ADR 0004](docs/adr/0004-filtro-por-rol-como-tabla-derivada.md) | stable |
+| 🗂️ | **Semantic model studio**: import DDL, an Excel/CSV dictionary or the live schema; describe your business; AI suggestions you approve | [`backend/app/semantic`](backend/app/semantic), [semantic model](docs/MODELO_SEMANTICO.md) | stable |
+| 📐 | **Metric catalog and summary tables**: define "net sales" once; the engine uses a summary table when it answers equally well | [`backend/app/engine/catalog.py`](backend/app/engine/catalog.py), [`summary.py`](backend/app/engine/summary.py) | stable |
+| 📅 | **Dates that do not fail**: "this month", "last quarter", "March 2025", "Q1", in Spanish and English, with your time zone and fiscal year | [`backend/app/engine/periods.py`](backend/app/engine/periods.py) | stable |
+| 🔌 | **AI provider hub** with per-task routing and automatic fallback | [`backend/app/llm`](backend/app/llm), [providers](docs/PROVEEDORES_IA.md) | stable |
+| 🔒 | **Privacy levels** toward the model (`schema`, `aggregates`, `samples`), encrypted credentials, an audit record per turn | [`backend/app/security`](backend/app/security), [`backend/app/audit`](backend/app/audit) | stable |
+| 🧪 | **Measured accuracy**: a golden question set compares providers on accuracy, cost and latency | [`evals/`](evals/README.md), [`backend/app/eval`](backend/app/eval) | stable |
+| 📊 | **Metrics and traces**: Prometheus metrics and OpenTelemetry | [observability](docs/OBSERVABILIDAD.md), [`observability/`](observability) | stable |
+| 🌐 | **REST API** `/api/v1` with a published OpenAPI contract and breaking-change control in CI | [API](docs/API.md), [`docs/openapi/v1.json`](docs/openapi/v1.json) | stable |
+| 🧩 | **Embeddable chat** `<askyourdata-chat>` and React package, with short-lived session tokens | [`embed/`](embed), [integration](docs/INTEGRACION.md) | stable |
+| 📦 | **One container** with SQLite, plus Compose profiles and a Helm chart (tested on `kind`) | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`deploy/helm`](deploy/helm) | stable |
+| 🧰 | **Client SDKs** for Python, TypeScript and .NET: chat, typed SSE streaming, embed session tokens | [`sdks/`](sdks/README.md) | experimental (beta) |
+| 🗺️ | **Model diagrams, notes and comments** on the semantic model | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API merged, interface in progress) |
 
-</td>
-</tr>
-<tr>
-<td valign="top">
+*Stable* means shipped in [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) and covered by tests in CI. *Experimental* means beta or still being built; expect changes.
 
-**📅 Fechas que no fallan**<br/>
-«Este mes», «el trimestre pasado», «últimos 30 días», «marzo de 2025», «Q1»: un resolutor determinista en español e inglés con tu zona horaria, tu inicio de semana y tu año fiscal.
+## What it guarantees
 
-</td>
-<td valign="top">
+The model is not a security boundary: permissions, filters and limits are deterministic code that runs **after** the AI. This is what holds for every SQL statement, wherever it comes from, including the ones the engine builds itself:
 
-**📊 Respuestas que sirven**<br/>
-El dato en una tarjeta, la tabla, un gráfico automático y la comparación con el período anterior. Exportación a CSV y el SQL siempre a la vista para copiarlo.
+| | Rule |
+|---|---|
+| 1️⃣ | **One statement** that is a query (`SELECT`, `UNION`, `WITH ... SELECT`). Nothing stacked after a `;` |
+| 2️⃣ | **Read-only across the whole syntax tree**: no write node at any depth, so a `DELETE` hidden in a CTE or a `SELECT ... INTO` is rejected |
+| 3️⃣ | **Allowlisted tables and columns**: only what the semantic model declares; hidden columns and the role's hidden tables cannot be referenced, not even with `SELECT *` |
+| 4️⃣ | **Denied functions** per dialect (file readers, sleeps, shells, network calls) |
+| 5️⃣ | **Role filter** injected as a derived table, and a **row limit** and a **timeout** on every query |
+| 6️⃣ | **What runs is what was validated**: the SQL is regenerated from the checked tree, in your dialect, and executed with a read-only database user |
+| 🔒 | **Fails closed**: if the SQL cannot be parsed or a user attribute a filter needs is missing, the answer is no |
 
-</td>
-</tr>
-<tr>
-<td valign="top">
+The full threat model, the privacy levels and **what AskYourData does not guarantee** (for example, that an answer is right: it guarantees that it is safe and verifiable) are in [docs/SEGURIDAD.md](docs/SEGURIDAD.md). The guard is [sqlguardllm](https://github.com/jmmana/sqlguardllm), a separate library; this repository pins `>=0.3.0a1,<0.4` today, and the upgrade to 1.1.x is tracked in [#236](https://github.com/jmmana/AskYourData/issues/236).
 
-**🔒 Tus datos se quedan en casa**<br/>
-Tú decides si el modelo de IA ve solo el esquema, también los resultados agregados o además valores de muestra. Las credenciales se guardan cifradas y cada pregunta queda auditada.
-
-</td>
-<td valign="top">
-
-**🧪 Precisión que se mide**<br/>
-Un set de preguntas doradas compara proveedores en exactitud, costo y latencia. Eliges el modelo con datos, no por intuición.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**🧩 Intégralo en tu app**<br/>
-Tu backend pregunta por la API `/api/v1` con una API key, o tu frontend embebe el chat con `<askyourdata-chat>`. Tu login, tu marca, tus usuarios; los filtros por rol se aplican igual.
-
-</td>
-<td valign="top">
-
-**📦 Un contenedor, tu infraestructura**<br/>
-Una sola imagen con SQLite: un `docker run` y listo, o Kubernetes. PostgreSQL y Ollama son opcionales. Tus datos nunca pasan por un servicio de terceros.
-
-</td>
-</tr>
-</table>
-
-## Arquitectura
+## How it works
 
 ```mermaid
 flowchart LR
-    U(["👤 Usuario"]) --> FE["Frontend<br/>React + TypeScript"]
-    FE <-->|"REST + SSE"| API["API<br/>FastAPI"]
-    subgraph BE["Backend · Python 3.12"]
-        API --> AG["Agente<br/>orquestador"]
-        AG --> SEM["Modelo semántico<br/>tablas · métricas · roles"]
-        AG --> ENG["Motor de consultas<br/>períodos · catálogo · dialectos"]
-        ENG --> GRD["Guardián SQL<br/>sqlglot"]
-        GRD --> EXE["Ejecutor<br/>SQLAlchemy · solo lectura"]
-        AG --> GW["Pasarela de IA<br/>LiteLLM"]
-    end
-    GW --> IA["☁️ Claude · GPT · Gemini<br/>DeepSeek · Qwen · Kimi · GLM<br/>Bedrock · Azure · Vertex · Ollama"]
-    EXE --> DB[("Tu base de datos<br/>PostgreSQL · SQL Server · MySQL<br/>Oracle · Snowflake · BigQuery")]
-    API --> APPDB[("BD de la app<br/>conversaciones · auditoría<br/>credenciales cifradas")]
+    U["User asks<br/>a question"] --> UN["Understand<br/>(the only required AI call)"]
+    UN -->|"ambiguous"| CL["Ask the user<br/>one-click options"]
+    CL -->|"answer"| UN
+    UN -->|"catalog metric"| VE["Verify the plan<br/>metric · dimensions · period"]
+    UN -->|"no metric applies"| FR["Free SQL<br/>written by the AI"]
+    VE -->|"missing period"| CL
+    VE --> BU["Build the SQL<br/>from your catalog, no AI"]
+    BU --> GU{"SQL guard<br/>sqlguardllm"}
+    FR --> GU
+    GU -->|"rejected"| RP["Repair once<br/>free SQL only"]
+    RP --> GU
+    GU -->|"rejected for good"| ER["Error with the reason"]
+    GU --> EX[("Run on your database<br/>read-only user")]
+    EX --> AN["Answer<br/>checked against the result"]
 ```
 
-| Necesidad | Librería | Qué resuelve |
-|---|---|---|
-| Muchos motores de base | [SQLAlchemy 2](https://www.sqlalchemy.org/) | Conexión, introspección y ejecución en MySQL, PostgreSQL, SQL Server, Oracle, Snowflake, BigQuery… con el mismo código |
-| Validar y reescribir SQL por motor | [sqlglot](https://github.com/tobymao/sqlglot) | Confirma que es solo `SELECT`, inyecta el filtro del rol, aplica el límite y lo traduce al dialecto de cada motor |
-| Muchos proveedores de IA | [LiteLLM](https://github.com/BerriAI/litellm) | Una sola interfaz para Anthropic, OpenAI, Gemini, Bedrock, Azure, Vertex, modelos chinos y locales |
-| Configuración segura | [Pydantic](https://docs.pydantic.dev/) | Valida la configuración y el modelo semántico de cada proyecto al arrancar |
-| API | [FastAPI](https://fastapi.tiangolo.com/) | REST + streaming SSE, OpenAPI autogenerado |
+Every step reaches the chat **live** (Server-Sent Events): you watch the reasoning as it happens, not a spinner. States, the plan contract, when it asks and how dates are resolved: [docs/FLUJO_CONVERSACIONAL.md](docs/FLUJO_CONVERSACIONAL.md). Components, data model and design decisions: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-Componentes, modelo de datos, decisiones de diseño y estructura del repo en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+## Semantic model in one file
 
-## El guardián de SQL
-
-La IA puede equivocarse, y alguien puede intentar engañarla. Por eso ningún SQL llega a tu base sin pasar por aquí, ni siquiera el que arma el propio motor:
-
-```mermaid
-flowchart LR
-    A["SQL candidato<br/>catálogo o IA"] --> B{"¿Una sola<br/>sentencia?"}
-    B -- no --> X["❌ Rechazado<br/>con el motivo"]
-    B -- sí --> C{"¿Solo lectura en<br/>todo el árbol?"}
-    C -- no --> X
-    C -- sí --> D{"¿Tablas y columnas<br/>permitidas?"}
-    D -- no --> X
-    D -- sí --> E["Inyecta el<br/>filtro del rol"]
-    E --> F["LIMIT y<br/>tiempo máximo"]
-    F --> G["Traduce al<br/>dialecto"]
-    G --> H[("Ejecuta con usuario<br/>de solo lectura")]
-```
-
-Un ejemplo real del filtro por rol (salida de sqlglot) para un gerente que solo ve las sucursales 1 y 2:
-
-```sql
--- Lo que propuso la IA
-SELECT s.nombre, SUM(f.total) FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id GROUP BY 1
-
--- Lo que se ejecuta
-SELECT s.nombre, SUM(f.total)
-FROM (SELECT * FROM facturas WHERE sucursal_id IN (1, 2)) AS f
-JOIN sucursales AS s ON s.id = f.sucursal_id
-GROUP BY 1
-LIMIT 1000
-```
-
-La tabla se reemplaza por una versión ya filtrada, así que el filtro aplica también dentro de subconsultas y CTE. Y el guardián recorre el árbol completo: detecta un `DELETE` escondido en un CTE de PostgreSQL o un `SELECT … INTO` de SQL Server, que a simple vista parecen consultas de lectura. Modelo de amenazas completo en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
-
-> [!TIP]
-> El guardián también existe como librería independiente para cualquier app con IA que ejecute SQL: **[sqlguardllm](https://github.com/jmmana/sqlguardllm)**, el firewall de SQL para apps con LLM.
-
-## Proveedores de IA
-
-| Tipo | Proveedores | Cómo se conecta |
-|---|---|---|
-| **API directa** | Anthropic (Claude) · OpenAI (ChatGPT) · Google Gemini · Mistral · xAI (Grok) · Groq | API key |
-| **Plataformas cloud** | AWS Bedrock · Azure OpenAI / AI Foundry · Google Vertex AI · OpenRouter | Credenciales de la plataforma (IAM, endpoint + key, cuenta de servicio, token) |
-| **Modelos chinos** | DeepSeek · Qwen (Alibaba Model Studio) · Kimi (Moonshot) · GLM (Zhipu / Z.ai) · MiniMax · Doubao (Volcengine) | API key, con endpoint internacional o de China continental |
-| **Local** | Ollama · vLLM · LM Studio · cualquier servidor compatible con OpenAI | URL del servidor, sin datos fuera de tu red |
-
-Todos se configuran desde una galería con formulario guiado y botón **Probar conexión**, o como código en [`askyourdata.yaml`](examples/askyourdata.example.yaml). Puedes asignar un modelo potente para razonar y uno económico para redactar. Campos por proveedor, la situación de GitHub Copilot y las reglas de privacidad en [docs/PROVEEDORES_IA.md](docs/PROVEEDORES_IA.md).
-
-## Bases de datos
-
-| Motor | Dialecto | Driver |
-|---|---|---|
-| PostgreSQL / Amazon Redshift | `postgres` / `redshift` | psycopg |
-| Microsoft SQL Server / Azure SQL | `tsql` | pyodbc |
-| MySQL / MariaDB | `mysql` | PyMySQL |
-| Oracle | `oracle` | python-oracledb |
-| Snowflake | `snowflake` | snowflake-sqlalchemy |
-| Google BigQuery | `bigquery` | sqlalchemy-bigquery |
-| SQLite (demo y pruebas) | `sqlite` | incluido |
-
-Diferencias de dialecto que el motor resuelve por ti y cómo crear un usuario de solo lectura en cada motor: [docs/BASES_DE_DATOS.md](docs/BASES_DE_DATOS.md).
-
-## Tu negocio, explicado en un archivo
-
-El modelo semántico es lo que AskYourData sabe de tu base. Lo armas desde la interfaz (importando DDL, un diccionario o leyendo la base conectada) o lo versionas como YAML junto a tu código:
+The semantic model is what AskYourData knows about your database. You build it in the interface (import DDL, a dictionary, or read the connected database) or keep it as YAML next to your code. This is an excerpt of the demo model ([`examples/ventas/semantic-model.yaml`](examples/ventas/semantic-model.yaml)); the names are Spanish because the demo data is:
 
 ```yaml
 metrics:
@@ -271,126 +186,219 @@ metrics:
     expression: SUM(total)
     time_column: fecha
     filters: ["estado = 'PAGADA'"]
-    requires_period: true          # si no dicen el período, se pregunta
+    requires_period: true          # if the period is not given, it asks
     dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
 
 summary_tables:
   - table: ventas_mensuales
     grain: month
-    includes_current_period: false # se carga al cierre: no sirve para «este mes»
+    time_column: mes
+    includes_current_period: false # loaded at close: not usable for "this month"
     metrics:
       ventas_netas: SUM(total_ventas)
+
+security:
+  roles:
+    - name: gerente_sucursal
+      filters:
+        - table: facturas
+          condition: sucursal_id IN ({user.sucursales})   # from the signed-in user, never from the AI
 ```
 
-Ejemplo completo: [`examples/ventas/semantic-model.yaml`](examples/ventas/semantic-model.yaml). Referencia de campos y reglas: [docs/MODELO_SEMANTICO.md](docs/MODELO_SEMANTICO.md).
+Field reference and rules: [docs/MODELO_SEMANTICO.md](docs/MODELO_SEMANTICO.md).
 
-## Intégralo en tu app
+## AI providers
 
-AskYourData no tiene que ser otra pestaña para tus usuarios: puede vivir dentro de tu producto.
-
-| Modo | Quién llama | Credencial |
+| Type | Providers | How it connects |
 |---|---|---|
-| **App completa** | Personas, desde la interfaz de AskYourData | Usuario y contraseña |
-| **API sin interfaz** | Tu backend: pregunta y recibe SQL, resultado y respuesta | **API key de servidor** con alcances, fuentes y roles permitidos |
-| **Chat embebido** | Tu frontend, con tus colores y tus usuarios | **Token de sesión** de 15 minutos que emite tu backend; la API key nunca llega al navegador |
+| **Direct API** | Anthropic (Claude) · OpenAI (ChatGPT) · Google Gemini · Mistral · xAI (Grok) · Groq | API key |
+| **Cloud platforms** | AWS Bedrock · Azure OpenAI / AI Foundry · Google Vertex AI · OpenRouter | Platform credentials (IAM, endpoint + key, service account, token) |
+| **Chinese models** | DeepSeek · Qwen · Kimi (Moonshot) · GLM (Zhipu / Z.ai) · MiniMax · Doubao | API key, international or mainland endpoint |
+| **Local** | Ollama · vLLM · LM Studio · any OpenAI-compatible server | Server URL; nothing leaves your network |
+
+They are configured from a gallery with a guided form and a **Test connection** button, or as code in [`askyourdata.example.yaml`](examples/askyourdata.example.yaml). A strong model can reason and a cheaper one can write the answer, with automatic fallback. Fields per provider and the privacy rules: [docs/PROVEEDORES_IA.md](docs/PROVEEDORES_IA.md). The gateway is [LiteLLM](https://github.com/BerriAI/litellm) ([ADR 0002](docs/adr/0002-litellm-como-pasarela-de-ia.md)).
+
+## Databases
+
+| Engine | Dialect | Driver | Run against a real server in CI |
+|---|---|---|---|
+| PostgreSQL / Amazon Redshift | `postgres` / `redshift` | psycopg | PostgreSQL 16 |
+| Microsoft SQL Server / Azure SQL | `tsql` | pyodbc | SQL Server 2022 |
+| MySQL / MariaDB | `mysql` | PyMySQL | MySQL 8 |
+| Oracle | `oracle` | python-oracledb | no |
+| Snowflake | `snowflake` | snowflake-sqlalchemy | no |
+| Google BigQuery | `bigquery` | sqlalchemy-bigquery | no |
+| SQLite (demo and tests) | `sqlite` | included | yes |
+
+The engines marked "no" have their dialect rules (limits, date literals, truncation) covered by unit tests, but no live server runs in CI. Dialect differences and how to create a read-only user in each engine: [docs/BASES_DE_DATOS.md](docs/BASES_DE_DATOS.md).
+
+## Integrate in your app
+
+AskYourData does not have to be another tab: it can live inside your product.
+
+| Mode | Who calls | Credential |
+|---|---|---|
+| **Full app** | People, from the AskYourData interface | User and password |
+| **Headless API** | Your backend: asks and receives SQL, result and answer | A **server API key** (`ayd_...`) with scopes, data sources and roles |
+| **Embedded chat** | Your frontend, with your colors and your users | A 15-minute **session token** that your backend issues; the API key never reaches the browser |
+
+Your backend says on behalf of which user the question is asked (`id`, `role`, `attributes`) and AskYourData applies that role's filters, inside the ceiling set by the API key. The flow, backend examples and deployment next to your app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
+
+**Embedded widget** (106.3 KB of a 150 KB gzip budget, checked in CI by [`check-size.mjs`](embed/scripts/check-size.mjs)):
 
 ```html
-<script src="https://askyourdata.tuempresa.com/embed/v1/askyourdata.js" defer></script>
-<askyourdata-chat base-url="https://askyourdata.tuempresa.com" lang="es" theme="auto"></askyourdata-chat>
+<script src="https://askyourdata.yourcompany.com/embed/v1/askyourdata.js" defer></script>
+<askyourdata-chat base-url="https://askyourdata.yourcompany.com" lang="en" theme="auto"></askyourdata-chat>
 ```
 
-Tu backend dice en nombre de qué usuario se pregunta (`id`, `role`, `attributes`) y AskYourData aplica sus filtros por rol, dentro del techo que fija la API key. Flujo completo, ejemplos de backend, SDKs de Python y TypeScript y despliegue junto a tu app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
+**Official SDKs**, all three in beta and released together with the same version (the first betas, on 2026-12-10, were `0.1.0b1` on PyPI and `0.1.0-beta.1` on npm and NuGet). Each example below was run against a local instance with a real API key. `datasource` is the id of the data source. Each README has more: install, errors, authentication and compatibility.
 
-## Estado del proyecto
+<table>
+<tr><th>Python <a href="sdks/python/README.md">(docs)</a></th></tr>
+<tr><td>
 
-AskYourData está en **desarrollo activo; la v0.1.0 ya está publicada**. El flujo principal ya funciona de punta a punta y se probó en un contenedor real: arranque con la demo «Ventas (demo)», inicio de sesión, proveedor de IA (incluido Ollama local), chat con respuesta en streaming («¿Cuánto vendí este mes?»), modelo semántico con roles, auditoría y métricas. Falta pulir la calidad con modelos pequeños y publicar la imagen en GHCR. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
+```bash
+pip install --pre askyourdata "httpx<1"
+```
 
-| Hito | Qué entrega | Épicas |
+```python
+import os
+from askyourdata import AskYourData, EndUser
+
+client = AskYourData(base_url=os.environ["ASKYOURDATA_URL"], api_key=os.environ["ASKYOURDATA_API_KEY"])
+user = EndUser(id="u-123", role="gerente_sucursal", attributes={"sucursales": [1, 2]})
+
+for event in client.chat_stream("How much did I sell this month?", datasource=os.environ["ASKYOURDATA_DATASOURCE"], user=user):
+    if event.type == "answer.delta":
+        print(event.data.text, end="")
+    elif event.type == "sql":
+        print("\nSQL:", event.data.sql)
+```
+
+</td></tr>
+<tr><th>TypeScript, Node 18+ <a href="sdks/typescript/README.md">(docs)</a></th></tr>
+<tr><td>
+
+```bash
+npm install @askyourdata/client
+```
+
+```ts
+import { AskYourData } from "@askyourdata/client";
+
+const client = new AskYourData({ baseUrl: process.env.ASKYOURDATA_URL!, apiKey: process.env.ASKYOURDATA_API_KEY!, datasource: process.env.ASKYOURDATA_DATASOURCE });
+const user = { id: "u-123", role: "gerente_sucursal", attributes: { sucursales: [1, 2] } };
+
+for await (const event of client.chatStream({ message: "How much did I sell this month?", user })) {
+  if (event.type === "answer.delta") process.stdout.write(event.data.text);
+  if (event.type === "sql") console.log("\nSQL:", event.data.sql);
+}
+```
+
+</td></tr>
+<tr><th>.NET 8+ <a href="sdks/dotnet/README.md">(docs)</a></th></tr>
+<tr><td>
+
+```bash
+dotnet add package AskYourData --prerelease
+```
+
+```csharp
+using AskYourData;
+
+using var client = new AskYourDataClient(baseUrl, apiKey, datasource: datasource);
+var user = new EndUser("u-123", Role: "gerente_sucursal",
+    Attributes: new Dictionary<string, object?> { ["sucursales"] = new[] { 1, 2 } });
+
+await foreach (TurnEvent ev in client.ChatStreamAsync(new ChatRequest("How much did I sell this month?", user)))
+{
+    if (ev is AnswerDeltaEvent d) Console.Write(d.Text);
+    if (ev is SqlEvent sql) Console.WriteLine($"\nSQL: {sql.Data.Sql}");
+}
+```
+
+</td></tr>
+</table>
+
+The Python package needs `"httpx<1"` for now: pip's `--pre` also accepts `httpx 1.0` development builds, whose client changed. Releasing the SDKs: [docs/RELEASING-SDKS.md](docs/RELEASING-SDKS.md).
+
+## Project status
+
+AskYourData is in **active development**. [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) is released, and the main flow works end to end: start with the "Ventas (demo)" data source, sign in, connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
+
+| Milestone | Delivers | State |
 |---|---|---|
-| [**M0 · Fundaciones**](https://github.com/jmmana/AskYourData/milestone/1) | Backend y frontend que compilan, CI, imagen única con SQLite, BD de la app, configuración validada, dataset demo | [#1](https://github.com/jmmana/AskYourData/issues/1) |
-| [**M1 · MVP «¿Cuánto vendí?»**](https://github.com/jmmana/AskYourData/milestone/2) | De punta a punta con un proveedor: modelo semántico, motor de consultas, agente con aclaraciones, chat con razonamiento visible | [#2](https://github.com/jmmana/AskYourData/issues/2) [#3](https://github.com/jmmana/AskYourData/issues/3) [#4](https://github.com/jmmana/AskYourData/issues/4) [#6](https://github.com/jmmana/AskYourData/issues/6) |
-| [**M2 · Cualquier IA**](https://github.com/jmmana/AskYourData/milestone/3) | Hub completo de proveedores: API directa, plataformas, modelos chinos y locales; enrutamiento por tarea | [#5](https://github.com/jmmana/AskYourData/issues/5) |
-| [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, filtros por rol con atributos del usuario, auditoría, niveles de privacidad, y la integración en otras apps: API keys, chat embebible y SDKs | [#7](https://github.com/jmmana/AskYourData/issues/7) [#82](https://github.com/jmmana/AskYourData/issues/82) |
-| [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación, comparativa de modelos, observabilidad, pruebas multimotor, v1.0 | [#8](https://github.com/jmmana/AskYourData/issues/8) [#9](https://github.com/jmmana/AskYourData/issues/9) |
+| [**M0 · Foundations**](https://github.com/jmmana/AskYourData/milestone/1) | Backend and frontend that build, CI, single image with SQLite, app database, validated config, demo dataset | closed |
+| [**M1 · MVP "How much did I sell?"**](https://github.com/jmmana/AskYourData/milestone/2) | Semantic model, query engine, agent with clarifications, chat with visible reasoning | closed (v0.1.0) |
+| [**M2 · Any AI**](https://github.com/jmmana/AskYourData/milestone/3) | Full provider hub, per-task routing with fallback | closed |
+| [**M3 · Enterprise ready**](https://github.com/jmmana/AskYourData/milestone/4) | Login and roles, audit, privacy levels, API keys, embeddable chat, SDKs | 3 open: the integration epic [#82](https://github.com/jmmana/AskYourData/issues/82), the SDKs [#90](https://github.com/jmmana/AskYourData/issues/90), the host-app guide [#91](https://github.com/jmmana/AskYourData/issues/91) |
+| [**M4 · Measurable quality**](https://github.com/jmmana/AskYourData/milestone/5) | Evaluation set, observability, multi-engine tests, v1.0 | 2 open: [#9](https://github.com/jmmana/AskYourData/issues/9), the v1.0.0 checklist [#81](https://github.com/jmmana/AskYourData/issues/81) |
 
-Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
+**What is next:** the v1.0.0 checklist ([#81](https://github.com/jmmana/AskYourData/issues/81)), publishing the container image under the new name with the next `v*` release, upgrading sqlguardllm to 1.1.x ([#236](https://github.com/jmmana/AskYourData/issues/236)), the model diagrams interface ([#227](https://github.com/jmmana/AskYourData/issues/227)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
 
-## Inicio rápido
+### Tests
 
-Con Docker instalado, la demo queda lista en pocos minutos, con la imagen publicada (verificada con la `0.1.0`):
+Run locally on 2026-12-10 against this commit:
 
-```bash
-docker run -p 8080:8080 -v askyourdata:/data \
-  -e ASKYOURDATA_ADMIN_EMAIL=tu@correo.com -e ASKYOURDATA_ADMIN_PASSWORD='una-clave-larga' \
-  ghcr.io/jmmana/askyourdata
-# abre http://localhost:8080 e inicia sesión con ese correo y esa clave
-```
-
-La fuente «Ventas (demo)» ya viene creada. Para que responda, añade un proveedor de IA en «Proveedores de IA» (Claude, ChatGPT, Gemini, Ollama…) y pregunta «¿Cuánto vendí?»; el agente pedirá el período y puedes responder «Este mes».
-
-Para construir la imagen tú mismo desde el repositorio:
-
-```bash
-git clone https://github.com/jmmana/AskYourData && cd AskYourData
-cp .env.example .env
-echo "ASKYOURDATA_ADMIN_EMAIL=tu@correo.com" >> .env
-echo "ASKYOURDATA_ADMIN_PASSWORD=una-clave-larga" >> .env
-docker compose up --build
-```
-
-Todo queda en el volumen `askyourdata` (base SQLite, demo y llave de cifrado). Para PostgreSQL u Ollama, usa los perfiles de [`docker-compose.yml`](docker-compose.yml).
-
-Sin clave de un proveedor de IA, usa Compose con el perfil de Ollama (modelos locales):
-
-```bash
-docker compose --profile local-ai up --build
-docker compose exec ollama ollama pull llama3.1
-```
-
-Entra con el correo y la clave de administrador que definiste y pregunta «¿Cuánto vendí?»; el agente pedirá el período y puedes responder «Este mes».
-
-La demo trae una base de ventas de ejemplo con su modelo semántico, para probar sin conectar nada tuyo. La fuente «Ventas (demo)» ya viene creada: solo falta añadir un proveedor de IA en «Proveedores».
-
-## Documentación
-
-| Documento | Para qué |
+| Suite | Result |
 |---|---|
-| [Visión](docs/VISION.md) | Problema, usuarios, alcance y qué **no** es AskYourData |
-| [Arquitectura](docs/ARQUITECTURA.md) | Componentes, secuencias, modelo de datos, estructura del repo |
-| [Flujo conversacional](docs/FLUJO_CONVERSACIONAL.md) | Estados del agente, cuándo pregunta, cómo resuelve fechas, eventos SSE |
-| [Modelo semántico](docs/MODELO_SEMANTICO.md) | Formatos de importación, métricas, tablas resumidas, roles |
-| [Proveedores de IA](docs/PROVEEDORES_IA.md) | Catálogo, credenciales, enrutamiento, privacidad |
-| [Bases de datos](docs/BASES_DE_DATOS.md) | Motores, dialectos, usuario de solo lectura |
-| [Seguridad](docs/SEGURIDAD.md) | Modelo de amenazas y capas de defensa |
-| [Interfaz](docs/INTERFAZ.md) | Pantallas, principios de diseño, accesibilidad |
-| [Integración](docs/INTEGRACION.md) | API keys, chat embebido, SDKs y despliegue junto a tu app |
-| [API](docs/API.md) | Endpoints REST `/api/v1` y eventos de streaming |
-| [Decisiones (ADR)](docs/adr/) | Por qué LiteLLM, sqlglot, SSE, tabla derivada para roles… |
+| Backend (`pytest`) | 1537 passed, 179 skipped (the multi-engine tests, which need real PostgreSQL, MySQL and SQL Server servers) |
+| Frontend (`vitest`) | 183 passed |
+| Embedded widget (`vitest`) | 14 passed |
 
-## Contribuir
+The browser (Playwright) suites and the multi-engine integration tests run in [CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml).
 
-Las ideas, dudas y críticas al diseño son bienvenidas ahora mismo, antes de escribir código. Lee [CONTRIBUTING.md](CONTRIBUTING.md) para ver cómo se escriben los issues (objetivo, criterios verificables, archivos, tamaño) y cómo se trabaja una tarea.
+## Documentation
 
-## Seguridad
+The documents in [`docs/`](docs/README.md) are in Spanish.
 
-Si encuentras una vulnerabilidad, **no abras un issue público**: repórtala en privado como se explica en [SECURITY.md](SECURITY.md).
+| Document | What it is for |
+|---|---|
+| [Vision](docs/VISION.md) | The problem, the users, the scope and what AskYourData is **not** |
+| [Architecture](docs/ARQUITECTURA.md) | Components, sequences, data model, repository layout |
+| [Conversation flow](docs/FLUJO_CONVERSACIONAL.md) | Agent states, when it asks, how dates are resolved, SSE events |
+| [Semantic model](docs/MODELO_SEMANTICO.md) | Import formats, metrics, summary tables, roles |
+| [AI providers](docs/PROVEEDORES_IA.md) | Catalog, credentials, routing, privacy |
+| [Databases](docs/BASES_DE_DATOS.md) | Engines, dialects, read-only user |
+| [Security](docs/SEGURIDAD.md) | Threat model and layers of defense |
+| [Interface](docs/INTERFAZ.md) | Screens, design principles, accessibility |
+| [Integration](docs/INTEGRACION.md) | API keys, embedded chat, SDKs and deployment next to your app |
+| [API](docs/API.md) | REST endpoints `/api/v1` and streaming events |
+| [Observability](docs/OBSERVABILIDAD.md) | Metrics, traces and logs |
+| [Releasing the SDKs](docs/RELEASING-SDKS.md) | Trusted Publishing setup and how to cut an `sdk-v*` release |
+| [Decisions (ADR)](docs/adr/README.md) | Why LiteLLM, sqlglot, SSE, a derived table for roles... |
+| [Roadmap](docs/ROADMAP.md) | Milestones, epics and tasks |
 
-## Licencia
+## Contributing
+
+Ideas, questions and criticism are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to see how issues are written (goal, verifiable criteria, files, size) and how a task is worked. The repository conventions for people and agents are in [AGENTS.md](AGENTS.md).
+
+## Security
+
+If you find a vulnerability, **do not open a public issue**: report it privately as described in [SECURITY.md](SECURITY.md). A way past the SQL guard is a vulnerability in [sqlguardllm](https://github.com/jmmana/sqlguardllm/blob/main/SECURITY.md) too.
+
+## License
 
 [Apache-2.0](LICENSE) © 2026 Juan Castillo
 
-<!-- Tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-
-## Autor
+## Downloads
 
 <div align="center">
 
-<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-light-es.svg"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/chart-dark.svg"><img alt="Downloads per day" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/chart-light.svg"></picture>
 
-<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/linkedin-es.svg" height="36"></a>
-<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20AskYourData%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/whatsapp-es.svg" height="36"></a>
-<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/telegram-es.svg" height="36"></a>
-<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/email-es.svg" height="36"></a>
-<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/website-es.svg" height="36"></a>
+</div>
+
+## Built by
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/author-light.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/linkedin.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20AskYourData%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/telegram.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/email.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/AskYourData/badges/website.svg" height="36"></a>
 
 </div>

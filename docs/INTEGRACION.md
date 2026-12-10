@@ -2,7 +2,7 @@
 
 AskYourData se distribuye como contenedores que corren en **tu** infraestructura. Puedes usar la aplicación completa, o integrarla dentro de tu propio producto: tu backend le hace preguntas por API, o tu frontend muestra el chat embebido, con tu marca y tus usuarios.
 
-> Estado: **diseño**. Este documento es el contrato de la épica de integración (hito M3). Decisión de fondo: [ADR 0007](adr/0007-api-keys-y-tokens-de-sesion.md).
+> Estado: **disponible desde la v0.1.0**; los SDKs están en beta (PyPI, npm y NuGet, con la misma versión). Este documento es el contrato de la épica de integración (hito M3). Decisión de fondo: [ADR 0007](adr/0007-api-keys-y-tokens-de-sesion.md).
 
 ## Tres formas de usarlo
 
@@ -38,7 +38,7 @@ flowchart LR
 Las crea un administrador desde **Integraciones** en la interfaz o con la línea de comandos del contenedor (útil en despliegues sin interfaz):
 
 ```bash
-docker compose exec askyourdata askyourdata keys create \
+docker compose exec askyourdata docker-entrypoint.sh askyourdata keys create \
   --name "Portal de clientes" \
   --scopes chat,embed \
   --datasource ventas \
@@ -141,7 +141,7 @@ Si tu app prefiere ejecutar el SQL por su cuenta, usa una fuente en **modo solo 
 
 ### SDKs
 
-Clientes oficiales (`pip install askyourdata` · `npm install @askyourdata/client`; código en [`sdks/`](../sdks/README.md)). Los modelos se generan desde la especificación OpenAPI y el chat, el streaming y los eventos SSE tipados están escritos a mano. El CI falla si los modelos quedan desactualizados respecto a `docs/openapi/v1.json`.
+Clientes oficiales en beta para Python, TypeScript y .NET (`pip install --pre askyourdata "httpx<1"` · `npm install @askyourdata/client` · `dotnet add package AskYourData --prerelease`; código en [`sdks/`](../sdks/README.md), cada uno con su guía: [Python](../sdks/python/README.md), [TypeScript](../sdks/typescript/README.md), [.NET](../sdks/dotnet/README.md)). Los modelos se generan desde la especificación OpenAPI y el chat, el streaming y los eventos SSE tipados están escritos a mano. El CI falla si los modelos quedan desactualizados respecto a `docs/openapi/v1.json`.
 
 ```python
 from askyourdata import AskYourData, EndUser

@@ -1,6 +1,6 @@
 # Contribuir a AskYourData
 
-¡Gracias por tu interés! AskYourData está en **diseño abierto**: la documentación y el backlog están publicados y el código empieza por hitos. Hoy la contribución más valiosa es **opinar sobre el diseño** antes de que se construya.
+¡Gracias por tu interés! AskYourData está en **desarrollo activo**: la [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) ya está publicada, la documentación y el backlog son públicos y cada tarea es un issue. Las contribuciones más valiosas hoy son **opinar sobre el diseño**, probar la app y los SDKs, y trabajar los issues abiertos.
 
 *English speakers: issues and PRs in English are welcome. The docs and backlog are in Spanish, the project's primary language.*
 

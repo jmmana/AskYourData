@@ -1,11 +1,12 @@
 # Read by the showcase action: https://github.com/jmmana/.github/blob/main/STANDARD.md
-languages = ["es", "en"]
+languages = ["en", "es"]
 analytics = ""
 
-# No package is published yet. When the SDKs ship, list them here and the README gets the
-# download cards and chart (pypi = ["askyourdata"], npm = ["@askyourdata/client"]).
+# The three client SDKs, published together by .github/workflows/publish-sdks.yml.
 [packages]
-
+pypi = ["askyourdata"]
+npm = ["@askyourdata/client"]
+nuget = ["AskYourData"]
 
 [[buttons]]
 label = "Docs"
@@ -14,6 +15,7 @@ icon = "book"
 url = "https://github.com/jmmana/AskYourData/tree/main/docs"
 
 [[buttons]]
-label = "Release v0.1.0"
+label = "Releases"
+label_es = "Versiones"
 icon = "github"
-url = "https://github.com/jmmana/AskYourData/releases/tag/v0.1.0"
+url = "https://github.com/jmmana/AskYourData/releases/latest"

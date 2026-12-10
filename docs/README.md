@@ -10,9 +10,13 @@
 | Conectar PostgreSQL, SQL Server, Oracle, BigQuery… | [BASES_DE_DATOS.md](BASES_DE_DATOS.md) |
 | Revisar el modelo de amenazas | [SEGURIDAD.md](SEGURIDAD.md) |
 | Ver las pantallas | [INTERFAZ.md](INTERFAZ.md) |
-| Integrar AskYourData en tu app (API key, chat embebido, SDKs) | [INTEGRACION.md](INTEGRACION.md) |
-| Consultar los endpoints | [API.md](API.md) |
+| Integrar AskYourData en tu app (API key, chat embebido, SDKs) | [INTEGRACION.md](INTEGRACION.md) y las guías de [`sdks/`](../sdks/README.md) |
+| Consultar los endpoints | [API.md](API.md) y el contrato [`openapi/v1.json`](openapi/v1.json) |
+| Medir, vigilar y trazar el servicio | [OBSERVABILIDAD.md](OBSERVABILIDAD.md) |
+| Publicar una versión de los SDKs (PyPI, npm, NuGet) | [RELEASING-SDKS.md](RELEASING-SDKS.md) (en inglés) |
 | Saber qué viene y cuándo | [ROADMAP.md](ROADMAP.md) |
 | Entender por qué se decidió algo | [adr/](adr/) |
+
+Esta documentación está en español; el [README](../README.md) principal está en inglés y tiene su versión en español, [README.es.md](../README.es.md).
 
 Ejemplos listos para usar en [`examples/`](../examples/): el modelo semántico de la demo, su DDL, un diccionario de datos y la configuración como código.

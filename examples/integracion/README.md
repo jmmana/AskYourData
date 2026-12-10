@@ -20,7 +20,7 @@ docker compose --profile integracion up --build
 2. AskYourData necesita un proveedor de IA para responder. Entra a <http://localhost:8080>, crea el administrador (`ASKYOURDATA_ADMIN_EMAIL` y `ASKYOURDATA_ADMIN_PASSWORD` en `.env`) y agrega uno en **Proveedores**; para probar sin IA real, usa el tipo `fake`.
 3. Abre <http://localhost:8000> y entra como `ana` (`clave-ana-1234`) o `bruno` (`clave-bruno-1234`). Pregunta «ventas por sucursal este año»: cada uno ve solo su sucursal.
 
-Puertos: `ASKYOURDATA_PORT` (8080) e `INTEGRACION_PORT` (8000). Si cambias el segundo, la key se crea con el origen nuevo la primera vez; si ya existe, bórrala (`docker compose exec askyourdata askyourdata keys revoke <ayd_id>`) y borra `/data/integracion` del volumen para que se genere otra.
+Puertos: `ASKYOURDATA_PORT` (8080) e `INTEGRACION_PORT` (8000). Si cambias el segundo, la key se crea con el origen nuevo la primera vez; si ya existe, bórrala (`docker compose exec askyourdata docker-entrypoint.sh askyourdata keys revoke <ayd_id>`) y borra `/data/integracion` del volumen para que se genere otra.
 
 ## Variables de la app anfitriona
 
