@@ -1,0 +1,212 @@
+name: Publish SDKs
+
+# Publishes the three client SDKs of this repo, same version, with Trusted Publishing (OIDC): no API
+# token is stored anywhere. Each registry trusts this exact workflow file, in jmmana/AskYourData,
+# running in its environment: "pypi", "npm" and "nuget" (see docs/RELEASING-SDKS.md).
+#
+#   PyPI   askyourdata          sdks/python       0.1.0b1
+#   npm    @askyourdata/client  sdks/typescript   0.1.0-beta.1
+#   NuGet  AskYourData          sdks/dotnet       0.1.0-beta.1 (Directory.Build.props)
+#
+# Independent from release.yml, which publishes the Docker image on `v*` tags. This one reacts to
+# `sdk-v*` tags only.
+on:
+  push:
+    tags: ["sdk-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact Python package version on main (for example 0.1.0b1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-sdks-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      npm_version: ${{ steps.version.outputs.npm_version }}
+      npm_tag: ${{ steps.version.outputs.npm_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Release ref and the three versions agree
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          version=$(grep -m1 '^version = ' sdks/python/pyproject.toml | cut -d'"' -f2)
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              test "$GITHUB_REF" = "refs/tags/sdk-v$version"
+              ;;
+            workflow_dispatch)
+              test "$GITHUB_REF" = "refs/heads/main"
+              test "$REQUESTED_VERSION" = "$version"
+              existing_tag=$(git ls-remote --tags origin "refs/tags/sdk-v$version")
+              test -z "$existing_tag"
+              ;;
+            *) exit 1 ;;
+          esac
+          # 0.1.0a1 -> 0.1.0-alpha.1, b -> beta, rc -> rc.
+          npm_version=$(echo "$version" | sed -E 's/a([0-9]+)$/-alpha.\1/; s/b([0-9]+)$/-beta.\1/; s/rc([0-9]+)$/-rc.\1/')
+          node_version=$(python3 -c "import json;print(json.load(open('sdks/typescript/package.json'))['version'])")
+          if [ "$npm_version" != "$node_version" ]; then
+            echo "sdks/typescript/package.json has $node_version, expected $npm_version"; exit 1
+          fi
+          dotnet_version=$(sed -nE 's#.*<Version>(.*)</Version>.*#\1#p' sdks/dotnet/Directory.Build.props)
+          if [ "$npm_version" != "$dotnet_version" ]; then
+            echo "sdks/dotnet/Directory.Build.props has $dotnet_version, expected $npm_version"; exit 1
+          fi
+          if grep -rq '<Version>' sdks/dotnet/src --include=*.csproj; then
+            echo "a .csproj under sdks/dotnet/src sets its own <Version>; it must come from Directory.Build.props"; exit 1
+          fi
+          # Prereleases get their own dist-tag so `npm install` does not pick them up by default.
+          case "$npm_version" in
+            *-alpha.*) npm_tag=alpha ;; *-beta.*) npm_tag=beta ;; *-rc.*) npm_tag=rc ;; *) npm_tag=latest ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "npm_version=$npm_version" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=$npm_tag" >> "$GITHUB_OUTPUT"
+
+      - name: Python tests
+        working-directory: sdks/python
+        run: uv run --with pytest --with httpx --with pydantic pytest -q
+      - name: Python build and check
+        working-directory: sdks/python
+        run: |
+          uv build
+          uvx twine check --strict dist/*
+
+      - name: TypeScript lint, tests and build
+        working-directory: sdks/typescript
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm run test
+          pnpm run build
+      - name: npm pack (dry run, then the tarball that will be published)
+        working-directory: sdks/typescript
+        run: |
+          npm pack --dry-run
+          npm pack --pack-destination ../../npm-pack
+          test -f "../../npm-pack/askyourdata-client-${{ steps.version.outputs.npm_version }}.tgz"
+
+      - name: .NET tests
+        working-directory: sdks/dotnet
+        run: dotnet test -c Release
+      - name: .NET pack
+        working-directory: sdks/dotnet
+        run: |
+          dotnet pack src/AskYourData -c Release -o out
+          test -f "out/AskYourData.${{ steps.version.outputs.npm_version }}.nupkg"
+          test -f "out/AskYourData.${{ steps.version.outputs.npm_version }}.snupkg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: sdks/python/dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-pack
+          path: npm-pack/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-pack
+          path: sdks/dotnet/out/
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/askyourdata/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@askyourdata/client
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Node 24 ships npm 11, which Trusted Publishing needs (npm >= 11.5.1).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-pack
+          path: npm-pack/
+      - name: Publish with provenance
+        env:
+          NPM_VERSION: ${{ needs.build.outputs.npm_version }}
+          NPM_TAG: ${{ needs.build.outputs.npm_tag }}
+        run: |
+          npm publish "npm-pack/askyourdata-client-$NPM_VERSION.tgz" --provenance --access public --tag "$NPM_TAG"
+
+  publish-nuget:
+    name: Publish to NuGet
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/AskYourData
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-pack
+          path: out/
+      # Exchanges the job's OIDC token for an API key that lives one hour.
+      - name: NuGet login (Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Push the package (the .snupkg goes with its .nupkg)
+        run: >-
+          dotnet nuget push "out/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

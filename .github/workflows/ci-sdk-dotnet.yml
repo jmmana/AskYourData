@@ -1,0 +1,35 @@
+name: CI .NET SDK
+
+on:
+  pull_request:
+    paths: ["sdks/dotnet/**", ".github/workflows/ci-sdk-dotnet.yml"]
+  push:
+    branches: [main]
+    paths: ["sdks/dotnet/**", ".github/workflows/ci-sdk-dotnet.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sdks/dotnet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - run: dotnet test -c Release
+      - run: dotnet pack src/AskYourData -c Release -o out
+      - name: Package has README, symbols and the expected version
+        run: |
+          version=$(sed -nE 's#.*<Version>(.*)</Version>.*#\1#p' Directory.Build.props)
+          test -f "out/AskYourData.$version.nupkg"
+          test -f "out/AskYourData.$version.snupkg"
+          unzip -l "out/AskYourData.$version.nupkg" | grep -q README.md
