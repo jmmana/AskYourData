@@ -1,9 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquare, PanelLeftOpen } from "lucide-react";
+import {
+  BarChart2,
+  Database,
+  FileText,
+  GitFork,
+  MessageSquare,
+  PanelLeftOpen,
+  Receipt,
+  TrendingUp,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UIEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SelectField } from "@/components/ui/select-field";
 import {
   Sheet,
@@ -17,7 +33,12 @@ import { listDatasources } from "@/features/datasources/api";
 import { PRIVACY_LEVELS, privacyLabel } from "@/features/datasources/catalog";
 import { listProviders } from "@/features/providers/api";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { cancelTurnOnServer, getConversation, getFormatSettings, getMetrics, getRoles } from "./api";
+import {
+  cancelTurnOnServer,
+  getConversation,
+  getMetrics,
+  getSemanticChatContext,
+} from "./api";
 import { Composer } from "./Composer";
 import { Exchange } from "./Exchange";
 import type { ResultFormat } from "./Exchange";
@@ -32,7 +53,8 @@ import { useTurn } from "./useTurn";
 const STICK_THRESHOLD = 48;
 const HISTORY_STORAGE_KEY = "askyourdata.historyCollapsed";
 
-const selectClass = "h-9 rounded-md border border-input bg-card px-2 text-sm";
+const selectClass =
+  "h-8 rounded-md border border-input bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs";
 
 function readHistoryCollapsed(): boolean {
   try {
@@ -40,6 +62,26 @@ function readHistoryCollapsed(): boolean {
   } catch {
     return false;
   }
+}
+
+function pickSuggestionMeta(text: string, idx: number): {
+  Icon: typeof BarChart2;
+  catKey: TranslationKey;
+} {
+  const lower = text.toLowerCase();
+  if (lower.includes("iva") || lower.includes("impuesto") || lower.includes("tax")) {
+    return { Icon: Receipt, catKey: "chat.suggestionCat.taxes" };
+  }
+  if (lower.includes("factura") || lower.includes("número") || lower.includes("invoice") || lower.includes("count")) {
+    return { Icon: FileText, catKey: "chat.suggestionCat.volume" };
+  }
+  if (lower.includes("ticket") || lower.includes("promedio") || lower.includes("avg")) {
+    return { Icon: TrendingUp, catKey: "chat.suggestionCat.metrics" };
+  }
+  if (idx === 1) return { Icon: Receipt, catKey: "chat.suggestionCat.taxes" };
+  if (idx === 2) return { Icon: FileText, catKey: "chat.suggestionCat.volume" };
+  if (idx === 3) return { Icon: TrendingUp, catKey: "chat.suggestionCat.metrics" };
+  return { Icon: BarChart2, catKey: "chat.suggestionCat.sales" };
 }
 
 export function ChatPage() {
@@ -60,6 +102,7 @@ export function ChatPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   /** Estado contraído del histórico en escritorio (`lg`+). */
   const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(readHistoryCollapsed);
+  const [diagramOpen, setDiagramOpen] = useState(false);
 
   const toggleHistoryCollapsed = useCallback(() => {
     setHistoryCollapsed((prev) => {
@@ -84,24 +127,26 @@ export function ChatPage() {
     queryFn: () => getMetrics(selectedSource),
     enabled: selectedSource !== "",
   });
-  const formatSettings = useQuery({
-    queryKey: ["chat-format", selectedSource],
-    queryFn: () => getFormatSettings(selectedSource),
-    enabled: selectedSource !== "" && isAdmin,
-  });
-  const roles = useQuery({
-    queryKey: ["chat-roles", selectedSource],
-    queryFn: () => getRoles(selectedSource),
+  const semanticContext = useQuery({
+    queryKey: ["chat-semantic", selectedSource],
+    queryFn: () => getSemanticChatContext(selectedSource),
     enabled: selectedSource !== "" && isAdmin,
   });
 
   const busy = state.status === "streaming";
   const suggestions = buildSuggestions(metrics.data ?? [], 4, locale);
   const format: ResultFormat = {
-    locale: formatSettings.data?.locale,
-    currency: formatSettings.data?.currency,
+    locale: semanticContext.data?.format.locale,
+    currency: semanticContext.data?.format.currency,
     metricLabels: Object.fromEntries((metrics.data ?? []).map((m) => [m.name, m.label])),
   };
+  const roles = semanticContext.data?.roles ?? [];
+  const schemaTables = semanticContext.data?.tables ?? [];
+  const schemaRelationships = semanticContext.data?.relationships ?? [];
+  const tableNamesList =
+    schemaTables.length > 0
+      ? schemaTables.slice(0, 4).map((tbl) => tbl.name).join(", ")
+      : currentSource?.name ?? t("chat.schemaEmpty");
 
   const ask = useCallback(
     (message: string) => {
@@ -202,15 +247,15 @@ export function ChatPage() {
           if ((state.conversationId ?? openedId) === id) newConversation();
         }}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-background">
         <h1 className="sr-only">{t("chat.title")}</h1>
-        <header className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
+        <header className="flex flex-wrap items-center gap-2.5 border-b bg-card/60 px-4 py-2">
           {historyCollapsed && (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="hidden lg:inline-flex"
+              className="hidden h-8 lg:inline-flex"
               aria-label={t("chat.showHistory")}
               title={t("chat.showHistory")}
               onClick={toggleHistoryCollapsed}
@@ -220,7 +265,7 @@ export function ChatPage() {
           )}
           <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" size="sm" className="lg:hidden">
+              <Button variant="outline" size="sm" className="h-8 lg:hidden">
                 <MessageSquare aria-hidden /> {t("chat.conversations")}
               </Button>
             </SheetTrigger>
@@ -244,40 +289,50 @@ export function ChatPage() {
               />
             </SheetContent>
           </Sheet>
-          <SelectField
-            aria-label={t("chat.datasource")}
-            className={selectClass}
-            value={selectedSource}
-            onChange={(event) => setDatasourceId(event.target.value)}
-          >
-            {sources.map((source) => (
-              <option key={source.id} value={source.id}>
-                {source.name}
-              </option>
-            ))}
-          </SelectField>
+
+          <div className="flex items-center gap-1.5">
+            <Database className="size-3.5 text-muted-foreground" aria-hidden />
+            <SelectField
+              aria-label={t("chat.datasource")}
+              className={selectClass}
+              value={selectedSource}
+              onChange={(event) => setDatasourceId(event.target.value)}
+            >
+              {sources.map((source) => (
+                <option key={source.id} value={source.id}>
+                  {source.name}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+
           {currentSource?.privacy && (
             <span
               data-testid="privacy-level"
               title={PRIVACY_LEVELS.find((p) => p.value === currentSource.privacy)?.help}
-              className="rounded-md border bg-muted px-2 py-1 text-xs text-muted-foreground"
+              className="rounded-md border bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground"
             >
               {t("chat.privacy", { label: currentPrivacyText })}
             </span>
           )}
-          <SelectField
-            aria-label={t("chat.model")}
-            className={selectClass}
-            value={providerId}
-            onChange={(event) => setProviderId(event.target.value)}
-          >
-            <option value="">{t("chat.defaultModel")}</option>
-            {models.map((provider) => (
-              <option key={provider.id} value={provider.id}>
-                {provider.model}
-              </option>
-            ))}
-          </SelectField>
+
+          <div className="flex items-center gap-1.5">
+            <GitFork className="size-3.5 text-muted-foreground" aria-hidden />
+            <SelectField
+              aria-label={t("chat.model")}
+              className={selectClass}
+              value={providerId}
+              onChange={(event) => setProviderId(event.target.value)}
+            >
+              <option value="">{t("chat.defaultModel")}</option>
+              {models.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.model}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+
           {isAdmin && (
             <SelectField
               aria-label={t("chat.role")}
@@ -286,7 +341,7 @@ export function ChatPage() {
               onChange={(event) => setRole(event.target.value)}
             >
               <option value="">{t("chat.myRole")}</option>
-              {(roles.data ?? []).map((name) => (
+              {roles.map((name) => (
                 <option key={name} value={name}>
                   {t("chat.roleNamed", { name })}
                 </option>
@@ -301,28 +356,82 @@ export function ChatPage() {
           </Alert>
         )}
 
-        <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
           {empty ? (
-            <section className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
-              <h2 className="text-2xl font-semibold tracking-tight">{t("chat.emptyHeading")}</h2>
-              <p className="text-muted-foreground">{t("chat.emptySubheading")}</p>
+            <section className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-6 text-center">
+              <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#2563EB] text-white shadow-md">
+                <MessageSquare className="size-6" aria-hidden />
+              </div>
+
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                {t("chat.emptyHeading")}
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {t("chat.emptySubheading")}
+              </p>
+
               <ul
-                className="flex flex-wrap justify-center gap-2"
+                className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
                 aria-label={t("chat.suggestedQuestions")}
               >
-                {suggestions.map((text) => (
-                  <li key={text}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!selectedSource || busy}
-                      onClick={() => ask(text)}
-                    >
-                      {text}
-                    </Button>
-                  </li>
-                ))}
+                {suggestions.map((text, idx) => {
+                  const { Icon, catKey } = pickSuggestionMeta(text, idx);
+                  return (
+                    <li key={text}>
+                      <button
+                        type="button"
+                        aria-label={text}
+                        disabled={!selectedSource || busy}
+                        onClick={() => ask(text)}
+                        className="flex w-full items-center gap-3 rounded-xl border bg-card p-3.5 text-left shadow-2xs transition-all hover:border-indigo-300 hover:shadow-sm disabled:opacity-50 dark:hover:border-indigo-700"
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-indigo-600 dark:text-cyan-400">
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {text}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {t(catKey)}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
+
+              {/* Conector curvo punteado hacia las tablas del esquema conectado */}
+              <div className="mt-5 flex flex-col items-center">
+                <svg width="160" height="24" viewBox="0 0 160 24" className="text-border" aria-hidden>
+                  <path
+                    d="M 8 2 C 8 14, 72 8, 80 22 C 88 8, 152 14, 152 2"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                  />
+                </svg>
+
+                <button
+                  type="button"
+                  onClick={() => setDiagramOpen(true)}
+                  className="mt-1 inline-flex items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left transition-colors hover:border-border hover:bg-card"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-2xs">
+                    <Database className="size-4" aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-xs font-semibold text-foreground">
+                      {t("chat.schemaTablesLabel")}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {tableNamesList}
+                    </span>
+                  </span>
+                </button>
+              </div>
             </section>
           ) : (
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -352,16 +461,85 @@ export function ChatPage() {
         <Composer
           busy={busy}
           disabled={!selectedSource}
+          locale={locale}
           labels={{
             question: t("chat.question"),
             placeholder: t("chat.placeholder"),
             send: t("chat.send"),
             cancel: t("chat.cancel"),
           }}
+          newLabel={t("chat.newConversation")}
+          diagramLabel={t("chat.diagramButton")}
+          schemaLabel={t("chat.schemaTablesLabel")}
+          voiceLabel={t("chat.voiceInput")}
+          voiceUnsupportedLabel={t("chat.voiceUnsupported")}
+          exampleHint={t("chat.exampleHint")}
+          examplePrompt={t("chat.examplePrompt")}
+          onNew={newConversation}
+          onOpenDiagram={() => setDiagramOpen(true)}
           onSend={ask}
           onCancel={stop}
         />
       </div>
+
+      {/* Modal con tablas y relaciones del modelo semántico */}
+      <Dialog open={diagramOpen} onOpenChange={setDiagramOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("chat.diagramTitle")}</DialogTitle>
+            <DialogDescription>{t("chat.diagramDesc")}</DialogDescription>
+          </DialogHeader>
+
+          {schemaTables.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("chat.diagramEmpty")}</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {schemaTables.map((tbl) => (
+                  <div key={tbl.name} className="rounded-lg border bg-card p-3">
+                    <div className="flex items-center justify-between border-b pb-1.5">
+                      <span className="font-mono text-xs font-semibold text-foreground">
+                        {tbl.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {(tbl.columns ?? []).length} col
+                      </span>
+                    </div>
+                    {tbl.description && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">{tbl.description}</p>
+                    )}
+                    <ul className="mt-2 space-y-1 font-mono text-[11px]">
+                      {(tbl.columns ?? []).slice(0, 6).map((col) => (
+                        <li key={col.name} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-foreground">{col.name}</span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {col.type ?? col.role ?? ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              {schemaRelationships.length > 0 && (
+                <div className="rounded-lg border bg-muted/40 p-3">
+                  <p className="mb-1.5 text-xs font-semibold text-foreground">
+                    {t("semantic.tab.relations")}
+                  </p>
+                  <ul className="space-y-1 font-mono text-xs text-muted-foreground">
+                    {schemaRelationships.map((rel, idx) => (
+                      <li key={idx}>
+                        {rel.from} → {rel.to} {rel.type ? `(${rel.type})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

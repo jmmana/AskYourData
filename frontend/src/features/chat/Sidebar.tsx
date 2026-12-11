@@ -90,7 +90,7 @@ export function Sidebar({
       aria-label={t("chat.conversations")}
       className={cn(
         "flex-col gap-3 overflow-y-auto bg-card p-3",
-        variant === "fixed" ? "hidden w-64 shrink-0 border-r lg:flex" : "flex min-h-0 flex-1",
+        variant === "fixed" ? "hidden w-60 shrink-0 border-r lg:flex" : "flex min-h-0 flex-1",
       )}
     >
       <div className="flex items-center gap-1.5">

@@ -24,10 +24,24 @@ export async function getMetrics(datasourceId: string): Promise<MetricInfo[]> {
   }
 }
 
+export interface SemanticTableSummary {
+  name: string;
+  description?: string;
+  columns?: { name: string; type?: string; role?: string }[];
+}
+
+export interface SemanticRelationshipSummary {
+  from: string;
+  to: string;
+  type?: string;
+}
+
 interface SemanticOut {
   model?: {
     settings?: { locale?: string; currency?: string };
     security?: { roles?: { name: string }[] };
+    tables?: SemanticTableSummary[];
+    relationships?: SemanticRelationshipSummary[];
   } | null;
 }
 
@@ -36,28 +50,43 @@ export interface FormatSettings {
   currency?: string;
 }
 
-/** Configuración regional del modelo (solo administradores pueden leerlo; los demás usan el valor por defecto). */
-export async function getFormatSettings(datasourceId: string): Promise<FormatSettings> {
+export interface SemanticChatContext {
+  format: FormatSettings;
+  roles: string[];
+  tables: SemanticTableSummary[];
+  relationships: SemanticRelationshipSummary[];
+}
+
+/** Contexto semántico para el chat (solo administradores tienen acceso al modelo completo). */
+export async function getSemanticChatContext(datasourceId: string): Promise<SemanticChatContext> {
   try {
     const response = await apiFetch(`/api/v1/datasources/${datasourceId}/semantic`);
-    if (!response.ok) return {};
+    if (!response.ok) return { format: {}, roles: [], tables: [], relationships: [] };
     const data = (await response.json()) as SemanticOut;
-    return { locale: data.model?.settings?.locale, currency: data.model?.settings?.currency };
+    return {
+      format: {
+        locale: data.model?.settings?.locale,
+        currency: data.model?.settings?.currency,
+      },
+      roles: (data.model?.security?.roles ?? []).map((role) => role.name),
+      tables: data.model?.tables ?? [],
+      relationships: data.model?.relationships ?? [],
+    };
   } catch {
-    return {};
+    return { format: {}, roles: [], tables: [], relationships: [] };
   }
+}
+
+/** Configuración regional del modelo (solo administradores pueden leerlo; los demás usan el valor por defecto). */
+export async function getFormatSettings(datasourceId: string): Promise<FormatSettings> {
+  const ctx = await getSemanticChatContext(datasourceId);
+  return ctx.format;
 }
 
 /** Roles del modelo vigente, para «ver como». Leer el modelo completo exige administrador. */
 export async function getRoles(datasourceId: string): Promise<string[]> {
-  try {
-    const response = await apiFetch(`/api/v1/datasources/${datasourceId}/semantic`);
-    if (!response.ok) return [];
-    const data = (await response.json()) as SemanticOut;
-    return (data.model?.security?.roles ?? []).map((role) => role.name);
-  } catch {
-    return [];
-  }
+  const ctx = await getSemanticChatContext(datasourceId);
+  return ctx.roles;
 }
 
 export interface ConversationSummary {

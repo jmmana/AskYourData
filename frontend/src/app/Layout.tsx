@@ -57,7 +57,7 @@ function Nav({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigat
                 "flex items-center rounded-md py-2 text-sm font-medium transition-colors",
                 collapsed ? "justify-center px-2" : "gap-3 px-3",
                 isActive
-                  ? "bg-accent text-accent-foreground"
+                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )
             }
@@ -240,7 +240,7 @@ export function Layout() {
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
           "hidden shrink-0 flex-col gap-6 border-r bg-card transition-[width] duration-200 md:flex",
-          collapsed ? "w-16 items-center px-2 py-4" : "w-64 p-4",
+          collapsed ? "w-16 items-center px-2 py-4" : "w-60 p-4",
         )}
       >
         <div
