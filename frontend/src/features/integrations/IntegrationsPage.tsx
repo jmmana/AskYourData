@@ -20,11 +20,12 @@ import {
   type ApiKeyCreated,
   type ApiKeyInput,
 } from "./api";
+import { Alert } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useI18n } from "@/lib/i18n";
 import { CopyButton } from "./CopyButton";
 import { KeyFormDialog } from "./KeyFormDialog";
 import { backendSnippet, widgetSnippet } from "./snippets";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Alert } from "@/components/ui/alert";
 
 const none = "—";
 const join = (items: string[]) => (items.length ? items.join(", ") : none);
@@ -118,6 +119,7 @@ function Snippet({ title, code }: { title: string; code: string }) {
 }
 
 export function IntegrationsPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const keys = useQuery({ queryKey: ["api-keys"], queryFn: listApiKeys });
   const [form, setForm] = useState<{ key: ApiKey | null } | null>(null);
@@ -150,11 +152,9 @@ export function IntegrationsPage() {
       <div className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Plug className="size-6" aria-hidden /> Integraciones
+            <Plug className="size-6" aria-hidden /> {t("integrations.title")}
           </h1>
-          <p className="text-muted-foreground">
-            API keys de las aplicaciones que integran AskYourData.
-          </p>
+          <p className="text-muted-foreground">{t("integrations.subtitle")}</p>
         </div>
         <Button
           onClick={() => {
@@ -162,17 +162,17 @@ export function IntegrationsPage() {
             setForm({ key: null });
           }}
         >
-          <Plus aria-hidden /> Nueva API key
+          <Plus aria-hidden /> {t("integrations.newKey")}
         </Button>
       </div>
 
       {keys.isError && (
         <Alert variant="error" className="text-sm">
-          {errorText(keys.error) ?? "No se pudieron cargar las API keys."}
+          {errorText(keys.error) ?? t("integrations.loadError")}
         </Alert>
       )}
       {keys.data?.length === 0 && (
-        <p className="text-sm text-muted-foreground">Todavía no hay API keys.</p>
+        <p className="text-sm text-muted-foreground">{t("integrations.empty")}</p>
       )}
       {keys.data && keys.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
@@ -200,7 +200,7 @@ export function IntegrationsPage() {
               {keys.data.map((key) => (
                 <TableRow key={key.id} className="border-b align-top last:border-0">
                   <TableCell className="px-3 py-2 font-medium">
-                    {key.name} {key.revoked_at && <Badge variant="destructive">Revocada</Badge>}
+                    {key.name} {key.revoked_at && <Badge variant="destructive">{t("integrations.revoked")}</Badge>}
                   </TableCell>
                   <TableCell className="px-3 py-2 font-mono text-xs">{key.prefix}</TableCell>
                   <TableCell className="px-3 py-2">{join(key.scopes)}</TableCell>
@@ -221,7 +221,7 @@ export function IntegrationsPage() {
                             setForm({ key });
                           }}
                         >
-                          Editar
+                          {t("integrations.edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -232,7 +232,7 @@ export function IntegrationsPage() {
                             setRevoking(key);
                           }}
                         >
-                          Revocar
+                          {t("integrations.revoke")}
                         </Button>
                       </div>
                     )}
@@ -245,9 +245,9 @@ export function IntegrationsPage() {
       )}
 
       <div className="grid gap-4 rounded-lg border bg-card p-4">
-        <h2 className="text-lg font-semibold">Fragmentos para copiar</h2>
+        <h2 className="text-lg font-semibold">{t("integrations.snippetsTitle")}</h2>
         <p className="text-sm text-muted-foreground">
-          Con la URL de esta instalación: <code className="font-mono">{baseUrl}</code>
+          {t("integrations.snippetsUrl")} <code className="font-mono">{baseUrl}</code>
         </p>
         <Snippet title="Backend" code={backendSnippet(baseUrl)} />
         <Snippet title="Widget" code={widgetSnippet(baseUrl)} />

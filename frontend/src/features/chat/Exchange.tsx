@@ -1,10 +1,11 @@
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import { Clarification } from "./Clarification";
 import { Reasoning } from "./Reasoning";
 import { ResultView } from "./results/ResultView";
 import { SqlBlock } from "./SqlBlock";
 import type { TurnState } from "./turnReducer";
-import { Alert } from "@/components/ui/alert";
 
 export interface ResultFormat {
   locale?: string;
@@ -35,8 +36,9 @@ export function Exchange({
   live = false,
   showSql = true,
   showReasoning = true,
-  thinkingLabel = "Pensando…",
+  thinkingLabel,
 }: ExchangeProps) {
+  const { t } = useI18n();
   const text = turn.answer || turn.clarification?.question || "";
   return (
     <article className="flex flex-col gap-3">
@@ -50,7 +52,7 @@ export function Exchange({
       )}
       {turn.status === "streaming" && !text && turn.steps.length === 0 && (
         <Alert variant="info" className="text-sm">
-          {thinkingLabel}
+          {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
       {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
@@ -70,7 +72,7 @@ export function Exchange({
           </Alert>
           {live && turn.error.recoverable && onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
-              Reintentar
+              {t("chat.retry")}
             </Button>
           )}
         </div>

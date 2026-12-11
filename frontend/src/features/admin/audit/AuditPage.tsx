@@ -22,9 +22,10 @@ import {
   type AuditFilters,
   type AuditStatus,
 } from "./api";
+import { Alert } from "@/components/ui/alert";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
@@ -131,6 +132,7 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
 }
 
 export function AuditPage() {
+  const { t } = useI18n();
   const [draft, setDraft] = useState<AuditFilters>(emptyFilters);
   const [filters, setFilters] = useState<AuditFilters>(emptyFilters);
   const [page, setPage] = useState(1);
@@ -165,14 +167,12 @@ export function AuditPage() {
       <div className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <ScrollText className="size-6" aria-hidden /> Auditoría
+            <ScrollText className="size-6" aria-hidden /> {t("audit.title")}
           </h1>
-          <p className="text-muted-foreground">
-            Quién preguntó qué, qué SQL se ejecutó, con qué filtros y cuánto costó.
-          </p>
+          <p className="text-muted-foreground">{t("audit.subtitle")}</p>
         </div>
         <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-          <Download aria-hidden /> Exportar CSV
+          <Download aria-hidden /> {t("audit.exportCsv")}
         </Button>
       </div>
 
@@ -250,7 +250,7 @@ export function AuditPage() {
           />
         </Field>
         <div className="flex items-end gap-2">
-          <Button type="submit">Filtrar</Button>
+          <Button type="submit">{t("audit.filter")}</Button>
           <Button
             type="button"
             variant="ghost"
@@ -260,7 +260,7 @@ export function AuditPage() {
               setPage(1);
             }}
           >
-            Limpiar
+            {t("audit.clear")}
           </Button>
         </div>
       </form>
@@ -271,7 +271,7 @@ export function AuditPage() {
         </Alert>
       )}
       {audit.data?.items.length === 0 && (
-        <p className="text-sm text-muted-foreground">No hay turnos con esos filtros.</p>
+        <p className="text-sm text-muted-foreground">{t("audit.empty")}</p>
       )}
       {audit.data && audit.data.items.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
@@ -308,7 +308,7 @@ export function AuditPage() {
                       aria-label={`Ver detalle de ${text(entry.question)}`}
                       onClick={() => setSelected(entry)}
                     >
-                      Ver detalle
+                      {t("audit.viewDetail")}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -324,7 +324,7 @@ export function AuditPage() {
         </span>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Anterior
+            {t("audit.previous")}
           </Button>
           <Button
             variant="outline"
@@ -332,7 +332,7 @@ export function AuditPage() {
             disabled={page >= pages}
             onClick={() => setPage(page + 1)}
           >
-            Siguiente
+            {t("audit.next")}
           </Button>
         </div>
       </div>

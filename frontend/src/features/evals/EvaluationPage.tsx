@@ -16,9 +16,10 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listProviders, putRouting, type Provider, type Task } from "@/features/providers/api";
 import { TASKS, formatLatency, initialRouting, taskLabel } from "@/features/providers/catalog";
 import { listRuns, startRun, type EvalRun, type ProviderReport } from "./api";
+import { Alert } from "@/components/ui/alert";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 
 const selectClass =
   "flex h-9 rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
@@ -215,6 +216,7 @@ function Results({ run, providers }: { run: EvalRun; providers: Provider[] }) {
 
 export function EvaluationPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
   const [maxCalls, setMaxCalls] = useState(String(DEFAULT_MAX_CALLS));
@@ -250,12 +252,9 @@ export function EvaluationPage() {
   const header = (
     <header className="grid gap-1">
       <h1 className="flex items-center gap-2 text-xl font-semibold">
-        <FlaskConical aria-hidden className="size-5" /> Evaluación
+        <FlaskConical aria-hidden className="size-5" /> {t("evals.title")}
       </h1>
-      <p className="text-sm text-muted-foreground">
-        Corre el set de preguntas de referencia con cada proveedor y compara exactitud, costo y
-        latencia.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("evals.subtitle")}</p>
     </header>
   );
 
@@ -263,9 +262,7 @@ export function EvaluationPage() {
     return (
       <div className="grid gap-6">
         {header}
-        <p className="text-sm text-muted-foreground">
-          Solo los administradores pueden evaluar modelos.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("evals.adminOnly")}</p>
       </div>
     );
   }
@@ -282,9 +279,9 @@ export function EvaluationPage() {
         }}
       >
         <fieldset className="grid gap-2">
-          <legend className="text-sm font-medium">Proveedores a evaluar</legend>
+          <legend className="text-sm font-medium">{t("evals.selectProviders")}</legend>
           {providers.length === 0 && (
-            <p className="text-sm text-muted-foreground">Aún no hay proveedores configurados.</p>
+            <p className="text-sm text-muted-foreground">{t("evals.noProviders")}</p>
           )}
           {providers.map((p) => (
             <label key={p.id} className="flex items-center gap-2 text-sm">
@@ -302,7 +299,7 @@ export function EvaluationPage() {
         {hasReal && (
           <div className="grid max-w-xs gap-1.5">
             <label htmlFor="max-calls" className="text-sm font-medium">
-              Tope de llamadas
+              {t("evals.maxCalls")}
             </label>
             <Input
               id="max-calls"
@@ -323,7 +320,7 @@ export function EvaluationPage() {
         )}
         <div>
           <Button type="submit" disabled={selected.length === 0 || running || start.isPending}>
-            {running ? "Evaluando…" : "Lanzar evaluación"}
+            {running ? t("evals.running") : t("evals.run")}
           </Button>
         </div>
       </form>

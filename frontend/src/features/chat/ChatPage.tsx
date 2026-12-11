@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UIEvent } from "react";
-import { MessageSquare } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { SelectField } from "@/components/ui/select-field";
 import {
   Sheet,
   SheetContent,
@@ -14,26 +16,35 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listDatasources } from "@/features/datasources/api";
 import { PRIVACY_LEVELS, privacyLabel } from "@/features/datasources/catalog";
 import { listProviders } from "@/features/providers/api";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { cancelTurnOnServer, getConversation, getFormatSettings, getMetrics, getRoles } from "./api";
 import { Composer } from "./Composer";
 import { Exchange } from "./Exchange";
 import type { ResultFormat } from "./Exchange";
+import { CONVERSATIONS_KEY } from "./queryKeys";
 import { messagesFromStored } from "./rebuild";
 import type { Message } from "./rebuild";
-import { CONVERSATIONS_KEY } from "./queryKeys";
 import { Sidebar } from "./Sidebar";
 import { buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
-import { SelectField } from "@/components/ui/select-field";
-import { Alert } from "@/components/ui/alert";
 
 /** Distancia (px) al final desde la que se considera que la persona sigue «abajo». */
 const STICK_THRESHOLD = 48;
+const HISTORY_STORAGE_KEY = "askyourdata.historyCollapsed";
 
 const selectClass = "h-9 rounded-md border border-input bg-card px-2 text-sm";
 
+function readHistoryCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(HISTORY_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function ChatPage() {
   const { user } = useAuth();
+  const { locale, t } = useI18n();
   const isAdmin = user?.is_admin ?? false;
   const queryClient = useQueryClient();
   const { state, send, cancel, retry, reset } = useTurn();
@@ -47,6 +58,20 @@ export function ChatPage() {
   const [role, setRole] = useState("");
   /** Menú de conversaciones en pantallas estrechas, donde la barra lateral no cabe. */
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** Estado contraído del histórico en escritorio (`lg`+). */
+  const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(readHistoryCollapsed);
+
+  const toggleHistoryCollapsed = useCallback(() => {
+    setHistoryCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, String(next));
+      } catch {
+        // Ignorar errores de almacenamiento.
+      }
+      return next;
+    });
+  }, []);
 
   const datasources = useQuery({ queryKey: ["datasources"], queryFn: listDatasources });
   const providers = useQuery({ queryKey: ["providers"], queryFn: listProviders });
@@ -71,7 +96,7 @@ export function ChatPage() {
   });
 
   const busy = state.status === "streaming";
-  const suggestions = buildSuggestions(metrics.data ?? []);
+  const suggestions = buildSuggestions(metrics.data ?? [], 4, locale);
   const format: ResultFormat = {
     locale: formatSettings.data?.locale,
     currency: formatSettings.data?.currency,
@@ -113,10 +138,10 @@ export function ChatPage() {
         setLoadError(null);
         setDatasourceId(detail.datasource_id);
       } catch (error) {
-        setLoadError(error instanceof Error ? error.message : "No se pudo abrir la conversación.");
+        setLoadError(error instanceof Error ? error.message : t("chat.openError"));
       }
     },
-    [reset],
+    [reset, t],
   );
 
   // Ctrl/⌘+K abre una conversación nueva.
@@ -156,11 +181,21 @@ export function ChatPage() {
   }, [state, history, question]);
 
   const empty = question === null && history.length === 0;
+  const privacyKey = currentSource?.privacy
+    ? (`chat.privacy.${currentSource.privacy}` as TranslationKey)
+    : null;
+  const currentPrivacyText = currentSource?.privacy
+    ? privacyKey
+      ? t(privacyKey)
+      : privacyLabel(currentSource.privacy)
+    : "";
 
   return (
     <div className="-m-4 flex h-[calc(100dvh-4rem)] min-h-0 md:-m-6 md:h-dvh">
       <Sidebar
         activeId={state.conversationId ?? openedId}
+        collapsed={historyCollapsed}
+        onCollapse={toggleHistoryCollapsed}
         onSelect={(id) => void openConversation(id)}
         onNew={newConversation}
         onDeleted={(id) => {
@@ -168,140 +203,164 @@ export function ChatPage() {
         }}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-      <h1 className="sr-only">Chat</h1>
-      <header className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
-        <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="sm" className="lg:hidden">
-              <MessageSquare aria-hidden /> Conversaciones
+        <h1 className="sr-only">{t("chat.title")}</h1>
+        <header className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
+          {historyCollapsed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="hidden lg:inline-flex"
+              aria-label={t("chat.showHistory")}
+              title={t("chat.showHistory")}
+              onClick={toggleHistoryCollapsed}
+            >
+              <PanelLeftOpen className="size-4" aria-hidden /> {t("chat.conversations")}
             </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 pt-12">
-            <SheetTitle className="sr-only">Conversaciones</SheetTitle>
-            <SheetDescription className="sr-only">
-              Abre, renombra o elimina una conversación
-            </SheetDescription>
-            <Sidebar
-              variant="sheet"
-              activeId={state.conversationId ?? openedId}
-              onSelect={(id) => {
-                setHistoryOpen(false);
-                void openConversation(id);
-              }}
-              onNew={() => {
-                setHistoryOpen(false);
-                newConversation();
-              }}
-              onDeleted={(id) => {
-                if ((state.conversationId ?? openedId) === id) newConversation();
-              }}
-            />
-          </SheetContent>
-        </Sheet>
-        <SelectField
-          aria-label="Fuente de datos"
-          className={selectClass}
-          value={selectedSource}
-          onChange={(event) => setDatasourceId(event.target.value)}
-        >
-          {sources.map((source) => (
-            <option key={source.id} value={source.id}>
-              {source.name}
-            </option>
-          ))}
-        </SelectField>
-        {currentSource?.privacy && (
-          <span
-            data-testid="privacy-level"
-            title={PRIVACY_LEVELS.find((p) => p.value === currentSource.privacy)?.help}
-            className="rounded-md border bg-muted px-2 py-1 text-xs text-muted-foreground"
-          >
-            Privacidad: {privacyLabel(currentSource.privacy)}
-          </span>
-        )}
-        <SelectField
-          aria-label="Modelo de IA"
-          className={selectClass}
-          value={providerId}
-          onChange={(event) => setProviderId(event.target.value)}
-        >
-          <option value="">Modelo por defecto</option>
-          {models.map((provider) => (
-            <option key={provider.id} value={provider.id}>
-              {provider.model}
-            </option>
-          ))}
-        </SelectField>
-        {isAdmin && (
+          )}
+          <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="sm" className="lg:hidden">
+                <MessageSquare aria-hidden /> {t("chat.conversations")}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 pt-12">
+              <SheetTitle className="sr-only">{t("chat.conversations")}</SheetTitle>
+              <SheetDescription className="sr-only">{t("chat.conversationsDesc")}</SheetDescription>
+              <Sidebar
+                variant="sheet"
+                activeId={state.conversationId ?? openedId}
+                onSelect={(id) => {
+                  setHistoryOpen(false);
+                  void openConversation(id);
+                }}
+                onNew={() => {
+                  setHistoryOpen(false);
+                  newConversation();
+                }}
+                onDeleted={(id) => {
+                  if ((state.conversationId ?? openedId) === id) newConversation();
+                }}
+              />
+            </SheetContent>
+          </Sheet>
           <SelectField
-            aria-label="Rol"
+            aria-label={t("chat.datasource")}
             className={selectClass}
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
+            value={selectedSource}
+            onChange={(event) => setDatasourceId(event.target.value)}
           >
-            <option value="">Rol: el mío</option>
-            {(roles.data ?? []).map((name) => (
-              <option key={name} value={name}>
-                Rol: {name}
+            {sources.map((source) => (
+              <option key={source.id} value={source.id}>
+                {source.name}
               </option>
             ))}
           </SelectField>
-        )}
-      </header>
-
-      {loadError && (
-        <Alert variant="error" className="px-4 py-2 text-sm">
-          {loadError}
-        </Alert>
-      )}
-
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto p-4">
-        {empty ? (
-          <section className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight">¿Qué quieres saber?</h2>
-            <p className="text-muted-foreground">
-              Pregunta sobre tus datos en lenguaje natural. Algunas ideas:
-            </p>
-            <ul className="flex flex-wrap justify-center gap-2" aria-label="Preguntas sugeridas">
-              {suggestions.map((text) => (
-                <li key={text}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!selectedSource || busy}
-                    onClick={() => ask(text)}
-                  >
-                    {text}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <div className="mx-auto flex max-w-3xl flex-col gap-6">
-            {history.map((message, index) => (
-              <Exchange
-                key={index}
-                question={message.question}
-                turn={message.turn}
-                format={format}
-              />
+          {currentSource?.privacy && (
+            <span
+              data-testid="privacy-level"
+              title={PRIVACY_LEVELS.find((p) => p.value === currentSource.privacy)?.help}
+              className="rounded-md border bg-muted px-2 py-1 text-xs text-muted-foreground"
+            >
+              {t("chat.privacy", { label: currentPrivacyText })}
+            </span>
+          )}
+          <SelectField
+            aria-label={t("chat.model")}
+            className={selectClass}
+            value={providerId}
+            onChange={(event) => setProviderId(event.target.value)}
+          >
+            <option value="">{t("chat.defaultModel")}</option>
+            {models.map((provider) => (
+              <option key={provider.id} value={provider.id}>
+                {provider.model}
+              </option>
             ))}
-            {question !== null && (
-              <Exchange
-                question={question}
-                turn={state}
-                onOption={ask}
-                onRetry={retry}
-                format={format}
-                live
-              />
-            )}
-          </div>
-        )}
-      </div>
+          </SelectField>
+          {isAdmin && (
+            <SelectField
+              aria-label={t("chat.role")}
+              className={selectClass}
+              value={role}
+              onChange={(event) => setRole(event.target.value)}
+            >
+              <option value="">{t("chat.myRole")}</option>
+              {(roles.data ?? []).map((name) => (
+                <option key={name} value={name}>
+                  {t("chat.roleNamed", { name })}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </header>
 
-      <Composer busy={busy} disabled={!selectedSource} onSend={ask} onCancel={stop} />
+        {loadError && (
+          <Alert variant="error" className="px-4 py-2 text-sm">
+            {loadError}
+          </Alert>
+        )}
+
+        <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto p-4">
+          {empty ? (
+            <section className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
+              <h2 className="text-2xl font-semibold tracking-tight">{t("chat.emptyHeading")}</h2>
+              <p className="text-muted-foreground">{t("chat.emptySubheading")}</p>
+              <ul
+                className="flex flex-wrap justify-center gap-2"
+                aria-label={t("chat.suggestedQuestions")}
+              >
+                {suggestions.map((text) => (
+                  <li key={text}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!selectedSource || busy}
+                      onClick={() => ask(text)}
+                    >
+                      {text}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+              {history.map((message, index) => (
+                <Exchange
+                  key={index}
+                  question={message.question}
+                  turn={message.turn}
+                  format={format}
+                />
+              ))}
+              {question !== null && (
+                <Exchange
+                  question={question}
+                  turn={state}
+                  onOption={ask}
+                  onRetry={retry}
+                  format={format}
+                  thinkingLabel={t("chat.thinking")}
+                  live
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        <Composer
+          busy={busy}
+          disabled={!selectedSource}
+          labels={{
+            question: t("chat.question"),
+            placeholder: t("chat.placeholder"),
+            send: t("chat.send"),
+            cancel: t("chat.cancel"),
+          }}
+          onSend={ask}
+          onCancel={stop}
+        />
       </div>
     </div>
   );

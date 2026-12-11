@@ -15,9 +15,10 @@ import { SummaryTab } from "./summary/SummaryTab";
 import { SuggestPanel } from "./suggest/SuggestPanel";
 import { TablesTab } from "./TablesTab";
 import type { Datasource, SemanticModel, SemanticVersion } from "./types";
-import { VersionHistory } from "./VersionHistory";
-import { SelectField } from "@/components/ui/select-field";
 import { Alert } from "@/components/ui/alert";
+import { SelectField } from "@/components/ui/select-field";
+import { useI18n } from "@/lib/i18n";
+import { VersionHistory } from "./VersionHistory";
 
 function emptyModel(datasource: Datasource): SemanticModel {
   return { version: 1, name: datasource.name, dialect: datasource.dialect };
@@ -32,6 +33,7 @@ function Editor({
   initial: SemanticVersion | null;
   onReload: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [baseline, setBaseline] = useState(() => initial?.model ?? emptyModel(datasource));
   const [draft, setDraft] = useState(baseline);
@@ -66,7 +68,7 @@ function Editor({
       } else if (error instanceof ApiError && error.status === 409) {
         setConflict(Number(error.details.current_version ?? 0));
       } else {
-        setFailure(error instanceof Error ? error.message : "No se pudo publicar el modelo.");
+        setFailure(error instanceof Error ? error.message : t("semantic.publishError"));
       }
     },
   });
@@ -87,9 +89,12 @@ function Editor({
     }
   }
 
-  let status = "sin versión publicada";
-  if (baseVersion > 0) status = `v${baseVersion} · ${dirty ? "cambios sin publicar" : "guardado"}`;
-  else if (dirty) status = "cambios sin publicar";
+  let status = t("semantic.statusUnpublished");
+  if (baseVersion > 0) {
+    status = `v${baseVersion} · ${dirty ? t("semantic.statusDirty") : t("semantic.statusSaved")}`;
+  } else if (dirty) {
+    status = t("semantic.statusDirty");
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,7 +107,7 @@ function Editor({
           disabled={publish.isPending || (!dirty && baseVersion > 0)}
           onClick={() => publish.mutate()}
         >
-          {publish.isPending ? "Publicando…" : "Publicar"}
+          {publish.isPending ? t("semantic.publishing") : t("semantic.publish")}
         </Button>
       </div>
 
@@ -118,7 +123,7 @@ function Editor({
             cambios; los tuyos sin publicar se descartarán.
           </span>
           <Button type="button" size="sm" variant="outline" disabled={reloading} onClick={reload}>
-            Recargar
+            {t("semantic.reload")}
           </Button>
         </Alert>
       )}
@@ -136,14 +141,14 @@ function Editor({
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="contexto">Contexto</TabsTrigger>
-          <TabsTrigger value="tablas">Tablas</TabsTrigger>
-          <TabsTrigger value="relaciones">Relaciones</TabsTrigger>
-          <TabsTrigger value="importar">Importar</TabsTrigger>
-          <TabsTrigger value="metricas">Métricas</TabsTrigger>
-          <TabsTrigger value="resumidas">Resumidas</TabsTrigger>
-          <TabsTrigger value="seguridad">Seguridad</TabsTrigger>
-          <TabsTrigger value="historial">Historial</TabsTrigger>
+          <TabsTrigger value="contexto">{t("semantic.tab.context")}</TabsTrigger>
+          <TabsTrigger value="tablas">{t("semantic.tab.tables")}</TabsTrigger>
+          <TabsTrigger value="relaciones">{t("semantic.tab.relations")}</TabsTrigger>
+          <TabsTrigger value="importar">{t("semantic.tab.import")}</TabsTrigger>
+          <TabsTrigger value="metricas">{t("semantic.tab.metrics")}</TabsTrigger>
+          <TabsTrigger value="resumidas">{t("semantic.tab.summary")}</TabsTrigger>
+          <TabsTrigger value="seguridad">{t("semantic.tab.security")}</TabsTrigger>
+          <TabsTrigger value="historial">{t("semantic.tab.history")}</TabsTrigger>
         </TabsList>
         <TabsContent value="importar" className="mt-4">
           <ImportTab datasource={datasource} onApply={applyImport} />
@@ -187,6 +192,7 @@ function Editor({
 }
 
 function Loaded({ datasource }: { datasource: Datasource }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [generation, setGeneration] = useState(0);
   const semantic = useQuery({
@@ -196,14 +202,12 @@ function Loaded({ datasource }: { datasource: Datasource }) {
     refetchOnWindowFocus: false,
   });
 
-  if (semantic.isPending) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (semantic.isPending) return <p className="text-sm text-muted-foreground">{t("semantic.loading")}</p>;
   if (semantic.isError) {
     const forbidden = semantic.error instanceof ApiError && semantic.error.status === 403;
     return (
       <Alert variant="error" className="text-sm">
-        {forbidden
-          ? "Solo los administradores pueden ver y editar el modelo semántico."
-          : "No se pudo cargar el modelo semántico."}
+        {forbidden ? t("semantic.adminOnly") : t("semantic.loadError")}
       </Alert>
     );
   }
@@ -227,6 +231,7 @@ function Loaded({ datasource }: { datasource: Datasource }) {
 }
 
 export function SemanticStudio() {
+  const { t } = useI18n();
   const datasources = useQuery({
     queryKey: ["datasources"],
     queryFn: listDatasources,
@@ -238,10 +243,10 @@ export function SemanticStudio() {
   return (
     <section className="mx-auto flex max-w-6xl flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Modelo semántico</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("semantic.title")}</h1>
         {list.length > 1 && datasource && (
           <SelectField
-            aria-label="Fuente de datos"
+            aria-label={t("chat.datasource")}
             className={`${selectClass} w-auto`}
             value={datasource.id}
             onChange={(event) => setChosen(event.target.value)}
@@ -255,16 +260,14 @@ export function SemanticStudio() {
         )}
         {list.length === 1 && <p className="text-sm text-muted-foreground">{list[0].name}</p>}
       </header>
-      {datasources.isPending && <p className="text-sm text-muted-foreground">Cargando…</p>}
+      {datasources.isPending && <p className="text-sm text-muted-foreground">{t("semantic.loading")}</p>}
       {datasources.isError && (
         <Alert variant="error" className="text-sm">
-          No se pudieron cargar las fuentes de datos.
+          {t("semantic.datasourcesError")}
         </Alert>
       )}
       {datasources.isSuccess && !datasource && (
-        <p className="text-sm text-muted-foreground">
-          Aún no hay fuentes de datos: conecta una para describir su modelo.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("semantic.noDatasources")}</p>
       )}
       {datasource && <Loaded key={datasource.id} datasource={datasource} />}
     </section>

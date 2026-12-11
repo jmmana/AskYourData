@@ -2,8 +2,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 
-/* El tema sigue la preferencia del sistema. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* El tema sigue la preferencia del sistema o el ajuste manual data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 /* Tokens de color: paleta slate y un único acento índigo → cian. */
 :root {
@@ -33,7 +33,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --background: #020617; /* slate-950 */
     --foreground: #f1f5f9;
@@ -89,6 +89,56 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+  --brand-from: #4f46e5;
+  --brand-to: #06b6d4;
+  --ring: #6366f1;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #020617;
+  --foreground: #f1f5f9;
+  --card: #0f172a;
+  --card-foreground: #f1f5f9;
+  --popover: #0f172a;
+  --popover-foreground: #f1f5f9;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --border: #1e293b;
+  --input: #334155;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --accent: #1e1b4b;
+  --accent-foreground: #c7d2fe;
+  --brand-from: #6366f1;
+  --brand-to: #22d3ee;
+  --ring: #818cf8;
+  --destructive: #ef4444;
+  --destructive-foreground: #020617;
+}
+
 @layer base {
   * {
     border-color: var(--border);
@@ -104,6 +154,19 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+@keyframes er-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-er-flow {
+  animation: er-flow 1.8s linear infinite;
 }
 
 /* Respeta prefers-reduced-motion: sin transiciones ni animaciones. */

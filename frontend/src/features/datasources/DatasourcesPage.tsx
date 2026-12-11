@@ -21,9 +21,10 @@ import {
   type TestResult,
 } from "./api";
 import { ERROR_HELP, dialectLabel, privacyLabel } from "./catalog";
+import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 import { DatasourceForm } from "./DatasourceForm";
 import { TestResultView } from "./TestResultView";
-import { Alert } from "@/components/ui/alert";
 
 type Editing = { mode: "create" } | { mode: "edit"; datasource: Datasource } | null;
 
@@ -38,6 +39,7 @@ function lastTestText(ds: Datasource, result: TestResult | undefined): string {
 
 export function DatasourcesPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.is_admin ?? false;
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);
@@ -89,28 +91,22 @@ export function DatasourcesPage() {
     <section className="mx-auto grid max-w-5xl gap-6">
       <header className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Fuentes de datos</h1>
-          <p className="text-muted-foreground">
-            Conecta las bases de datos que AskYourData puede consultar.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("datasources.title")}</h1>
+          <p className="text-muted-foreground">{t("datasources.subtitle")}</p>
         </div>
         {isAdmin && (
           <Button onClick={() => openEditor({ mode: "create" })}>
-            <Plus aria-hidden /> Nueva fuente
+            <Plus aria-hidden /> {t("datasources.new")}
           </Button>
         )}
       </header>
 
-      {query.isPending && <p className="text-muted-foreground">Cargando fuentes de datos…</p>}
-      {query.isError && (
-        <Alert variant="error">
-          No se pudieron cargar las fuentes de datos.
-        </Alert>
-      )}
+      {query.isPending && <p className="text-muted-foreground">{t("datasources.loading")}</p>}
+      {query.isError && <Alert variant="error">{t("datasources.loadError")}</Alert>}
       {query.isSuccess && datasources.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
           <Database className="size-6 text-muted-foreground" aria-hidden />
-          <p className="text-muted-foreground">Todavía no hay fuentes de datos.</p>
+          <p className="text-muted-foreground">{t("datasources.empty")}</p>
         </div>
       )}
 
@@ -129,18 +125,20 @@ export function DatasourcesPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{dialectLabel(ds.dialect)}</Badge>
                 <Badge variant={ds.execute ? "accent" : "secondary"}>
-                  {ds.execute ? "Ejecuta" : "Solo SQL"}
+                  {ds.execute ? t("datasources.executes") : t("datasources.sqlOnly")}
                 </Badge>
-                <Badge variant="outline">Privacidad: {privacyLabel(ds.privacy)}</Badge>
+                <Badge variant="outline">
+                  {t("chat.privacy", { label: privacyLabel(ds.privacy) })}
+                </Badge>
                 {ds.managed_by === "config" && (
-                  <Badge variant="secondary">gestionada por configuración</Badge>
+                  <Badge variant="secondary">{t("datasources.managedByConfig")}</Badge>
                 )}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                Última prueba: {lastTestText(ds, results[ds.id])}
+                {t("datasources.lastTest", { text: lastTestText(ds, results[ds.id]) })}
               </p>
               {isAdmin && (
                 <div className="flex gap-2">
@@ -149,18 +147,19 @@ export function DatasourcesPage() {
                     size="sm"
                     disabled={testingId === ds.id}
                     onClick={() => test.mutate(ds.id)}
-                    aria-label={`Probar conexión de ${ds.name}`}
+                    aria-label={t("datasources.testConnectionAria", { name: ds.name })}
                   >
-                    <Plug aria-hidden /> {testingId === ds.id ? "Probando…" : "Probar conexión"}
+                    <Plug aria-hidden />{" "}
+                    {testingId === ds.id ? t("datasources.testing") : t("datasources.testConnection")}
                   </Button>
                   {ds.managed_by !== "config" && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openEditor({ mode: "edit", datasource: ds })}
-                      aria-label={`Editar ${ds.name}`}
+                      aria-label={`${t("datasources.edit")} ${ds.name}`}
                     >
-                      <Pencil aria-hidden /> Editar
+                      <Pencil aria-hidden /> {t("datasources.edit")}
                     </Button>
                   )}
                 </div>
@@ -176,11 +175,9 @@ export function DatasourcesPage() {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing?.mode === "edit" ? "Editar fuente de datos" : "Nueva fuente de datos"}
+              {editing?.mode === "edit" ? t("datasources.editDialog") : t("datasources.newDialog")}
             </DialogTitle>
-            <DialogDescription>
-              La URL se guarda cifrada y nunca se vuelve a mostrar completa.
-            </DialogDescription>
+            <DialogDescription>{t("datasources.urlNote")}</DialogDescription>
           </DialogHeader>
           {editing && (
             <DatasourceForm
