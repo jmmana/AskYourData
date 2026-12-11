@@ -9,7 +9,6 @@
   "keywords": ["askyourdata", "text-to-sql", "chat", "sdk", "sse"],
   "publishConfig": { "access": "public" },
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
   "engines": { "node": ">=18" },
   "repository": { "type": "git", "url": "https://github.com/jmmana/AskYourData", "directory": "sdks/typescript" },
   "main": "./dist/index.js",

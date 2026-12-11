@@ -3,7 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
   "scripts": {
     "dev": "vite build --watch",
     "build": "tsc -b && vite build && vite build --config vite.loader.config.ts && vite build --config vite.react.config.ts && node scripts/check-size.mjs",

@@ -10,12 +10,12 @@ backend-check:
 
 frontend-check:
 	@if [ -f frontend/package.json ]; then \
-		cd frontend && pnpm install --frozen-lockfile && pnpm run lint && pnpm run test && pnpm run build; \
+		cd frontend && npm install && npm run lint && npm run test && npm run build; \
 	else echo "frontend: todavía no existe"; fi
 
 embed-check:
 	@if [ -f embed/package.json ]; then \
-		cd embed && pnpm install --frozen-lockfile && pnpm run lint && pnpm run test && pnpm run build; \
+		cd embed && npm install && npm run lint && npm run test && npm run build; \
 	else echo "embed: todavía no existe"; fi
 
 # Imagen única y prueba de humo (requiere Docker), igual que el job «imagen» del CI.
