@@ -1,9 +1,16 @@
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, CheckCircle2, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/lib/i18n";
+import {
+  findTableColorConflicts,
+  resolveTableThemeMap,
+  SCHEMA_TABLE_PALETTE,
+} from "@/lib/schemaColors";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { ChipInput } from "./ChipInput";
 import { describedBy, hasErrorsUnder, type FieldErrors } from "./errors";
@@ -27,7 +34,11 @@ interface Props {
 }
 
 export function TablesTab({ model, errors, onChange }: Props) {
-  const tables = model.tables ?? [];
+  const { locale, t } = useI18n();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const tables = useMemo(() => model.tables ?? [], [model.tables]);
+  const relationships = useMemo(() => model.relationships ?? [], [model.relationships]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(0);
   const [newColumn, setNewColumn] = useState("");
@@ -39,6 +50,17 @@ export function TablesTab({ model, errors, onChange }: Props) {
   const index = selected < tables.length ? selected : 0;
   const table = tables[index];
   const totalMissing = tables.reduce((sum, t) => sum + missingDescriptions(t), 0);
+  const themeMap = useMemo(
+    () => resolveTableThemeMap(tables, relationships),
+    [tables, relationships],
+  );
+  const colorConflicts = useMemo(
+    () => findTableColorConflicts(tables, relationships, themeMap),
+    [tables, relationships, themeMap],
+  );
+  const currentTableConflict = table
+    ? colorConflicts.find((c) => c.tableA === table.name || c.tableB === table.name) ?? null
+    : null;
 
   function patchTable(patch: Partial<SemanticTable>) {
     onChange({
@@ -76,6 +98,12 @@ export function TablesTab({ model, errors, onChange }: Props) {
           {visible.map(({ table: item, index: itemIndex }) => {
             const missing = missingDescriptions(item);
             const active = itemIndex === index;
+            const itemTheme = themeMap.get(item.name);
+            const dotColor = itemTheme
+              ? isDark
+                ? itemTheme.strokeDark
+                : itemTheme.strokeLight
+              : undefined;
             return (
               <li key={item.name}>
                 <button
@@ -88,7 +116,16 @@ export function TablesTab({ model, errors, onChange }: Props) {
                     hasErrorsUnder(errors, `tables[${itemIndex}]`) && "ring-1 ring-destructive",
                   )}
                 >
-                  <span className="truncate font-medium">{item.name}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {dotColor && (
+                      <span
+                        className="inline-block size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: dotColor }}
+                        aria-hidden
+                      />
+                    )}
+                    <span className="truncate font-medium">{item.name}</span>
+                  </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {(item.columns ?? []).length} col
                     {missing > 0 && ` · ${missing} sin descripción`}
@@ -134,6 +171,67 @@ export function TablesTab({ model, errors, onChange }: Props) {
               describedBy={describedBy(errors, `tables[${index}].synonyms`)}
             />
             <FieldError errors={errors} path={`tables[${index}].synonyms`} />
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-lg border bg-card/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">{t("chat.diagramColorLabel")}</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SCHEMA_TABLE_PALETTE.map((swatch) => {
+                  const resolved = themeMap.get(table.name);
+                  const active = resolved?.id === swatch.id;
+                  const hex = isDark ? swatch.strokeDark : swatch.strokeLight;
+                  const label = locale === "en" ? swatch.labelEn : swatch.labelEs;
+                  return (
+                    <button
+                      key={swatch.id}
+                      type="button"
+                      title={label}
+                      aria-label={`${t("chat.diagramColorLabel")}: ${label}`}
+                      aria-pressed={active}
+                      onClick={() => patchTable({ color: swatch.id })}
+                      className={cn(
+                        "size-5 rounded-full border transition-transform hover:scale-110",
+                        active
+                          ? "scale-110 ring-2 ring-foreground/60 ring-offset-2 ring-offset-card"
+                          : "border-white/70 dark:border-slate-800",
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  );
+                })}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={!table.color ? "secondary" : "ghost"}
+                  onClick={() => patchTable({ color: null })}
+                  className="ml-1 h-7 px-2 text-xs"
+                >
+                  {t("chat.diagramColorAuto")}
+                </Button>
+              </div>
+            </div>
+            <p
+              role="status"
+              className={cn(
+                "flex items-center gap-1.5 text-xs",
+                currentTableConflict
+                  ? "text-amber-700 dark:text-amber-300"
+                  : "text-muted-foreground",
+              )}
+            >
+              {currentTableConflict ? (
+                <>
+                  <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+                  <span>{t("chat.diagramColorTableConflict")}</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                  <span>{t("chat.diagramColorRuleOk")}</span>
+                </>
+              )}
+            </p>
           </div>
 
           <ul aria-label="Columnas" className="flex flex-col gap-3">

@@ -55,6 +55,82 @@ semanticRouter.put("/", (req: AuthenticatedRequest, res) => {
   }
 });
 
+semanticRouter.patch("/annotations", (req: AuthenticatedRequest, res) => {
+  const ds = checkDs(String(req.params.datasourceId));
+  if (!ds) return apiError(res, 404, "datasource_not_found", "La fuente de datos no existe");
+  const current = getCurrentModel(ds.id);
+  if (!current) {
+    return apiError(res, 404, "semantic_model_not_found", "La fuente aún no tiene modelo semántico");
+  }
+
+  const body = (req.body ?? {}) as {
+    tableName?: string;
+    description?: string | null;
+    color?: string | null;
+    columnComments?: Record<string, string | null>;
+  };
+
+  if (!body.tableName || typeof body.tableName !== "string") {
+    return apiError(res, 422, "validation_error", "tableName es obligatorio.");
+  }
+
+  const tables = current.model.tables ?? [];
+  const targetIdx = tables.findIndex((t) => t.name === body.tableName);
+  if (targetIdx === -1) {
+    return apiError(res, 404, "table_not_found", `La tabla ${body.tableName} no existe en el modelo`);
+  }
+
+  const prevTable = tables[targetIdx]!;
+  const nextTable: SemanticTable = { ...prevTable };
+
+  if (body.description !== undefined) {
+    const trimmed = typeof body.description === "string" ? body.description.trim() : "";
+    if (trimmed) {
+      nextTable.description = trimmed;
+    } else {
+      delete nextTable.description;
+    }
+  }
+
+  if (body.color !== undefined) {
+    if (typeof body.color === "string" && body.color.trim()) {
+      nextTable.color = body.color.trim();
+    } else {
+      delete nextTable.color;
+    }
+  }
+
+  if (body.columnComments && typeof body.columnComments === "object") {
+    nextTable.columns = (prevTable.columns ?? []).map((col) => {
+      if (!Object.prototype.hasOwnProperty.call(body.columnComments, col.name)) {
+        return col;
+      }
+      const rawComment = body.columnComments![col.name];
+      const trimmedCol = typeof rawComment === "string" ? rawComment.trim() : "";
+      const nextCol = { ...col };
+      if (trimmedCol) {
+        nextCol.description = trimmedCol;
+      } else {
+        delete nextCol.description;
+      }
+      return nextCol;
+    });
+  }
+
+  const nextModel: SemanticModel = {
+    ...current.model,
+    tables: tables.map((t, idx) => (idx === targetIdx ? nextTable : t)),
+  };
+
+  const published = publishModelVersion(
+    ds.id,
+    current.version,
+    nextModel,
+    req.currentUser?.id ?? null,
+  );
+  return res.json(published);
+});
+
 semanticRouter.get("/versions", (req, res) => {
   const ds = checkDs(String(req.params.datasourceId));
   if (!ds) return apiError(res, 404, "datasource_not_found", "La fuente de datos no existe");

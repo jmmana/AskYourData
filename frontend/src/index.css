@@ -169,6 +169,10 @@
   animation: er-flow 1.8s linear infinite;
 }
 
+.react-flow__edgelabel-renderer {
+  z-index: 10 !important;
+}
+
 /* Respeta prefers-reduced-motion: sin transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

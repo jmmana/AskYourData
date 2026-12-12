@@ -4,13 +4,16 @@ import {
   Database,
   FileText,
   GitFork,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   PanelLeftOpen,
   Receipt,
   TrendingUp,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UIEvent } from "react";
+import { SchemaFlowDiagram } from "@/components/SchemaFlowDiagram";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +41,7 @@ import {
   getConversation,
   getMetrics,
   getSemanticChatContext,
+  saveSemanticDiagramAnnotations,
 } from "./api";
 import { Composer } from "./Composer";
 import { Exchange } from "./Exchange";
@@ -103,6 +107,7 @@ export function ChatPage() {
   /** Estado contraído del histórico en escritorio (`lg`+). */
   const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(readHistoryCollapsed);
   const [diagramOpen, setDiagramOpen] = useState(false);
+  const [diagramFullscreen, setDiagramFullscreen] = useState(false);
 
   const toggleHistoryCollapsed = useCallback(() => {
     setHistoryCollapsed((prev) => {
@@ -482,62 +487,94 @@ export function ChatPage() {
         />
       </div>
 
-      {/* Modal con tablas y relaciones del modelo semántico */}
-      <Dialog open={diagramOpen} onOpenChange={setDiagramOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{t("chat.diagramTitle")}</DialogTitle>
-            <DialogDescription>{t("chat.diagramDesc")}</DialogDescription>
-          </DialogHeader>
-
-          {schemaTables.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("chat.diagramEmpty")}</p>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {schemaTables.map((tbl) => (
-                  <div key={tbl.name} className="rounded-lg border bg-card p-3">
-                    <div className="flex items-center justify-between border-b pb-1.5">
-                      <span className="font-mono text-xs font-semibold text-foreground">
-                        {tbl.name}
-                      </span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {(tbl.columns ?? []).length} col
-                      </span>
-                    </div>
-                    {tbl.description && (
-                      <p className="mt-1.5 text-xs text-muted-foreground">{tbl.description}</p>
-                    )}
-                    <ul className="mt-2 space-y-1 font-mono text-[11px]">
-                      {(tbl.columns ?? []).slice(0, 6).map((col) => (
-                        <li key={col.name} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-foreground">{col.name}</span>
-                          <span className="shrink-0 text-muted-foreground">
-                            {col.type ?? col.role ?? ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+      {/* Modal amplio / pantalla completa con diagrama ER interactivo estilo React Flow */}
+      <Dialog
+        open={diagramOpen}
+        onOpenChange={(open) => {
+          setDiagramOpen(open);
+          if (!open) setDiagramFullscreen(false);
+        }}
+      >
+        <DialogContent
+          className={
+            diagramFullscreen
+              ? "left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
+              : "flex h-[90vh] w-[96vw] max-w-[1640px] flex-col gap-0 overflow-hidden p-0"
+          }
+        >
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 py-3 pr-12">
+            <DialogHeader className="min-w-0 gap-0.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <GitFork className="size-4 shrink-0 text-[#4F46E5] dark:text-cyan-400" aria-hidden />
+                <DialogTitle className="text-base">{t("chat.diagramTitle")}</DialogTitle>
+                {schemaTables.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    · {t("chat.diagramStats", {
+                      tables: schemaTables.length,
+                      relations: schemaRelationships.length,
+                    })}
+                  </span>
+                )}
               </div>
+              <DialogDescription className="truncate text-xs">
+                {t("chat.diagramDesc")}
+              </DialogDescription>
+            </DialogHeader>
 
-              {schemaRelationships.length > 0 && (
-                <div className="rounded-lg border bg-muted/40 p-3">
-                  <p className="mb-1.5 text-xs font-semibold text-foreground">
-                    {t("semantic.tab.relations")}
-                  </p>
-                  <ul className="space-y-1 font-mono text-xs text-muted-foreground">
-                    {schemaRelationships.map((rel, idx) => (
-                      <li key={idx}>
-                        {rel.from} → {rel.to} {rel.type ? `(${rel.type})` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDiagramFullscreen((prev) => !prev)}
+              className="h-8 gap-1.5 whitespace-nowrap shrink-0"
+            >
+              {diagramFullscreen ? (
+                <>
+                  <Minimize2 className="size-3.5" aria-hidden />
+                  <span>{t("chat.diagramExitFullscreen")}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="size-3.5" aria-hidden />
+                  <span>{t("chat.diagramFullscreen")}</span>
+                </>
               )}
-            </div>
-          )}
+            </Button>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-hidden bg-background">
+            {schemaTables.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+                <Database className="size-8 text-muted-foreground/60" aria-hidden />
+                <p className="text-sm text-muted-foreground">{t("chat.diagramEmpty")}</p>
+              </div>
+            ) : (
+              <SchemaFlowDiagram
+                tables={schemaTables}
+                relationships={schemaRelationships}
+                storageKey={selectedSource || undefined}
+                onSaveTableAnnotations={
+                  isAdmin
+                    ? async (payload) => {
+                        if (!selectedSource) return;
+                        await saveSemanticDiagramAnnotations(selectedSource, payload);
+                        void queryClient.invalidateQueries({
+                          queryKey: ["chat-semantic", selectedSource],
+                        });
+                        void queryClient.invalidateQueries({
+                          queryKey: ["semantic", selectedSource],
+                        });
+                      }
+                    : undefined
+                }
+                onAskTable={(tableName) => {
+                  setDiagramOpen(false);
+                  setDiagramFullscreen(false);
+                  ask(t("chat.diagramAskPrompt", { table: tableName }));
+                }}
+              />
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

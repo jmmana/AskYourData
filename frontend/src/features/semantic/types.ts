@@ -16,6 +16,7 @@ export interface SemanticTable {
   name: string;
   description?: string | null;
   synonyms?: string[];
+  color?: string | null;
   columns?: SemanticColumn[];
 }
 
