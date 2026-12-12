@@ -63,6 +63,7 @@ export interface SemanticTable {
   synonyms?: string[];
   primary_key?: string[];
   time_column?: string;
+  color?: string | null;
   columns?: SemanticColumn[];
 }
 

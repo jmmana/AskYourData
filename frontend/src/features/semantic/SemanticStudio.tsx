@@ -160,7 +160,12 @@ function Editor({
           <TablesTab model={draft} errors={errors} onChange={setDraft} />
         </TabsContent>
         <TabsContent value="relaciones" className="mt-4">
-          <RelationsTab model={draft} errors={errors} onChange={setDraft} />
+          <RelationsTab
+            model={draft}
+            errors={errors}
+            datasourceId={datasource.id}
+            onChange={setDraft}
+          />
         </TabsContent>
         <TabsContent value="metricas" className="mt-4">
           <MetricsTab

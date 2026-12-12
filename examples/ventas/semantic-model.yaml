@@ -43,12 +43,12 @@ tables:
       - { name: fecha,       type: date,          role: time, description: Fecha de emisión en hora de Colombia. }
       - { name: cliente_id,  type: integer,       role: id }
       - { name: sucursal_id, type: integer,       role: id }
-      - { name: canal,       type: varchar(12),   role: dimension, sample_values: [TIENDA, ONLINE, MAYORISTA] }
+      - { name: canal,       type: varchar(12),   role: dimension, description: "Canal de venta: TIENDA, ONLINE o MAYORISTA.", sample_values: [TIENDA, ONLINE, MAYORISTA] }
       - { name: subtotal,    type: "numeric(14,2)", role: measure, description: "Valor antes de IVA, con descuentos aplicados.", synonyms: [ventas sin IVA] }
       - { name: descuento,   type: "numeric(14,2)", role: measure }
       - { name: impuesto,    type: "numeric(14,2)", role: measure, description: IVA facturado. }
       - { name: total,       type: "numeric(14,2)", role: measure, description: Valor final cobrado (subtotal + impuesto). }
-      - { name: estado,      type: varchar(12),   role: dimension, sample_values: [PAGADA, PENDIENTE, ANULADA] }
+      - { name: estado,      type: varchar(12),   role: dimension, description: "PAGADA cuenta en ventas; ANULADA nunca cuenta.", sample_values: [PAGADA, PENDIENTE, ANULADA] }
 
   - name: factura_detalle
     description: Líneas de cada factura. Un producto por fila.
@@ -57,9 +57,9 @@ tables:
       - { name: id,              type: integer,       role: id }
       - { name: factura_id,      type: integer,       role: id }
       - { name: producto_id,     type: integer,       role: id }
-      - { name: cantidad,        type: integer,       role: measure, synonyms: [unidades] }
+      - { name: cantidad,        type: integer,       role: measure, description: "Unidades vendidas del producto en esta línea.", synonyms: [unidades] }
       - { name: precio_unitario, type: "numeric(14,2)", role: measure }
-      - { name: total_linea,     type: "numeric(14,2)", role: measure }
+      - { name: total_linea,     type: "numeric(14,2)", role: measure, description: "Importe bruto de la línea (cantidad × precio unitario)." }
 
   - name: sucursales
     description: Tiendas físicas de la cadena.
@@ -67,8 +67,8 @@ tables:
     primary_key: [id]
     columns:
       - { name: id,            type: integer,     role: id }
-      - { name: nombre,        type: varchar(80), role: dimension, synonyms: [tienda, sede] }
-      - { name: ciudad,        type: varchar(60), role: dimension, sample_values: [Bogotá, Medellín, Cali, Barranquilla] }
+      - { name: nombre,        type: varchar(80), role: dimension, description: "Nombre comercial de la sucursal física.", synonyms: [tienda, sede] }
+      - { name: ciudad,        type: varchar(60), role: dimension, description: "Ciudad donde opera la tienda.", sample_values: [Bogotá, Medellín, Cali, Barranquilla] }
       - { name: region,        type: varchar(30), role: dimension, synonyms: [zona] }
       - { name: abierta_desde, type: date,        role: time }
 
@@ -77,9 +77,9 @@ tables:
     primary_key: [id]
     columns:
       - { name: id,           type: integer,       role: id }
-      - { name: sku,          type: varchar(20),   role: id }
+      - { name: sku,          type: varchar(20),   role: id, description: "Código único interno de catálogo." }
       - { name: nombre,       type: varchar(120),  role: dimension, synonyms: [producto, referencia] }
-      - { name: categoria,    type: varchar(40),   role: dimension, synonyms: [línea, familia], sample_values: [Celulares, Portátiles, Accesorios, Audio] }
+      - { name: categoria,    type: varchar(40),   role: dimension, description: "Línea principal del producto para agrupar ventas.", synonyms: [línea, familia], sample_values: [Celulares, Portátiles, Accesorios, Audio] }
       - { name: marca,        type: varchar(40),   role: dimension }
       - { name: precio_lista, type: "numeric(14,2)", role: measure }
 
@@ -91,7 +91,7 @@ tables:
       - { name: nombre,    type: varchar(120), role: dimension, synonyms: [cliente] }
       - { name: documento, type: varchar(20),  role: id,    hidden: true, description: Cédula o NIT. Dato personal. }
       - { name: email,     type: varchar(160), role: other, hidden: true, description: Correo. Dato personal. }
-      - { name: segmento,  type: varchar(20),  role: dimension, sample_values: [PERSONA, EMPRESA] }
+      - { name: segmento,  type: varchar(20),  role: dimension, description: "Clasificación comercial: PERSONA o EMPRESA.", sample_values: [PERSONA, EMPRESA] }
       - { name: ciudad,    type: varchar(60),  role: dimension }
       - { name: creado_en, type: date,         role: time }
 
@@ -102,7 +102,7 @@ tables:
       - { name: fecha,        type: date,          role: time }
       - { name: sucursal_id,  type: integer,       role: id }
       - { name: canal,        type: varchar(12),   role: dimension }
-      - { name: total_ventas, type: "numeric(16,2)", role: measure }
+      - { name: total_ventas, type: "numeric(16,2)", role: measure, description: "Suma diaria de facturas PAGADAS con IVA incluido." }
       - { name: num_facturas, type: integer,       role: measure }
       - { name: unidades,     type: integer,       role: measure }
 

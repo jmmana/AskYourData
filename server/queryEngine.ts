@@ -764,12 +764,38 @@ function buildDeterministicAnswer(
   return `Se encontraron ${rows.length} filas para **${label}**${periodTxt}. El valor más alto corresponde a **${dimVal}** con **${metricVal}**.`;
 }
 
+function buildSemanticContextForAi(model: SemanticModel, sql: string): string {
+  const lines: string[] = [];
+  if (model.business_context?.trim()) {
+    lines.push(`Contexto del negocio:\n${model.business_context.trim()}`);
+  }
+  const sqlLower = sql.toLowerCase();
+  const tables = model.tables ?? [];
+  const prioritized = tables.filter((t) => sqlLower.includes(t.name.toLowerCase()));
+  const selectedTables = prioritized.length > 0 ? prioritized : tables;
+
+  for (const tbl of selectedTables) {
+    const tableDesc = tbl.description?.trim();
+    const colNotes = (tbl.columns ?? [])
+      .filter((c) => !c.hidden && c.description?.trim())
+      .map((c) => `${c.name}: ${c.description!.trim()}`);
+    if (tableDesc || colNotes.length > 0) {
+      lines.push(`- Tabla ${tbl.name}${tableDesc ? `: ${tableDesc}` : ""}`);
+      for (const note of colNotes) {
+        lines.push(`  · ${note}`);
+      }
+    }
+  }
+  return lines.join("\n");
+}
+
 async function maybeGeminiAnswer(
   provider: StoredProvider,
   question: string,
   sql: string,
   columns: string[],
   rows: unknown[][],
+  semanticContext: string,
   fallbackAnswer: string,
 ): Promise<{ text: string; tokensIn: number; tokensOut: number } | null> {
   const apiKey = provider.secrets.api_key || process.env.GEMINI_API_KEY;
@@ -777,7 +803,10 @@ async function maybeGeminiAnswer(
   try {
     const ai = new GoogleGenAI({ apiKey });
     const sampleRows = rows.slice(0, 15);
-    const prompt = `Responde en español de forma clara y concisa (máximo 2 oraciones) usando estos datos reales de la consulta.\nPregunta: ${question}\nSQL: ${sql}\nColumnas: ${JSON.stringify(columns)}\nFilas: ${JSON.stringify(sampleRows)}`;
+    const contextBlock = semanticContext
+      ? `\nNotas del modelo semántico (comentarios de tablas y columnas):\n${semanticContext}\n`
+      : "";
+    const prompt = `Responde en español de forma clara y concisa (máximo 2 oraciones) usando estos datos reales de la consulta y respetando las notas del modelo semántico.${contextBlock}\nPregunta: ${question}\nSQL: ${sql}\nColumnas: ${JSON.stringify(columns)}\nFilas: ${JSON.stringify(sampleRows)}`;
     const resp = await ai.models.generateContent({
       model: provider.model || "gemini-2.5-flash",
       contents: prompt,
@@ -999,12 +1028,14 @@ export async function runChatTurn(params: {
 
   push("step", { id: "answer", label: "Redactando respuesta", status: "running" });
   const fallbackText = buildDeterministicAnswer(metric, columns, rows, intent.period ?? null);
+  const semanticContext = buildSemanticContextForAi(params.model, sqlText);
   const geminiRes = await maybeGeminiAnswer(
     params.provider,
     params.message,
     sqlText,
     columns,
     rows,
+    semanticContext,
     fallbackText,
   );
   const finalAnswer = geminiRes?.text ?? fallbackText;

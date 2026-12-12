@@ -26,8 +26,16 @@ export async function getMetrics(datasourceId: string): Promise<MetricInfo[]> {
 
 export interface SemanticTableSummary {
   name: string;
-  description?: string;
-  columns?: { name: string; type?: string; role?: string }[];
+  description?: string | null;
+  primary_key?: string[];
+  color?: string | null;
+  columns?: {
+    name: string;
+    type?: string | null;
+    role?: string;
+    description?: string | null;
+    hidden?: boolean;
+  }[];
 }
 
 export interface SemanticRelationshipSummary {
@@ -87,6 +95,27 @@ export async function getFormatSettings(datasourceId: string): Promise<FormatSet
 export async function getRoles(datasourceId: string): Promise<string[]> {
   const ctx = await getSemanticChatContext(datasourceId);
   return ctx.roles;
+}
+
+export interface SaveTableAnnotationsInput {
+  tableName: string;
+  description?: string | null;
+  color?: string | null;
+  columnComments?: Record<string, string | null>;
+}
+
+export async function saveSemanticDiagramAnnotations(
+  datasourceId: string,
+  payload: SaveTableAnnotationsInput,
+): Promise<void> {
+  const response = await apiFetch(`/api/v1/datasources/${datasourceId}/semantic/annotations`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error("No se pudieron guardar los comentarios del modelo.");
+  }
 }
 
 export interface ConversationSummary {
