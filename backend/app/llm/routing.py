@@ -28,8 +28,8 @@ from app.llm.gateway import (
     StreamEvent,
 )
 
-Task = Literal["planner", "sql", "answer", "suggest"]
-TASKS: tuple[Task, ...] = ("planner", "sql", "answer", "suggest")
+Task = Literal["planner", "sql", "answer", "suggest", "analysis"]
+TASKS: tuple[Task, ...] = ("planner", "sql", "answer", "suggest", "analysis")
 
 FALLBACK_KINDS: frozenset[ErrorKind] = frozenset(
     {"auth", "quota", "timeout", "network", "provider_error"}
