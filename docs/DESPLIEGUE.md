@@ -1,6 +1,6 @@
 # Despliegue en producción
 
-Lista de lo que debes resolver antes de exponer AskYourData a usuarios reales. Para el arranque rápido ve el [README](../README.md); para Kubernetes, [INTEGRACION.md](INTEGRACION.md#kubernetes-helm); para el modelo de amenazas, [SEGURIDAD.md](SEGURIDAD.md).
+Lista de lo que debes resolver antes de exponer AskYourData a usuarios reales. Para el arranque rápido ve el [README](../README.md); para Kubernetes, [INTEGRACION.md](INTEGRACION.md#kubernetes-con-helm); para el modelo de amenazas, [SEGURIDAD.md](SEGURIDAD.md).
 
 ## 1. TLS
 
@@ -24,7 +24,7 @@ La base de la app guarda configuración, modelos semánticos versionados, conver
 
 ## 3. Rotación de llaves
 
-- **Llave de cifrado y de firma** (`ASKYOURDATA_SECRET_KEY`): cifra las credenciales guardadas (Fernet) y firma los JWT. Para rotarla, pon la nueva en `ASKYOURDATA_SECRET_KEY` y la anterior en `ASKYOURDATA_SECRET_KEY_PREVIOUS`; las credenciales se descifran con ambas (MultiFernet) y se recifran con la nueva con el comando de rotación (`backend/app/security/rotate.py`). Cuando termine, retira la anterior. Los JWT vigentes (15 minutos) dejan de valer al cambiar la llave.
+- **Llave de cifrado y de firma** (`ASKYOURDATA_SECRET_KEY`): cifra las credenciales guardadas (Fernet) y firma los JWT. Para rotarla, pon la nueva en `ASKYOURDATA_SECRET_KEY` y la anterior en `ASKYOURDATA_SECRET_KEY_PREVIOUS`; las credenciales se descifran con ambas (MultiFernet) y se recifran con la nueva con `python -m app.security.rotate`. Cuando termine, retira la anterior. Los JWT vigentes (15 minutos) dejan de valer al cambiar la llave.
 - **API keys del servidor** (`ayd_…`): se crean, listan y revocan con `docker compose exec askyourdata docker-entrypoint.sh askyourdata keys create|list|revoke`. Rótalas creando la nueva, cambiando la app cliente y revocando la anterior.
 - **Llaves de los proveedores de IA y contraseñas de las bases**: cámbialas en el proveedor y actualízalas en la pantalla correspondiente; no se guardan en `values.yaml` ni en el repositorio.
 - Define una periodicidad (por ejemplo, cada 90 días y tras cualquier sospecha de filtración).
