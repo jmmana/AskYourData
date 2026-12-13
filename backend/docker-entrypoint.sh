@@ -26,18 +26,12 @@ fi
 
 alembic upgrade head
 
-# Base de demostración «Ventas» y su fuente, solo la primera vez.
-# ASKYOURDATA_DEMO=0 (o false, no, off) la desactiva.
-case "$(printf '%s' "${ASKYOURDATA_DEMO:-true}" | tr 'A-Z' 'a-z')" in
-    0|false|no|off) ;;
-    *)
-        DEMO_DB="$DATA_DIR/demo/ventas.db"
-        if [ ! -f "$DEMO_DB" ]; then
-            mkdir -p "$DATA_DIR/demo"
-            python -m app.demo.seed --out "$DEMO_DB.tmp" > /dev/null
-            mv "$DEMO_DB.tmp" "$DEMO_DB"
-            echo "askyourdata: base de demostración creada en $DEMO_DB" >&2
-        fi
+# Demo opcional: por defecto no se crea nada; el usuario la elige desde la API/interfaz
+# (GET/POST /api/v1/demos, ADR 0011). Para despliegues automáticos, ASKYOURDATA_DEMO=true
+# (o ventas) carga «Ventas» y ASKYOURDATA_DEMO=omnicanal carga «Comercio omnicanal»,
+# solo la primera vez. El generador va en la imagen: no usa internet.
+case "$(printf '%s' "${ASKYOURDATA_DEMO:-}" | tr 'A-Z' 'a-z')" in
+    1|true|yes|on|ventas|omnicanal)
         python -m app.demo.bootstrap >&2
         ;;
 esac

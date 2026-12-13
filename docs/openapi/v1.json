@@ -1506,6 +1506,70 @@
         "title": "DatasourceUpdate",
         "type": "object"
       },
+      "DemoOut": {
+        "properties": {
+          "approx_seconds": {
+            "title": "Approx Seconds",
+            "type": "integer"
+          },
+          "approx_size_mb": {
+            "title": "Approx Size Mb",
+            "type": "integer"
+          },
+          "datasource_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasource Id"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "loaded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tables": {
+            "title": "Tables",
+            "type": "integer"
+          },
+          "uses_internet": {
+            "default": false,
+            "title": "Uses Internet",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "tables",
+          "approx_size_mb",
+          "approx_seconds",
+          "status"
+        ],
+        "title": "DemoOut",
+        "type": "object"
+      },
       "DiagramCreate": {
         "additionalProperties": false,
         "properties": {
@@ -6634,6 +6698,84 @@
         "summary": "Resultado del guardián para un SQL",
         "tags": [
           "vista previa"
+        ]
+      }
+    },
+    "/api/v1/demos": {
+      "get": {
+        "operationId": "list_demos_api_v1_demos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoOut"
+                  },
+                  "title": "Response List Demos Api V1 Demos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demos disponibles, con su tamaño y estado",
+        "tags": [
+          "demos"
+        ]
+      }
+    },
+    "/api/v1/demos/{demo_id}": {
+      "post": {
+        "description": "Genera la base sin internet, crea la fuente y publica su modelo semántico v1. `201` si la creó; `200` si ya estaba cargada. `404` si el id no existe.",
+        "operationId": "activate_demo_api_v1_demos__demo_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demo_id",
+            "required": true,
+            "schema": {
+              "title": "Demo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cargar una demo (idempotente)",
+        "tags": [
+          "demos"
         ]
       }
     },

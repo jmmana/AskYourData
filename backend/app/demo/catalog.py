@@ -1,0 +1,137 @@
+"""Catálogo de demos y su activación (ADR 0011, issue #267).
+
+Cada demo se genera en el servidor con su semilla (sin internet; el generador va en la imagen),
+se registra como fuente de datos y publica la versión 1 de su modelo semántico. Activar es
+idempotente: si la fuente ya existe no se crea nada.
+"""
+
+import os
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import yaml
+from cryptography.fernet import MultiFernet
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import Datasource
+from app.demo import omnicanal_seed, seed
+from app.security.crypto import encrypt
+from app.semantic import store
+from app.semantic.schema import parse_semantic_model
+
+SEED = 42
+_lock = threading.Lock()
+
+
+@dataclass(frozen=True)
+class DemoSpec:
+    id: str
+    name: str  # nombre de la fuente de datos que crea
+    description: str
+    tables: int
+    approx_size_mb: int
+    approx_seconds: int
+    db_file: str
+    model_dir: str
+    generate: Callable[[Path, int, date | None], object]
+
+
+DEMOS: dict[str, DemoSpec] = {
+    "ventas": DemoSpec(
+        id="ventas",
+        name="Ventas (demo)",
+        description="Ventas de una cadena en Colombia: 7 tablas, sucursales, productos y facturas.",
+        tables=7,
+        approx_size_mb=8,
+        approx_seconds=5,
+        db_file="ventas.db",
+        model_dir="ventas",
+        generate=seed.generar,
+    ),
+    "omnicanal": DemoSpec(
+        id="omnicanal",
+        name="Comercio omnicanal (demo)",
+        description=(
+            "Comercio omnicanal: 18 tablas con jerarquías profundas (geografía, catálogo, "
+            "pedidos, pagos, devoluciones e inventario)."
+        ),
+        tables=18,
+        approx_size_mb=9,
+        approx_seconds=5,
+        db_file="omnicanal.db",
+        model_dir="omnicanal",
+        generate=omnicanal_seed.generar,
+    ),
+}
+
+
+class UnknownDemoError(KeyError):
+    """El id no está en el catálogo."""
+
+
+def get_spec(demo_id: str) -> DemoSpec:
+    try:
+        return DEMOS[demo_id]
+    except KeyError:
+        raise UnknownDemoError(demo_id) from None
+
+
+def demo_dir() -> Path:
+    return Path(os.environ.get("ASKYOURDATA_DATA_DIR") or "/data") / "demo"
+
+
+def model_file(spec: DemoSpec) -> Path:
+    # En la imagen: /app/examples; en el repositorio: <raíz>/examples.
+    here = Path(__file__).resolve()
+    for root in (here.parents[2], here.parents[3]):
+        candidate = root / "examples" / spec.model_dir / "semantic-model.yaml"
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"No se encontró examples/{spec.model_dir}/semantic-model.yaml")
+
+
+def find_datasource(session: Session, spec: DemoSpec) -> Datasource | None:
+    return session.scalar(select(Datasource).where(Datasource.name == spec.name))
+
+
+def ensure_db(spec: DemoSpec, directory: Path | None = None) -> Path:
+    """Devuelve la base de la demo; la genera (en un temporal, luego se renombra) si falta."""
+    path = (directory or demo_dir()) / spec.db_file
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            spec.generate(tmp, SEED, None)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+    return path
+
+
+def activate(
+    session: Session, cipher: MultiFernet, demo_id: str, directory: Path | None = None
+) -> tuple[Datasource, bool]:
+    """Carga la demo: devuelve la fuente y `True` si la creó, `False` si ya estaba cargada."""
+    spec = get_spec(demo_id)
+    with _lock:
+        existing = find_datasource(session, spec)
+        if existing is not None:
+            return existing, False
+        path = ensure_db(spec, directory)
+        model = parse_semantic_model(yaml.safe_load(model_file(spec).read_text(encoding="utf-8")))
+        datasource = Datasource(
+            name=spec.name,
+            dialect="sqlite",
+            url_encrypted=encrypt(f"sqlite:///{path}", cipher),
+            execute=True,
+            privacy="aggregates",
+            managed_by="ui",
+        )
+        session.add(datasource)
+        session.commit()
+        store.publish(session, datasource.id, model, base_version=0)
+        return datasource, True
