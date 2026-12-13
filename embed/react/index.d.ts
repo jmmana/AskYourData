@@ -22,8 +22,8 @@ export interface ErrorDetail {
   recoverable: boolean;
 }
 
-export interface ChatWithDataChatProps {
-  /** Origen de tu ChatWithData, p. ej. `https://chatwithdata.tuempresa.com`. */
+export interface AskYourDataChatProps {
+  /** Origen de tu AskYourData, p. ej. `https://askyourdata.tuempresa.com`. */
   baseUrl: string;
   /** Pide un token de sesión a tu backend; se vuelve a llamar cuando expira. */
   getToken: GetToken;
@@ -39,4 +39,4 @@ export interface ChatWithDataChatProps {
   style?: CSSProperties;
 }
 
-export function ChatWithDataChat(props: ChatWithDataChatProps): ReactElement;
+export function AskYourDataChat(props: AskYourDataChatProps): ReactElement;

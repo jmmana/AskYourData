@@ -1,6 +1,6 @@
 # Flujo conversacional
 
-Cómo ChatWithData pasa de *«¿cuánto vendí?»* a una respuesta confiable: los estados del agente, el contrato del plan, cuándo pregunta, cómo resuelve las fechas y qué eventos ve la interfaz.
+Cómo AskYourData pasa de *«¿cuánto vendí?»* a una respuesta confiable: los estados del agente, el contrato del plan, cuándo pregunta, cómo resuelve las fechas y qué eventos ve la interfaz.
 
 ## Estados del agente
 
@@ -164,26 +164,30 @@ El endpoint `POST /api/v1/chat/stream` responde con `text/event-stream`. Cada ev
 | `result` | `{columns[], rows[][], row_count, truncated, elapsed_ms}` | Tarjeta KPI, tabla o gráfico |
 | `answer.delta` | `{text}` | Escribe la respuesta en vivo |
 | `answer` | `{text}` | Texto final completo |
+| `analysis.delta` | `{text}` | Escribe el análisis en vivo debajo de la respuesta |
+| `analysis` | `{text, source: llm · template}` | Texto final del análisis; `source` indica si lo redactó el modelo o la plantilla local |
 | `error` | `{code, message, recoverable}` | Muestra el error con acción sugerida |
 | `turn.completed` | `{usage: {tokens_in, tokens_out, cost_usd}, elapsed_ms}` | Cierra el turno y muestra costo y tiempo |
+
+Orden: `answer` → `analysis.delta`* → `analysis` → `turn.completed`. Un turno sin análisis (privacidad `schema` sin plantilla aplicable, resultado vacío o fallo) no emite `analysis.delta` ni `analysis`: es opcional. Si el modelo redacta y la comprobación de cifras falla, `analysis` trae la plantilla y debe reemplazar lo mostrado con los `analysis.delta`. Los clientes deben **ignorar los tipos de evento que no conocen**: este contrato crece de forma aditiva ([ADR 0010](adr/0010-analisis-del-resultado.md)).
 
 ## Conversaciones de ejemplo
 
 **1. Período faltante**
 
 > **Usuario:** ¿Cuánto vendí?
-> **ChatWithData:** *(razonamiento)* Métrica: Ventas netas, facturas pagadas con IVA. Falta el período.
+> **AskYourData:** *(razonamiento)* Métrica: Ventas netas, facturas pagadas con IVA. Falta el período.
 > ¿De qué período quieres ver las ventas? `Hoy` `Esta semana` `Este mes` `Mes pasado` `Este año` `Últimos 30 días`
 > **Usuario:** Este mes
-> **ChatWithData:** *(pasos)* Período: 1 – 25 nov 2026 · Tabla resumida `ventas_diarias` (la mensual no incluye el mes en curso) · SQL validado
+> **AskYourData:** *(pasos)* Período: 1 – 25 nov 2026 · Tabla resumida `ventas_diarias` (la mensual no incluye el mes en curso) · SQL validado
 > Este mes llevas **$482,3 M** en ventas netas, 12,4 % más que octubre al mismo día.
 
 **2. Entidad ambigua**
 
 > **Usuario:** Ventas del mes pasado en Bogotá
-> **ChatWithData:** Hay 3 tiendas en Bogotá. ¿Cuál quieres? `Las 3 juntas` `Bogotá Andino` `Bogotá Unicentro` `Bogotá Titán`
+> **AskYourData:** Hay 3 tiendas en Bogotá. ¿Cuál quieres? `Las 3 juntas` `Bogotá Andino` `Bogotá Unicentro` `Bogotá Titán`
 
 **3. Pregunta sobre el modelo, sin SQL**
 
 > **Usuario:** ¿Qué es el ticket promedio?
-> **ChatWithData:** Es el valor promedio por factura pagada: ventas netas divididas entre el número de facturas pagadas del período. No es aditivo: el de un año no es el promedio de los meses.
+> **AskYourData:** Es el valor promedio por factura pagada: ventas netas divididas entre el número de facturas pagadas del período. No es aditivo: el de un año no es el promedio de los meses.

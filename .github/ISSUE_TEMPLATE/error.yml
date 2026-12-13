@@ -29,9 +29,9 @@ body:
     id: entorno
     attributes:
       label: Entorno
-      description: Versión de ChatWithData, motor de base de datos y proveedor de IA.
+      description: Versión de AskYourData, motor de base de datos y proveedor de IA.
       placeholder: 'v0.1.0 · PostgreSQL 16 · Claude (anthropic)'
   - type: markdown
     attributes:
       value: |
-        ⚠️ No pegues credenciales, URLs de conexión ni datos reales de clientes. Si es una vulnerabilidad, repórtala en privado: [SECURITY.md](https://github.com/jmmana/ChatWithData/blob/main/SECURITY.md).
+        ⚠️ No pegues credenciales, URLs de conexión ni datos reales de clientes. Si es una vulnerabilidad, repórtala en privado: [SECURITY.md](https://github.com/jmmana/AskYourData/blob/main/SECURITY.md).

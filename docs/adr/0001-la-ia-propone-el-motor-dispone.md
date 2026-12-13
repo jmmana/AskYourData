@@ -31,4 +31,4 @@ Separar **entender** de **calcular**:
 ## Alternativas consideradas
 
 - **SQL directo de la IA con validación posterior.** Más simple, pero los errores semánticos (fechas, métrica equivocada) pasan cualquier validación sintáctica.
-- **Capa semántica externa (dbt Semantic Layer, Cube).** Potente, pero obliga a adoptar otra herramienta; ChatWithData debe funcionar con solo un esquema y unas descripciones. Integrarse con ellas queda como posible extensión.
+- **Capa semántica externa (dbt Semantic Layer, Cube).** Potente, pero obliga a adoptar otra herramienta; AskYourData debe funcionar con solo un esquema y unas descripciones. Integrarse con ellas queda como posible extensión.

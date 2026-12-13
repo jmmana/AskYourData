@@ -17,7 +17,7 @@ from app.agent.events import Event, Step, TurnStarted
 from app.agent.orchestrator import Orchestrator
 from app.api import chat
 from app.api.datasources import get_request_cipher
-from app.db.models import Base, Datasource, Message, Provider, SemanticModelVersion, User
+from app.db.models import Base, Datasource, Message, Provider, QueryRun, SemanticModelVersion, User
 from app.db.session import get_session, make_engine
 from app.demo.seed import generar
 from app.engine.guard import guards
@@ -87,6 +87,7 @@ def client(factory: sessionmaker[Session], user_id: uuid.UUID) -> Iterator[TestC
     usuario = User(id=user_id, email="a@b.co", is_admin=True)
     app.dependency_overrides[get_current_user] = lambda: usuario
     app.dependency_overrides[get_caller] = lambda: Caller(user=usuario)
+    app.dependency_overrides[chat.get_stream_caller] = lambda: Caller(user=usuario)
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -356,3 +357,93 @@ def test_el_mensaje_guardado_queda_con_sus_eventos(
         message = session.get(Message, uuid.UUID(sse.first("turn.started")["turn_id"]))
         assert message is not None and message.events is not None
         assert [e["type"] for e in message.events] == sse.types
+
+
+def test_stream_emite_analysis_tras_answer_y_la_conversacion_guardada_lo_incluye(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    with factory() as session:
+        fuente = session.get(Datasource, uuid.UUID(datasource_id))
+        assert fuente is not None
+        fuente.analysis = True
+        session.commit()
+    plan = {**ESTE_MES, "compare_previous": True}
+    _provider(
+        factory,
+        "responde",
+        plan,
+        "Listo.",
+        "Las ventas cambiaron frente al mes anterior.",
+        default=True,
+    )
+
+    response = _chat(client, datasource_id, "¿Cómo vamos este mes?")
+
+    turno = Sse(response.text)
+    assert "error" not in turno.types and turno.types[-1] == "turn.completed"
+    assert turno.types.index("answer") < turno.types.index("analysis.delta")
+    assert turno.types.index("analysis.delta") < turno.types.index("analysis")
+    assert turno.types.index("analysis") < turno.types.index("turn.completed")
+    assert "event: analysis.delta\ndata: " in response.text
+    final = turno.first("analysis")
+    assert final["source"] == "llm" and final["text"].startswith("Las ventas")
+
+    conversation_id = turno.first("turn.started")["conversation_id"]
+    detail = client.get(f"/api/v1/conversations/{conversation_id}").json()
+    stored = [e["type"] for e in detail["messages"][1]["events"]]
+    assert "analysis" in stored and "analysis.delta" not in stored
+    assert stored.index("answer") < stored.index("analysis") < stored.index("turn.completed")
+
+
+def test_stream_sin_interruptor_no_emite_analysis(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    plan = {**ESTE_MES, "compare_previous": True}
+    _provider(factory, "responde", plan, "Listo.", "No debe usarse.", default=True)
+
+    turno = Sse(_chat(client, datasource_id, "¿Cómo vamos este mes?").text)
+
+    assert "answer" in turno.types
+    assert "analysis" not in turno.types and "analysis.delta" not in turno.types
+
+
+def _ocultar_sql(factory: sessionmaker[Session], role: str) -> None:
+    with factory() as session:
+        version = session.query(SemanticModelVersion).one()
+        model = json.loads(json.dumps(version.model))
+        for item in model["security"]["roles"]:
+            if item["name"] == role:
+                item["can_view_sql"] = False
+        version.model = model
+        session.commit()
+
+
+def test_un_rol_sin_permiso_no_recibe_el_evento_sql_ni_queda_en_el_historial(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    _provider(factory, "responde", ESTE_MES, default=True)
+    _ocultar_sql(factory, "gerencia_general")
+
+    response = _chat(client, datasource_id, "Ventas de este mes")
+
+    turno = Sse(response.text)
+    assert "result" in turno.types and "answer" in turno.types
+    assert "sql" not in turno.types
+    assert "SELECT" not in response.text.upper().replace("SELECTED", "")
+    detail = client.get(
+        f"/api/v1/conversations/{turno.first('turn.started')['conversation_id']}"
+    ).json()
+    assert "sql" not in [e["type"] for m in detail["messages"] for e in m["events"] or []]
+    with factory() as session:  # la auditoría conserva el SQL final
+        assert session.query(QueryRun).one().sql_final
+
+
+def test_un_rol_con_permiso_sigue_recibiendo_el_evento_sql(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    _provider(factory, "responde", ESTE_MES, default=True)
+    _ocultar_sql(factory, "gerente_sucursal")
+
+    turno = Sse(_chat(client, datasource_id, "Ventas de este mes").text)
+
+    assert "sql" in turno.types

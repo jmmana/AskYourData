@@ -35,7 +35,7 @@ flowchart LR
 
 ```text
 ┌───────────────────┬──────────────────────────────────────────────────────────┐
-│ ◆ ChatWithData        │ Ventas (demo) ▾    claude-sonnet-5-5 ▾    Rol: Gerente ▾ │
+│ ◆ AskYourData        │ Ventas (demo) ▾    claude-sonnet-5-5 ▾    Rol: Gerente ▾ │
 │                   ├──────────────────────────────────────────────────────────┤
 │ + Nueva pregunta  │                                       ┌────────────────┐ │
 │                   │                                       │ ¿Cuánto vendí? │ │
@@ -152,7 +152,11 @@ Al elegir un proveedor se abre un panel lateral con el **formulario generado des
 | Error de la base | Mensaje del motor resumido, el SQL y la opción de reintentar |
 | Respaldo de proveedor | Aviso discreto: «Claude no respondió; usé DeepSeek» |
 | Modo solo SQL | El SQL validado con botón copiar y una nota: «Esta fuente no ejecuta consultas» |
-| Resultado recortado | «Mostrando 1 000 de más filas; exporta o filtra para ver el resto» |
+| Resultado recortado | «Mostrando las primeras 1 000 filas; hay más. Las descargas incluyen solo estas filas: filtra o acota la pregunta para ver el resto» |
+
+### Descarga de resultados grandes
+
+**Decisión (#257): no hay descarga completa.** Las descargas (CSV y, cuando exista, XLSX) se arman en el navegador con las filas que la interfaz ya recibió, que son como máximo `max_rows` de la fuente. Una descarga completa exigiría que el servidor volviera a ejecutar la consulta sin tope, y eso choca con que AskYourData no guarda filas ni genera archivos de datos en el servidor. Por eso el aviso dice con exactitud qué contiene la descarga y pide filtrar o acotar la pregunta. Quien necesite más filas sube `max_rows` de la fuente (con su costo) o consulta la base directamente.
 
 ## Accesibilidad
 

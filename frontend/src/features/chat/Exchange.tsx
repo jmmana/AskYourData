@@ -1,10 +1,12 @@
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
+import { AnalysisCard } from "./AnalysisCard";
 import { Clarification } from "./Clarification";
 import { Reasoning } from "./Reasoning";
 import { ResultView } from "./results/ResultView";
-import { SqlBlock } from "./SqlBlock";
+import { SqlDialog } from "./SqlDialog";
 import type { TurnState } from "./turnReducer";
-import { Alert } from "@/components/ui/alert";
 
 export interface ResultFormat {
   locale?: string;
@@ -25,7 +27,7 @@ interface ExchangeProps {
   thinkingLabel?: string;
 }
 
-/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, SQL, resultado y texto. */
+/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (tabla y gráfico a la vez) y, al final, el SQL. */
 export function Exchange({
   question,
   turn,
@@ -35,8 +37,9 @@ export function Exchange({
   live = false,
   showSql = true,
   showReasoning = true,
-  thinkingLabel = "Pensando…",
+  thinkingLabel,
 }: ExchangeProps) {
+  const { t } = useI18n();
   const text = turn.answer || turn.clarification?.question || "";
   return (
     <article className="flex flex-col gap-3">
@@ -50,12 +53,12 @@ export function Exchange({
       )}
       {turn.status === "streaming" && !text && turn.steps.length === 0 && (
         <Alert variant="info" className="text-sm">
-          {thinkingLabel}
+          {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
-      {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
-      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
       {text && <p className="whitespace-pre-wrap">{text}</p>}
+      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
+      <AnalysisCard turn={turn} />
       {live && turn.status === "clarifying" && turn.clarification && (
         <Clarification
           question={turn.clarification.question}
@@ -63,6 +66,7 @@ export function Exchange({
           onSelect={(option) => onOption?.(option)}
         />
       )}
+      {showSql && turn.sql && <SqlDialog sql={turn.sql} />}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert variant="error" className="text-sm">
@@ -70,7 +74,7 @@ export function Exchange({
           </Alert>
           {live && turn.error.recoverable && onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
-              Reintentar
+              {t("chat.retry")}
             </Button>
           )}
         </div>

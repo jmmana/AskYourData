@@ -28,7 +28,7 @@ _EXTRA_FIELDS = (
 )
 
 _log_context: ContextVar[dict[str, str | None] | None] = ContextVar(
-    "chatwithdata_log_context", default=None
+    "askyourdata_log_context", default=None
 )
 
 _REDACTED = "[redactado]"
@@ -118,7 +118,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False, default=str)
 
 
-_HANDLER_MARK = "_chatwithdata_handler"
+_HANDLER_MARK = "_askyourdata_handler"
 
 
 def configure_logging(level: str = "INFO", fmt: Literal["json", "text"] = "json") -> None:

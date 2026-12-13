@@ -65,7 +65,15 @@ def test_crea_con_valores_por_defecto(client: TestClient) -> None:
     assert created["max_rows"] == 1000
     assert created["timeout_seconds"] == 30
     assert created["privacy"] == "schema"
+    assert created["analysis"] is False
     assert created["managed_by"] == "ui"
+
+
+def test_el_analisis_se_activa_por_fuente(client: TestClient) -> None:
+    created = _create(client, analysis=True)
+    assert created["analysis"] is True
+    patched = client.patch(f"/api/v1/datasources/{created['id']}", json={"analysis": False})
+    assert patched.json()["analysis"] is False
 
 
 def test_url_se_guarda_cifrada_y_se_devuelve_enmascarada(

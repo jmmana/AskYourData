@@ -1,4 +1,4 @@
-// Presupuesto del widget: lo que la página descarga al cargar `chatwithdata.js` (el cargador, el
+// Presupuesto del widget: lo que la página descarga al cargar `askyourdata.js` (el cargador, el
 // módulo del widget y los trozos que este importa de inmediato), comprimido, pesa menos de 150 KB.
 // Las partes diferidas (gráficos, formato de SQL) solo se descargan cuando se usan.
 import { readFileSync, readdirSync } from "node:fs";
@@ -20,14 +20,14 @@ function eager(name, seen = new Set()) {
   return seen;
 }
 
-const files = ["chatwithdata.js", ...eager("chatwithdata-widget.js")];
+const files = ["askyourdata.js", ...eager("askyourdata-widget.js")];
 const total = files.reduce((sum, name) => sum + gz(name), 0);
 const all = readdirSync(new URL("chunks/", dist)).map((name) => `chunks/${name}`);
 for (const name of [...files, ...all.filter((name) => !files.includes(name))]) {
   console.log(`  ${files.includes(name) ? "inicial" : "diferido"}  ${kb(gz(name)).padStart(9)}  ${name}`);
 }
 if (total >= LIMIT) {
-  console.error(`chatwithdata.js pesa ${kb(total)} comprimido: supera el límite de 150 KB`);
+  console.error(`askyourdata.js pesa ${kb(total)} comprimido: supera el límite de 150 KB`);
   process.exit(1);
 }
-console.log(`chatwithdata.js pesa ${kb(total)} comprimido (límite: 150 KB)`);
+console.log(`askyourdata.js pesa ${kb(total)} comprimido (límite: 150 KB)`);

@@ -1,5 +1,6 @@
 import type {
   ClarificationData,
+  AnalysisSource,
   ErrorData,
   ResultData,
   SqlData,
@@ -22,6 +23,10 @@ export interface TurnState {
   /** Texto en vivo (deltas) hasta que llega `answer`. */
   answer: string;
   answerFinal: boolean;
+  /** Análisis del resultado: texto en vivo (deltas) hasta que llega `analysis`. */
+  analysis: string;
+  analysisFinal: boolean;
+  analysisSource: AnalysisSource | null;
   error: ErrorData | null;
   completed: TurnCompletedData | null;
 }
@@ -44,6 +49,9 @@ export const initialTurnState: TurnState = {
   result: null,
   answer: "",
   answerFinal: false,
+  analysis: "",
+  analysisFinal: false,
+  analysisSource: null,
   error: null,
   completed: null,
 };
@@ -87,6 +95,18 @@ export function turnReducer(state: TurnState, event: TurnAction): TurnState {
       return state.answerFinal ? state : { ...state, answer: state.answer + event.data.text };
     case "answer":
       return { ...state, answer: event.data.text, answerFinal: true };
+    case "analysis.delta":
+      // El texto final reemplaza lo escrito en vivo; un delta tardío no lo altera.
+      return state.analysisFinal
+        ? state
+        : { ...state, analysis: state.analysis + event.data.text };
+    case "analysis":
+      return {
+        ...state,
+        analysis: event.data.text,
+        analysisFinal: true,
+        analysisSource: event.data.source,
+      };
     case "error":
       return { ...state, status: "error", error: event.data };
     case "turn.completed":

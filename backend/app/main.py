@@ -1,4 +1,4 @@
-"""Aplicación FastAPI de ChatWithData."""
+"""Aplicación FastAPI de AskYourData."""
 
 import hmac
 import os
@@ -17,6 +17,7 @@ from app.api import (
     chat,
     conversations,
     datasources,
+    demos,
     diagrams,
     embed,
     evals,
@@ -59,7 +60,7 @@ async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
 def _metrics(request: Request) -> Response:
     """Exposición Prometheus. Fuera de `/api/v1` porque así la espera el scraper.
 
-    Seguro por defecto: sin `CHATWITHDATA_METRICS_TOKEN` la ruta responde 404, como si no existiera.
+    Seguro por defecto: sin `ASKYOURDATA_METRICS_TOKEN` la ruta responde 404, como si no existiera.
     Con token exige `Authorization: Bearer <token>` (comparación en tiempo constante).
     """
     token = get_settings().metrics_token
@@ -89,13 +90,13 @@ def _auth_error_handler(_request: Request, exc: Exception) -> JSONResponse:
 
 
 def create_app(static_dir: Path | None = None) -> FastAPI:
-    """Crea la app. Si hay interfaz compilada (`CHATWITHDATA_STATIC_DIR`), la sirve en `/`.
+    """Crea la app. Si hay interfaz compilada (`ASKYOURDATA_STATIC_DIR`), la sirve en `/`.
 
     `health` y `auth` son públicas. Todo router nuevo bajo `/api/v1` se incluye con
     `dependencies=[Depends(get_current_user)]` (o `require_admin` si es de administración).
     """
     application = FastAPI(
-        title="ChatWithData",
+        title="AskYourData",
         version=__version__,
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",
@@ -122,6 +123,9 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     application.include_router(
         evals.router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
     )
+    application.include_router(
+        demos.router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
+    )
     application.include_router(datasources.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(semantic.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(diagrams.router, prefix=API_PREFIX, dependencies=protected)
@@ -139,7 +143,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     # CORS solo para los orígenes permitidos de las keys con alcance `embed`.
     application.add_middleware(EmbedCORSMiddleware, prefix=API_PREFIX)
 
-    if static_dir is None and (env_dir := os.environ.get("CHATWITHDATA_STATIC_DIR")):
+    if static_dir is None and (env_dir := os.environ.get("ASKYOURDATA_STATIC_DIR")):
         static_dir = Path(env_dir)
     if static_dir is not None:
         mount_embed_assets(application, static_dir)

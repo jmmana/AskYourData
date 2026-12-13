@@ -1,0 +1,137 @@
+# Períodos relativos (hoy = 2026-11-25), filtros y dimensiones simples.
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: per-es-ayer
+  lang: es
+  question: "Ventas de ayer"
+  tags: [periodo, periodo:ayer]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-11-24' AND f.fecha < '2026-11-25'"
+
+- id: per-es-esta-semana
+  lang: es
+  question: "¿Cuánto vendimos esta semana?"
+  tags: [periodo, periodo:esta-semana]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-11-23' AND f.fecha < '2026-11-30'"
+
+- id: per-es-este-mes
+  lang: es
+  question: "Ventas de este mes"
+  tags: [periodo, periodo:este-mes]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-11-01' AND f.fecha < '2026-12-01'"
+
+- id: per-es-trimestre-pasado
+  lang: es
+  question: "Ventas del trimestre pasado"
+  tags: [periodo, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01'"
+
+- id: per-es-ultimos-30
+  lang: es
+  question: "Ventas de los últimos 30 días"
+  tags: [periodo, periodo:ultimos-30]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-27' AND f.fecha < '2026-11-26'"
+
+- id: per-es-ytd
+  lang: es
+  question: "Ventas en lo que va del año"
+  tags: [periodo, periodo:ytd]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-01-01' AND f.fecha < '2026-11-26'"
+
+- id: per-es-mismo-mes-anio-pasado
+  lang: es
+  question: "Ventas de noviembre del año pasado"
+  tags: [periodo, periodo:mes-anio-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-11-01' AND f.fecha < '2025-12-01'"
+
+- id: per-en-last-quarter
+  lang: en
+  question: "Sales last quarter"
+  tags: [periodo, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01'"
+
+- id: fil-es-online
+  lang: es
+  question: "Ventas online del mes pasado"
+  tags: [filtro, canal, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND f.canal = 'ONLINE'"
+
+- id: fil-es-mayorista
+  lang: es
+  question: "¿Cuánto vendimos a mayoristas el año pasado?"
+  tags: [filtro, canal, periodo:anio-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' AND f.canal = 'MAYORISTA'"
+
+- id: fil-es-outlets
+  lang: es
+  question: "Ventas de los outlets el mes pasado"
+  tags: [filtro, sucursal-tipo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND s.tipo = 'outlet'"
+
+- id: fil-es-empresas
+  lang: es
+  question: "Ventas a clientes empresa el trimestre pasado"
+  tags: [filtro, segmento, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' AND c.segmento = 'EMPRESA'"
+
+- id: fil-es-pendientes
+  lang: es
+  question: "¿Cuántas facturas están pendientes de pago?"
+  tags: [filtro, estado]
+  expect:
+    sql: "SELECT COUNT(*) AS facturas_pendientes FROM facturas f WHERE f.estado = 'PENDIENTE'"
+
+- id: fil-es-medellin
+  lang: es
+  question: "Ventas en Medellín el mes pasado"
+  tags: [filtro, ciudad, join-profundo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND ci.nombre = 'Medellín'"
+
+- id: dim-es-canal
+  lang: es
+  question: "Ventas por canal el mes pasado"
+  tags: [dimension, canal, periodo:mes-pasado]
+  expect:
+    sql: "SELECT f.canal, SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY f.canal"
+
+- id: dim-es-segmento
+  lang: es
+  question: "Ticket promedio por tipo de cliente el mes pasado"
+  tags: [dimension, segmento, periodo:mes-pasado]
+  expect:
+    sql: "SELECT c.segmento, SUM(f.total) / NULLIF(COUNT(*), 0) AS ticket_promedio FROM facturas f JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY c.segmento"
+
+- id: dim-es-promocion
+  lang: es
+  question: "Descuentos otorgados por campaña el año pasado"
+  tags: [dimension, promocion, join-profundo, periodo:anio-pasado]
+  expect:
+    sql: "SELECT pr.nombre, SUM(f.descuento) AS descuentos_otorgados FROM facturas f JOIN promociones pr ON pr.id = f.promocion_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY pr.nombre"
+
+- id: dim-es-medio-pago
+  lang: es
+  question: "Recaudo por medio de pago el mes pasado"
+  tags: [dimension, medio-pago, periodo:mes-pasado]
+  expect:
+    sql: "SELECT mp.nombre, SUM(g.valor) AS recaudo FROM pagos g JOIN medios_pago mp ON mp.id = g.medio_pago_id WHERE g.fecha >= '2026-10-01' AND g.fecha < '2026-11-01' GROUP BY mp.nombre"
+
+- id: dim-en-sales-by-channel
+  lang: en
+  question: "Sales by channel last month"
+  tags: [dimension, canal, periodo:mes-pasado]
+  expect:
+    sql: "SELECT f.canal, SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY f.canal"

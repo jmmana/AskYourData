@@ -8,8 +8,8 @@ imprime cuántas llamadas haría y a qué modelos, y sale con 0 sin llamar a nad
 hacen falta `--yes` y `--max-calls N`; la corrida se aborta antes de pasar de N llamadas. Los
 proveedores `fake` son gratis y no tienen control de gasto. Nunca se imprimen ni se escriben claves.
 
-Los proveedores se buscan por nombre en la base de la app (`CHATWITHDATA_DATABASE_URL`), donde los
-deja el arranque a partir de `chatwithdata.yaml`. Por cada uno se corre todo el set, se guarda un
+Los proveedores se buscan por nombre en la base de la app (`ASKYOURDATA_DATABASE_URL`), donde los
+deja el arranque a partir de `askyourdata.yaml`. Por cada uno se corre todo el set, se guarda un
 `EVAL_RUN` y se escriben `<set>.md` y `<set>.json` en `--out`.
 """
 
@@ -30,7 +30,7 @@ from app.db.models import EvalRun, Provider
 from app.db.session import get_engine
 from app.eval import report
 from app.eval.golden import RAIZ_SET, Caso, SetDorado, cargar
-from app.eval.runner import MODELO_VENTAS, ResultadoCaso, cargar_modelo, evaluar
+from app.eval.runner import ResultadoCaso, cargar_modelo, evaluar, ruta_modelo
 from app.llm.gateway import Completion, Gateway, JsonCompletion, ProviderConfig, StreamEvent
 from app.semantic.schema import SemanticModel
 
@@ -184,7 +184,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--providers", required=True, type=_nombres, help="Nombres de proveedor, con comas"
     )
-    run.add_argument("--model", type=Path, default=MODELO_VENTAS, help="Modelo semántico (YAML)")
+    run.add_argument(
+        "--model", type=Path, default=None, help="Modelo semántico (YAML); por defecto, el del set"
+    )
     run.add_argument("--out", type=Path, default=Path("eval-reports"), help="Carpeta del informe")
     run.add_argument(
         "--max-calls",
@@ -210,7 +212,7 @@ def main(
     factory = session_factory or sessionmaker(bind=get_engine(), expire_on_commit=False)
     try:
         conjunto = cargar(resolver_set(args.set_dir))
-        model = cargar_modelo(args.model)
+        model = cargar_modelo(args.model or ruta_modelo(conjunto.config))
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

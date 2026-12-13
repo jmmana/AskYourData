@@ -548,7 +548,7 @@ _PALABRAS_DE_PRUEBA = frozenset({"it", "test", "tests", "testing", "demo"})
 def es_base_de_pruebas(nombre: str | None) -> bool:
     """¿El nombre tiene la palabra it, test o demo? Se compara por palabras, no por fragmentos.
 
-    `chatwithdata_it`, `test-db` o `demo` sí; `capital`, `audit`, `digital` o `produccion` no.
+    `askyourdata_it`, `test-db` o `demo` sí; `capital`, `audit`, `digital` o `produccion` no.
     """
     palabras = re.split(r"[^a-z0-9]+", (nombre or "").lower())
     return any(p in _PALABRAS_DE_PRUEBA for p in palabras)
@@ -564,7 +564,7 @@ def cargar(engine: Engine, seed: int = 42, hasta: date | None = None) -> None:
         # drop_all borra las tablas de la demo: nunca sobre una base que no sea de pruebas.
         raise ValueError(
             "cargar() reemplaza tablas; el nombre de la base debe tener la palabra «it», «test» "
-            "o «demo» (por ejemplo chatwithdata_it)"
+            "o «demo» (por ejemplo askyourdata_it)"
         )
     datos = _datos(seed, hasta)
     md = _metadata()
@@ -587,7 +587,13 @@ def cargar(engine: Engine, seed: int = 42, hasta: date | None = None) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Genera la base de demostración «Ventas».")
+    parser = argparse.ArgumentParser(description="Genera una base de demostración.")
+    parser.add_argument(
+        "--dataset",
+        choices=["ventas", "omnicanal"],
+        default="ventas",
+        help="«ventas» (7 tablas, por defecto) o «omnicanal» (18 tablas, ADR 0011)",
+    )
     parser.add_argument("--out", type=Path, required=True, help="Ruta del archivo SQLite")
     parser.add_argument("--seed", type=int, default=42, help="Semilla (por defecto 42)")
     parser.add_argument(
@@ -597,7 +603,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Fecha final AAAA-MM-DD (por defecto, hoy)",
     )
     args = parser.parse_args(argv)
-    generar(args.out, args.seed, args.hasta)
+    if args.dataset == "omnicanal":
+        from app.demo.omnicanal_seed import generar as generar_omnicanal
+
+        generar_omnicanal(args.out, args.seed, args.hasta)
+    else:
+        generar(args.out, args.seed, args.hasta)
     print(f"Base generada en {args.out}")
     return 0
 

@@ -10,8 +10,8 @@ Todas las rutas salvo `/api/v1/health` y `/api/v1/auth/*` exigen `Authorization:
 
 | Credencial | Quién la usa | Qué puede |
 |---|---|---|
-| JWT de usuario | La interfaz de ChatWithData, tras el login | Lo que permita el usuario (administrador o no) |
-| API key `cwd_…` | El backend de una app que integra ChatWithData | Lo que permitan sus alcances, fuentes y roles; declara el usuario final en `user` |
+| JWT de usuario | La interfaz de AskYourData, tras el login | Lo que permita el usuario (administrador o no) |
+| API key `ayd_…` | El backend de una app que integra AskYourData | Lo que permitan sus alcances, fuentes y roles; declara el usuario final en `user` |
 | Token de sesión | El chat embebido en el navegador | Solo chat, en una fuente, como un usuario, desde un origen, por 15 minutos |
 
 Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
@@ -20,16 +20,16 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `chatwithdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
+| `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `askyourdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
 | `POST` | `/api/v1/auth/logout` | Borra la cookie |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
 
-- El JWT (HS256, firmado con `CHATWITHDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
+- El JWT (HS256, firmado con `ASKYOURDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
 - Las rutas de administración exigen `is_admin` (403 `forbidden` si no); sin credencial válida, 401.
 - 5 intentos fallidos por correo en 15 minutos bloquean el correo durante el resto de la ventana (429 `too_many_attempts`). El contador es en memoria, por proceso.
-- Primer arranque: si no hay ningún administrador y existen `CHATWITHDATA_ADMIN_EMAIL` y `CHATWITHDATA_ADMIN_PASSWORD`, se crea ese administrador.
-- `CHATWITHDATA_COOKIE_SECURE` (por defecto `true`) controla el atributo `Secure` de la cookie; ponla en `false` solo en desarrollo sin HTTPS.
+- Primer arranque: si no hay ningún administrador y existen `ASKYOURDATA_ADMIN_EMAIL` y `ASKYOURDATA_ADMIN_PASSWORD`, se crea ese administrador.
+- `ASKYOURDATA_COOKIE_SECURE` (por defecto `true`) controla el atributo `Secure` de la cookie; ponla en `false` solo en desarrollo sin HTTPS.
 
 ## Salud
 
@@ -42,12 +42,21 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/v1/datasources` | Lista (URL siempre enmascarada) |
-| `POST` | `/api/v1/datasources` | Crea: `name`, `dialect`, `url`, `execute`, `max_rows`, `timeout_seconds`, `privacy` |
+| `POST` | `/api/v1/datasources` | Crea: `name`, `dialect`, `url`, `execute`, `max_rows`, `timeout_seconds`, `privacy`, `analysis` (interruptor del análisis tras la respuesta, apagado por defecto; ADR 0010) |
 | `PATCH` | `/api/v1/datasources/{id}` | Actualiza; `url` solo se reemplaza si se envía |
 | `DELETE` | `/api/v1/datasources/{id}` | Elimina (409 `managed_by_config` si `managed_by = config`; igual en `PATCH`) |
 | `POST` | `/api/v1/datasources/{id}/test` | Prueba la conexión: `{ok, latency_ms, server_version, error?}`; `error` es `{kind, message}` con `kind` en `auth`, `network`, `driver_missing` o `unknown` (si falta el driver, el mensaje indica el extra: `uv sync --extra sqlserver`). Guarda el resultado en la fuente: `GET /datasources` devuelve `last_test_ok`, `last_test_at` y `last_test_error_kind` (`null` si nunca se probó); solo se guarda el tipo de error, nunca la URL ni el mensaje |
 
 Ver la lista exige sesión; crear, cambiar, borrar y probar la conexión exigen administrador (403 `forbidden` si no).
+
+## Demos de ejemplo
+
+La instalación vacía **no crea ninguna demo** ([ADR 0011](adr/0011-demo-ampliada-con-semilla.md)): la persona administradora elige. Ambas rutas exigen sesión de administrador (`403` si no). La base se genera en el servidor con semilla fija; **no usa internet**.
+
+- `GET /api/v1/demos` → `[{id, name, description, tables, approx_size_mb, approx_seconds, uses_internet, status, datasource_id}]`. `id` es `ventas` (7 tablas) u `omnicanal` (18 tablas). `status` es `available` o `loaded` (`datasource_id` solo si está cargada). El tamaño y el tiempo son aproximados, para mostrarlos antes de confirmar.
+- `POST /api/v1/demos/{id}` (sin cuerpo) genera la base, crea la fuente de datos y publica la versión 1 de su modelo semántico. **Idempotente**: `201` si la creó, `200` si ya estaba cargada (misma respuesta, mismo `datasource_id`); `404` con `error.code = demo_not_found` si el id no existe. Tarda unos segundos y la respuesta llega al terminar.
+
+Para despliegues automáticos, `ASKYOURDATA_DEMO=true` (o `ventas`) carga «Ventas» al arrancar y `ASKYOURDATA_DEMO=omnicanal` carga «Comercio omnicanal», solo si no hay otras fuentes. Sin definir, vacía o `false`, no se crea nada (antes se creaba «Ventas» por defecto).
 
 ## Métricas sugeridas
 
@@ -136,7 +145,7 @@ Cuerpo de `POST /api/v1/chat/stream`:
 }
 ```
 
-- `datasource_id` acepta el UUID o el `id` declarado en `chatwithdata.yaml` (por ejemplo `"ventas"`).
+- `datasource_id` acepta el UUID o el `id` declarado en `askyourdata.yaml` (por ejemplo `"ventas"`).
 - `view_as` (`{role, attributes}`) solo lo pueden usar administradores, para probar permisos.
 - `user` (`{id, role, attributes}`) es **obligatorio con API key** y se ignora con otras credenciales: es el usuario final en cuyo nombre pregunta la app que integra ([INTEGRACION.md](INTEGRACION.md#identidad-del-usuario-final)).
 
@@ -159,8 +168,9 @@ event: turn.completed
 data: {"usage":{"tokens_in":1830,"tokens_out":142,"cost_usd":0.0031},"elapsed_ms":1240}
 ```
 
-Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-streaming).
+Tras `answer` puede llegar un análisis breve (`analysis.delta` `{text}` y `analysis` `{text, source}`). Es opcional y los clientes ignoran los eventos que no conocen. Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-streaming).
 
+- Credenciales: la sesión del usuario, un token de sesión del chat embebido o una **API key con alcance `chat`**. Con key, `user` es obligatorio y se validan fuente, roles permitidos, atributos y presupuesto igual que en `POST /api/v1/chat` (`end_user_required`, `datasource_not_allowed`, `role_required`, `role_not_allowed`, `missing_attributes`); la conversación queda ligada a la key y al `user.id`. Una key no puede cancelar turnos: cierra la conexión para cortarlo.
 - La respuesta lleva `Cache-Control: no-cache` y `X-Accel-Buffering: no`, y cada 15 s sin eventos envía un comentario `: keep-alive`.
 - Sin `conversation_id` se crea una conversación (su título son los primeros 60 caracteres del mensaje). Si se envía, debe ser del usuario y de la misma fuente de datos (`404 conversation_not_found`, `409 datasource_mismatch`).
 - Sin `provider_override` se usa el proveedor por defecto (`422 no_provider` si no hay ninguno).
@@ -169,12 +179,12 @@ Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-
 `POST /api/v1/chat` (sin streaming), además de lo descrito en [INTEGRACION.md](INTEGRACION.md):
 
 - `status` es `rejected` cuando el error es `sql_rejected` o `user_config` (el guardián o la configuración rechazó el turno) y `error` en cualquier otro fallo.
-- Tiempo máximo del turno: `CHATWITHDATA_CHAT_TIMEOUT_SECONDS` (por defecto 120). Si se supera responde **504** `turn_timeout` y el turno se cancela.
+- Tiempo máximo del turno: `ASKYOURDATA_CHAT_TIMEOUT_SECONDS` (por defecto 120). Si se supera responde **504** `turn_timeout` y el turno se cancela.
 
 Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 
 - `GET /api/v1/conversations` → `[{id, title, datasource_id, created_at}]`, las más recientes primero.
-- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta`) para reconstruir la conversación.
+- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta` ni `analysis.delta`; el evento `analysis` sí se guarda) para reconstruir la conversación.
 - `PATCH /api/v1/conversations/{id}` con `{"title"}` renombra; `DELETE` responde `204` y borra también sus mensajes.
 
 ## Administración (M3)
@@ -214,7 +224,7 @@ Al consultar una fuente (chat o vista previa), el rol y los atributos salen del 
 | `PATCH` | `/api/v1/api-keys/{id}` | Administrador | Cambia alcances, fuentes, roles, orígenes, límites o expiración |
 | `POST` | `/api/v1/api-keys/{id}/revoke` | Administrador | Revoca la key y todos sus tokens de sesión al instante |
 | `POST` | `/api/v1/embed/sessions` | API key con alcance `embed` | `{datasource, origin, user, ttl_seconds?}` → `{token, expires_at}` para el chat embebido |
-| `GET` | `/embed/v1/chatwithdata.js` | Pública | Script del chat embebido (web component). Carga `chatwithdata-widget.js` y `chunks/*` de la misma carpeta (`/embed/v1/*`, públicos, CORS `*`) |
+| `GET` | `/embed/v1/askyourdata.js` | Pública | Script del chat embebido (web component). Carga `askyourdata-widget.js` y `chunks/*` de la misma carpeta (`/embed/v1/*`, públicos, CORS `*`) |
 | `GET` | `/api/v1/openapi.json` | Pública | Especificación OpenAPI de la versión `v1` |
 
 **Token de sesión** (`POST /embed/sessions`): `ttl_seconds` por defecto 900, máximo 3600 (422 fuera de rango). `origin` debe estar en los orígenes permitidos de la key (**403** `origin_not_allowed`); la fuente, el rol y los atributos se validan igual que en las llamadas con API key. El token es un JWT con usuario, fuente, rol, atributos, origen, id de la key y alcance `chat`, y solo se acepta en `POST /chat/stream`, `POST /chat/{turn_id}/cancel`, `GET /conversations` y `GET /conversations/{id}`; el resto responde 401. Con token:

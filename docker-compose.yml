@@ -1,28 +1,30 @@
-# ChatWithData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md).
+# AskYourData en una sola imagen (docs/adr/0008-imagen-unica-con-sqlite.md).
 #
 #   docker compose up --build                       → http://localhost:8080
 #   docker compose --profile local-ai up --build    → + Ollama para modelos locales
 #   docker compose --profile postgres up --build    → + PostgreSQL como base de la app
-#                                                     (define CHATWITHDATA_DATABASE_URL y
-#                                                      CHATWITHDATA_DB_PASSWORD en .env)
+#                                                     (define ASKYOURDATA_DATABASE_URL y
+#                                                      ASKYOURDATA_DB_PASSWORD en .env)
 #   docker compose --profile observability up       → + colector OpenTelemetry y Jaeger
 #                                                     (http://localhost:16686). Define en .env
-#                                                      CHATWITHDATA_OTEL_ENDPOINT=http://otel-collector:4318
+#                                                      ASKYOURDATA_OTEL_ENDPOINT=http://otel-collector:4318
 #                                                     para que la app exporte las trazas.
-name: chatwithdata
+#   docker compose --profile integracion up --build → + app anfitriona de ejemplo con el chat
+#                                                     embebido (http://localhost:8000)
+name: askyourdata
 
 services:
-  chatwithdata:
+  askyourdata:
     build: .
-    image: chatwithdata:local
+    image: askyourdata:local
     ports:
-      - "${CHATWITHDATA_PORT:-8080}:8080"
+      - "${ASKYOURDATA_PORT:-8080}:8080"
     env_file:
       - path: .env
         required: false
     volumes:
-      - chatwithdata-data:/data
-      - ${CHATWITHDATA_CONFIG_DIR:-./examples}:/config:ro
+      - askyourdata-data:/data
+      - ${ASKYOURDATA_CONFIG_DIR:-./examples}:/config:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -33,14 +35,14 @@ services:
     profiles: ["postgres"]
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: chatwithdata
+      POSTGRES_USER: askyourdata
       # Sin contraseña, PostgreSQL no arranca: defínela en .env.
-      POSTGRES_PASSWORD: ${CHATWITHDATA_DB_PASSWORD:-}
-      POSTGRES_DB: chatwithdata
+      POSTGRES_PASSWORD: ${ASKYOURDATA_DB_PASSWORD:-}
+      POSTGRES_DB: askyourdata
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chatwithdata -d chatwithdata"]
+      test: ["CMD-SHELL", "pg_isready -U askyourdata -d askyourdata"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -62,7 +64,42 @@ services:
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
     ports:
-      - "${CHATWITHDATA_JAEGER_PORT:-16686}:16686"
+      - "${ASKYOURDATA_JAEGER_PORT:-16686}:16686"
+    restart: unless-stopped
+
+  # App anfitriona de ejemplo (examples/integracion/README.md): http://localhost:8000
+  integracion-preparar:
+    profiles: ["integracion"]
+    image: askyourdata:local
+    command: ["sh", "/ejemplo/preparar.sh"]
+    environment:
+      HOST_ORIGIN: http://localhost:${INTEGRACION_PORT:-8000}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - askyourdata-data:/data
+      - ./examples/integracion:/ejemplo:ro
+    depends_on:
+      askyourdata:
+        condition: service_healthy
+
+  integracion:
+    profiles: ["integracion"]
+    build: ./examples/integracion
+    ports:
+      - "${INTEGRACION_PORT:-8000}:8000"
+    environment:
+      ASKYOURDATA_URL: http://askyourdata:8080
+      ASKYOURDATA_PUBLIC_URL: http://localhost:${ASKYOURDATA_PORT:-8080}
+      HOST_ORIGIN: http://localhost:${INTEGRACION_PORT:-8000}
+      ASKYOURDATA_API_KEY_FILE: /askyourdata/integracion/api_key
+      ASKYOURDATA_DATASOURCE_FILE: /askyourdata/integracion/datasource
+    volumes:
+      - askyourdata-data:/askyourdata:ro
+    depends_on:
+      integracion-preparar:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   ollama:
@@ -73,6 +110,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  chatwithdata-data:
+  askyourdata-data:
   postgres-data:
   ollama-data:

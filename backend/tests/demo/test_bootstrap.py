@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.agent.orchestrator import Orchestrator
+from app.api.chat import get_stream_caller
 from app.api.datasources import get_request_cipher
 from app.db.models import Base, Datasource, Provider, SemanticModelVersion, User
 from app.db.session import get_session, make_engine
@@ -42,7 +43,7 @@ def factory(tmp_path: Path) -> Iterator[sessionmaker[Session]]:
 
 @pytest.fixture
 def demo_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.delenv("CHATWITHDATA_DEMO", raising=False)
+    monkeypatch.setenv("ASKYOURDATA_DEMO", "true")
     path = tmp_path / "data" / "demo" / "ventas.db"
     path.parent.mkdir(parents=True)
     generar(path, seed=42, hasta=date(2026, 11, 25))
@@ -66,6 +67,7 @@ def client(factory: sessionmaker[Session]) -> Iterator[TestClient]:
     app.dependency_overrides[get_request_cipher] = lambda: CIPHER
     app.dependency_overrides[get_current_user] = lambda: usuario
     app.dependency_overrides[get_caller] = lambda: Caller(user=usuario)
+    app.dependency_overrides[get_stream_caller] = lambda: Caller(user=usuario)
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -115,15 +117,38 @@ def test_no_hace_nada_si_hay_otras_fuentes(factory: sessionmaker[Session], demo_
     assert _conteos(factory) == (1, 0)
 
 
-@pytest.mark.parametrize("valor", ["0", "false", "OFF"])
+@pytest.mark.parametrize("valor", ["", "0", "false", "OFF"])
 def test_con_demo_desactivada_no_crea_nada(
     factory: sessionmaker[Session], demo_db: Path, monkeypatch: pytest.MonkeyPatch, valor: str
 ) -> None:
-    monkeypatch.setenv("CHATWITHDATA_DEMO", valor)
+    monkeypatch.setenv("ASKYOURDATA_DEMO", valor)
 
     assert _arrancar(factory, demo_db) is False
 
     assert _conteos(factory) == (0, 0)
+
+
+def test_sin_variable_no_crea_nada_por_defecto(
+    factory: sessionmaker[Session], demo_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ASKYOURDATA_DEMO", raising=False)
+
+    assert _arrancar(factory, demo_db) is False
+
+    assert _conteos(factory) == (0, 0)
+
+
+def test_demo_omnicanal_por_entorno_la_genera_y_publica(
+    factory: sessionmaker[Session], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ASKYOURDATA_DEMO", "omnicanal")
+    monkeypatch.setenv("ASKYOURDATA_DATA_DIR", str(tmp_path / "datos"))
+
+    with factory() as session:
+        assert bootstrap_demo(session, CIPHER) is True
+
+    assert _conteos(factory) == (1, 1)
+    assert (tmp_path / "datos" / "demo" / "omnicanal.db").is_file()
 
 
 def test_sin_base_de_demo_no_crea_nada(factory: sessionmaker[Session], tmp_path: Path) -> None:

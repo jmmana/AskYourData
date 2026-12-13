@@ -1,8 +1,8 @@
-import { act, waitFor } from "@testing-library/react";
+import { act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { defineChatWithDataChat } from "./element";
-import type { ChatWithDataChatElement } from "./element";
+import { defineAskYourDataChat } from "./element";
+import type { AskYourDataChatElement } from "./element";
 
 function jwt(claims: Record<string, unknown>): string {
   return `cabecera.${btoa(JSON.stringify(claims))}.firma`;
@@ -29,9 +29,9 @@ const answer = (text: string): Response =>
     ["turn.completed", { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 }],
   ]);
 
-function mount(attributes: Record<string, string> = {}): ChatWithDataChatElement {
-  const element = document.createElement("chatwithdata-chat") as ChatWithDataChatElement;
-  element.setAttribute("base-url", "https://chatwithdata.example.com");
+function mount(attributes: Record<string, string> = {}): AskYourDataChatElement {
+  const element = document.createElement("askyourdata-chat") as AskYourDataChatElement;
+  element.setAttribute("base-url", "https://askyourdata.example.com");
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   act(() => {
     document.body.append(element);
@@ -39,15 +39,15 @@ function mount(attributes: Record<string, string> = {}): ChatWithDataChatElement
   return element;
 }
 
-const shadow = (element: ChatWithDataChatElement) => element.shadowRoot as ShadowRoot;
+const shadow = (element: AskYourDataChatElement) => element.shadowRoot as ShadowRoot;
 
-beforeAll(() => defineChatWithDataChat());
+beforeAll(() => defineAskYourDataChat());
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
-describe("<chatwithdata-chat>", () => {
+describe("<askyourdata-chat>", () => {
   it("se pinta dentro del Shadow DOM y no deja nada en la página", () => {
     const element = mount();
     expect(shadow(element).querySelector("textarea")).not.toBeNull();
@@ -62,7 +62,7 @@ describe("<chatwithdata-chat>", () => {
     expect(shadow(element).textContent).toContain("Sales today?");
   });
 
-  it("pregunta con el token del anfitrión y emite chatwithdata:answer", async () => {
+  it("pregunta con el token del anfitrión y emite askyourdata:answer", async () => {
     const calls: { url: string; auth: string | null; body: string }[] = [];
     vi.stubGlobal(
       "fetch",
@@ -79,7 +79,7 @@ describe("<chatwithdata-chat>", () => {
     const token = jwt({ exp: 9_999_999_999, ds: "ds-1" });
     element.getToken = async () => token;
     const received: unknown[] = [];
-    document.addEventListener("chatwithdata:answer", (event) =>
+    document.addEventListener("askyourdata:answer", (event) =>
       received.push((event as CustomEvent).detail),
     );
 
@@ -88,7 +88,7 @@ describe("<chatwithdata-chat>", () => {
 
     await waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({ text: "Vendiste 10.", conversationId: "c1" });
-    expect(calls[0].url).toBe("https://chatwithdata.example.com/api/v1/chat/stream");
+    expect(calls[0].url).toBe("https://askyourdata.example.com/api/v1/chat/stream");
     expect(calls[0].auth).toBe(`Bearer ${token}`);
     expect(JSON.parse(calls[0].body)).toMatchObject({ datasource_id: "ds-1", message: "ventas de hoy" });
     expect(shadow(element).textContent).toContain("Vendiste 10.");
@@ -126,14 +126,14 @@ describe("<chatwithdata-chat>", () => {
     expect(bodies[2]).toMatchObject({ conversation_id: "c1", message: "segunda" });
   });
 
-  it("emite chatwithdata:error si getToken falla", async () => {
+  it("emite askyourdata:error si getToken falla", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const element = mount();
     element.getToken = async () => {
       throw new Error("sin sesión");
     };
     const errors: unknown[] = [];
-    element.addEventListener("chatwithdata:error", (event) =>
+    element.addEventListener("askyourdata:error", (event) =>
       errors.push((event as CustomEvent).detail),
     );
     const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;
@@ -143,7 +143,7 @@ describe("<chatwithdata-chat>", () => {
     expect(shadow(element).querySelector('[role="alert"]')).not.toBeNull();
   });
 
-  it("emite chatwithdata:clarification y puede ocultar SQL y razonamiento", async () => {
+  it("emite askyourdata:clarification y puede ocultar SQL y razonamiento", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -168,7 +168,7 @@ describe("<chatwithdata-chat>", () => {
     const element = mount({ "show-sql": "false", "show-reasoning": "false" });
     element.getToken = async () => jwt({ exp: 9_999_999_999, ds: "ds-1" });
     const events: unknown[] = [];
-    element.addEventListener("chatwithdata:clarification", (event) =>
+    element.addEventListener("askyourdata:clarification", (event) =>
       events.push((event as CustomEvent).detail),
     );
     const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;
@@ -176,6 +176,65 @@ describe("<chatwithdata-chat>", () => {
     await waitFor(() => expect(events).toHaveLength(1));
     expect(events[0]).toMatchObject({ question: "¿Qué periodo?", options: ["Hoy", "Ayer"] });
     expect(shadow(element).textContent).not.toContain("Paso interno");
-    expect(shadow(element).querySelector('section[aria-label="Consulta SQL"]')).toBeNull();
+    expect(shadow(element).querySelector('button[aria-label="Ver la consulta SQL"]')).toBeNull();
+  });
+  describe("modal SQL", () => {
+    const withSql = (): Response =>
+      sse([
+        ["turn.started", { turn_id: "t3", conversation_id: "c3" }],
+        [
+          "sql",
+          {
+            sql: "select total from ventas",
+            dialect: "sqlite",
+            origin: "llm",
+            summary_table: null,
+            filters_applied: [],
+          },
+        ],
+        ["answer", { text: "Vendiste 10." }],
+        ["turn.completed", { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 }],
+      ]);
+
+    async function ask(attributes: Record<string, string> = {}) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => withSql()),
+      );
+      const element = mount(attributes);
+      element.getToken = async () => jwt({ exp: 9_999_999_999, ds: "ds-1" });
+      const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(textarea, "ventas{Enter}");
+      await waitFor(() => expect(shadow(element).textContent).toContain("Vendiste 10."));
+      return element;
+    }
+
+    it("se monta dentro del Shadow DOM, no en document.body, y se cierra", async () => {
+      const element = await ask();
+      const root = shadow(element);
+      await userEvent.click(root.querySelector('button[aria-label="Ver la consulta SQL"]')!);
+
+      const dialog = await waitFor(() => {
+        const found = root.querySelector('[role="dialog"]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(root.querySelector(".askyourdata-root")?.contains(dialog)).toBe(true);
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+      // El formateador del SQL se carga de forma diferida: espera a que aparezca.
+      await waitFor(() => expect(dialog.textContent).toMatch(/SELECT\s+total\s+FROM\s+ventas/));
+
+      await userEvent.click(within(dialog).getByText("Cerrar"));
+      await waitFor(() => expect(root.querySelector('[role="dialog"]')).toBeNull());
+    });
+
+    it("con show-sql=false no hay icono ni modal ni el SQL en ninguna parte", async () => {
+      const element = await ask({ "show-sql": "false" });
+      const root = shadow(element);
+      expect(root.querySelector('button[aria-label="Ver la consulta SQL"]')).toBeNull();
+      expect(root.querySelector('[role="dialog"]')).toBeNull();
+      expect(root.textContent).not.toContain("select total");
+      expect(document.body.textContent).not.toContain("select total");
+    });
   });
 });

@@ -19,6 +19,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["../frontend/src/*"],
+      "write-excel-file/browser": ["./node_modules/write-excel-file/browser/index.d.ts"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

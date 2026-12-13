@@ -20,7 +20,7 @@ from app.db.session import make_engine
 from app.demo.seed import generar
 from app.engine.executor import QueryExecutor
 from app.engine.guard import GuardCache
-from app.llm.gateway import Gateway, ProviderConfig
+from app.llm.gateway import Gateway, GatewayError, ProviderConfig
 from app.llm.routing import Candidate, Router
 from app.observability import metrics
 from app.semantic.schema import SemanticModel, parse_semantic_model
@@ -60,7 +60,7 @@ def query_executor() -> Iterator[QueryExecutor]:
 
 
 def _datasource(
-    session: Session, *, privacy: str = "aggregates", execute: bool = True
+    session: Session, *, privacy: str = "aggregates", execute: bool = True, analysis: bool = False
 ) -> Datasource:
     datasource = Datasource(
         name="demo",
@@ -68,6 +68,7 @@ def _datasource(
         url_encrypted=b"no-se-usa",
         execute=execute,
         privacy=privacy,
+        analysis=analysis,
     )
     session.add(datasource)
     session.commit()
@@ -547,27 +548,27 @@ def test_el_turno_genera_un_span_por_etapa_con_proveedor_tokens_y_tabla(
         query_executor,
     )
     orchestrator.tracer = provider.get_tracer("prueba")
-    turns_before = _sample("chatwithdata_turns_total", {"outcome": "ok"})
+    turns_before = _sample("askyourdata_turns_total", {"outcome": "ok"})
 
     events = _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
 
     spans = {s.name: s for s in exporter.get_finished_spans()}
     for stage in ("planner", "builder", "guard", "executor", "answer"):
-        assert f"chatwithdata.{stage}" in spans, stage
-    turn = spans["chatwithdata.turn"]
+        assert f"askyourdata.{stage}" in spans, stage
+    turn = spans["askyourdata.turn"]
     assert all(
         s.parent is not None and s.parent.span_id == turn.context.span_id
         for name, s in spans.items()
-        if name != "chatwithdata.turn"
+        if name != "askyourdata.turn"
     )
-    planner = spans["chatwithdata.planner"].attributes or {}
+    planner = spans["askyourdata.planner"].attributes or {}
     assert planner["llm.provider"] == "fake" and planner["llm.model"] == "fake-1"
     assert int(planner["llm.tokens.input"]) > 0
-    assert "ventas_diarias" in str((spans["chatwithdata.executor"].attributes or {})["db.tables"])
+    assert "ventas_diarias" in str((spans["askyourdata.executor"].attributes or {})["db.tables"])
     turn_attributes = turn.attributes or {}
-    assert turn_attributes["chatwithdata.turn_id"] == _of(events, "turn.started")[0]["turn_id"]
-    assert turn_attributes["chatwithdata.outcome"] == "ok"
-    assert _sample("chatwithdata_turns_total", {"outcome": "ok"}) == turns_before + 1
+    assert turn_attributes["askyourdata.turn_id"] == _of(events, "turn.started")[0]["turn_id"]
+    assert turn_attributes["askyourdata.outcome"] == "ok"
+    assert _sample("askyourdata_turns_total", {"outcome": "ok"}) == turns_before + 1
 
 
 def test_un_rechazo_del_guardian_se_cuenta_en_las_metricas(
@@ -583,15 +584,15 @@ def test_un_rechazo_del_guardian_se_cuenta_en_las_metricas(
         demo_url,
         query_executor,
     )
-    rejections = _sample("chatwithdata_guard_rejections_total", {})
-    errors = _sample("chatwithdata_turns_total", {"outcome": "error"})
+    rejections = _sample("askyourdata_guard_rejections_total", {})
+    errors = _sample("askyourdata_turns_total", {"outcome": "error"})
 
     _turn(orchestrator, conversation, "Borra las facturas")
 
     assert (
-        _sample("chatwithdata_guard_rejections_total", {}) == rejections + 2
+        _sample("askyourdata_guard_rejections_total", {}) == rejections + 2
     )  # intento y reparación
-    assert _sample("chatwithdata_turns_total", {"outcome": "error"}) == errors + 1
+    assert _sample("askyourdata_turns_total", {"outcome": "error"}) == errors + 1
 
 
 DATE_FILTER_PLAN = {
@@ -694,3 +695,141 @@ def test_conserva_la_dimension_que_la_pregunta_nombra(
     session.refresh(conversation)
     assert conversation.last_plan is not None
     assert conversation.last_plan["dimensions"] == ["sucursales.ciudad"]
+
+
+# --------------------------------------------------------------------------- análisis (#250)
+
+COMPARA = {**METRIC_PLAN, "compare_previous": True}
+ANALISIS_IA = "Las ventas se movieron frente al período anterior."
+
+
+def _compara(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    gateway: Gateway,
+    **fuente: Any,
+) -> tuple[list[Event], Datasource, Conversation]:
+    datasource = _datasource(session, **fuente)
+    conversation = _conversation(session, datasource)
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+    return _turn(orchestrator, conversation, "¿Cómo vamos?"), datasource, conversation
+
+
+def test_sin_interruptor_el_flujo_no_cambia(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    events, _, _ = _compara(
+        session, model, demo_url, query_executor, _gateway(COMPARA, "Listo.", ANALISIS_IA)
+    )
+
+    types = _types(events)
+    assert "analysis" not in types and "analysis.delta" not in types
+    assert types[-1] == "turn.completed"
+
+
+def test_analisis_llega_despues_de_la_respuesta_y_antes_del_cierre(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    gateway = _gateway(COMPARA, "Listo.", "Las ventas cambiaron frente al mes anterior.")
+    events, _, _ = _compara(session, model, demo_url, query_executor, gateway, analysis=True)
+
+    types = _types(events)
+    assert types.index("answer") < types.index("analysis.delta") < types.index("analysis")
+    assert types.index("analysis") < types.index("turn.completed") == len(types) - 1
+    final = _of(events, "analysis")[0]
+    assert final["source"] == "llm"
+    assert "".join(d["text"] for d in _of(events, "analysis.delta")).strip() == final["text"]
+    assert _of(events, "turn.completed")[0]["usage"]["tokens_in"] > 0
+
+
+def test_analisis_persiste_el_evento_y_los_hechos_pero_no_los_deltas(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    gateway = _gateway(COMPARA, "Listo.", "Las ventas cambiaron frente al mes anterior.")
+    events, _, _ = _compara(session, model, demo_url, query_executor, gateway, analysis=True)
+
+    message = session.scalars(select(Message).where(Message.role == "assistant")).one()
+    assert message.events is not None
+    stored = [e["type"] for e in message.events]
+    assert "analysis" in stored and "analysis.delta" not in stored and "answer.delta" not in stored
+    saved = next(e for e in message.events if e["type"] == "analysis")
+    assert saved["data"] == _of(events, "analysis")[0]
+    assert saved["facts"] and {"kind", "value", "detail"} <= set(saved["facts"][0])
+
+
+def test_analisis_con_fallo_del_proveedor_usa_la_plantilla(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    class FallaEnAnalisis(Gateway):
+        streams = 0
+
+        def stream(self, messages: list[dict[str, str]], **params: Any) -> Iterator[Any]:
+            type(self).streams += 1
+            if type(self).streams == 2:  # la primera es `answer`, la segunda `analysis`
+                raise GatewayError("provider_error", "El proveedor no responde.")
+            return super().stream(messages, **params)
+
+    gateway = FallaEnAnalisis(
+        ProviderConfig("fake", "fake-1", {"responses": [json.dumps(COMPARA), "Listo."]})
+    )
+    events, _, _ = _compara(session, model, demo_url, query_executor, gateway, analysis=True)
+
+    types = _types(events)
+    assert "error" not in types and types[-1] == "turn.completed"
+    final = _of(events, "analysis")[0]
+    assert final["source"] == "template" and final["text"]
+    assert "analysis.delta" not in types
+
+
+def test_analisis_con_cifra_inventada_usa_la_plantilla(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    gateway = _gateway(COMPARA, "Listo.", "Las ventas subieron 987654321 pesos.")
+    events, _, _ = _compara(session, model, demo_url, query_executor, gateway, analysis=True)
+
+    final = _of(events, "analysis")[0]
+    assert final["source"] == "template" and "987654321" not in final["text"]
+
+
+def test_analisis_en_nivel_schema_es_plantilla_sin_llamar_al_modelo(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    gateway = _gateway(COMPARA, "no debe usarse")
+    events, _, _ = _compara(
+        session, model, demo_url, query_executor, gateway, privacy="schema", analysis=True
+    )
+
+    types = _types(events)
+    assert "analysis.delta" not in types
+    assert _of(events, "analysis")[0]["source"] == "template"
+    assert gateway._fake is not None and gateway._fake.calls == 1  # solo «Entender»
+
+
+def test_sin_filas_que_analizar_no_hay_analisis(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    gateway = _gateway(METRIC_PLAN, "Listo.", ANALISIS_IA)  # una sola fila: sin hechos
+    events, _, _ = _compara(session, model, demo_url, query_executor, gateway, analysis=True)
+
+    assert "analysis" not in _types(events) and _types(events)[-1] == "turn.completed"
+
+
+def test_cerrar_el_turno_durante_el_analisis_guarda_lo_ya_emitido(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, analysis=True)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(COMPARA, "Listo.", "Las ventas cambiaron frente al mes anterior.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    stream = orchestrator.run(conversation, "¿Cómo vamos?")
+    for event in stream:
+        if event.type == "analysis.delta":
+            break
+    stream.close()  # cancelación o plazo del turno
+
+    message = session.scalars(select(Message).where(Message.role == "assistant")).one()
+    stored = [e["type"] for e in message.events or []]
+    assert "answer" in stored and "analysis" not in stored and "turn.completed" not in stored

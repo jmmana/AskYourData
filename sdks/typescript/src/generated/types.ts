@@ -164,6 +164,7 @@ export interface ConversationUpdate {
 }
 
 export interface DatasourceCreate {
+  analysis?: boolean;
   dialect: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery";
   execute?: boolean;
   max_rows?: number;
@@ -174,6 +175,7 @@ export interface DatasourceCreate {
 }
 
 export interface DatasourceOut {
+  analysis?: boolean;
   dialect: string;
   execute: boolean;
   id: string;
@@ -190,6 +192,7 @@ export interface DatasourceOut {
 
 /** Todos los campos son opcionales; ``url`` solo se reemplaza si se envía. */
 export interface DatasourceUpdate {
+  analysis?: boolean | null;
   dialect?: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery" | null;
   execute?: boolean | null;
   max_rows?: number | null;
@@ -197,6 +200,18 @@ export interface DatasourceUpdate {
   privacy?: "schema" | "aggregates" | "samples" | null;
   timeout_seconds?: number | null;
   url?: string | null;
+}
+
+export interface DemoOut {
+  approx_seconds: number;
+  approx_size_mb: number;
+  datasource_id?: string | null;
+  description: string;
+  id: string;
+  name: string;
+  status: "available" | "loaded";
+  tables: number;
+  uses_internet?: boolean;
 }
 
 export interface DiagramCreate {
@@ -438,7 +453,7 @@ export interface ProviderCreate {
   name: string;
   params?: Record<string, unknown>;
   secrets?: Record<string, string>;
-  tasks?: Array<"planner" | "sql" | "answer" | "suggest">;
+  tasks?: Array<"planner" | "sql" | "answer" | "suggest" | "analysis">;
 }
 
 export interface ProviderField {
@@ -491,7 +506,7 @@ export interface ProviderUpdate {
   name?: string | null;
   params?: Record<string, unknown> | null;
   secrets?: Record<string, string> | null;
-  tasks?: Array<"planner" | "sql" | "answer" | "suggest"> | null;
+  tasks?: Array<"planner" | "sql" | "answer" | "suggest" | "analysis"> | null;
 }
 
 export interface PublishRequest {

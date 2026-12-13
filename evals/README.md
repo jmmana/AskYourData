@@ -1,14 +1,16 @@
 # Set dorado de evaluación
 
-Preguntas con respuesta conocida para medir la exactitud de ChatWithData con cada modelo. El runner (`backend/app/eval/`, tarea aparte) compara **resultados, no texto SQL**.
+Preguntas con respuesta conocida para medir la exactitud de AskYourData con cada modelo. El runner (`backend/app/eval/`, tarea aparte) compara **resultados, no texto SQL**.
 
 ```
 evals/
 ├── README.md
-└── ventas/                  # set sobre la demo «Ventas» (examples/ventas/)
-    ├── set.yaml             # datos sobre los que se calcularon los valores: --seed y --hasta
-    ├── casos/*.yaml         # un archivo por categoría; cada archivo es una lista de casos
-    └── valores.json         # resultados esperados congelados (generado, no se edita a mano)
+├── ventas/                  # set sobre la demo «Ventas» (examples/ventas/)
+│   ├── set.yaml             # datos sobre los que se calcularon los valores: --seed y --hasta
+│   ├── casos/*.yaml         # un archivo por categoría; cada archivo es una lista de casos
+│   └── valores.json         # resultados esperados congelados (generado, no se edita a mano)
+├── omnicanal/               # set sobre la demo «Comercio omnicanal» (examples/omnicanal/), mismo formato
+└── recorded/                # planes grabados por set (ventas.yaml, omnicanal.yaml)
 ```
 
 ## Los datos: `set.yaml`
@@ -21,6 +23,15 @@ minimos: { es: 60, en: 20 }                 # casos mínimos por idioma
 ```
 
 «Hoy» en las preguntas es `dataset.hasta` (miércoles 25 de noviembre de 2026), igual que en la tabla del resolutor de [docs/FLUJO_CONVERSACIONAL.md](../docs/FLUJO_CONVERSACIONAL.md#resolutor-de-períodos). Cambiar `seed` o `hasta` invalida los valores: hay que revisar los SQL y volver a congelar.
+
+### Set «omnicanal»
+
+`evals/omnicanal/` evalúa el dataset ampliado ([docs/DEMO_OMNICANAL.md](../docs/DEMO_OMNICANAL.md)) con `seed: 42` y `hasta: 2026-11-25`. Su `set.yaml` añade tres campos opcionales: `dataset.generador: omnicanal` (qué generador crea la base; por defecto `ventas`), `modelo` (modelo semántico del set, desde la raíz del repo) y `etiquetas_obligatorias`. Cubre las 15 métricas del catálogo, períodos, filtros, aclaraciones, seguimientos, fuera de alcance, SQL libre, jerarquías de más de 3 niveles (geografía, catálogo de 4 niveles, organización con `jefe_id`, logística) y joins largos (etiqueta `join-profundo`, hasta 7 saltos). Los casos de **rol** (`casos/roles.yaml`) llevan `role` y `context` propios: p. ej. `gerente_sucursal` con `{"user": {"sucursales": [4, 5]}}`, cuyo SQL esperado lleva el filtro escrito a mano. Hoy ese rol no filtra `factura_detalle` ni `pagos` (issue #287), así que ningún caso las consulta sin pasar por `facturas`.
+
+```bash
+uv run python -m app.eval.golden --validar --estricto --dir ../evals/omnicanal
+uv run python -m app.eval.recorded --set ../evals/omnicanal
+```
 
 ## Un caso
 
@@ -43,6 +54,7 @@ minimos: { es: 60, en: 20 }                 # casos mínimos por idioma
 | `question` | sí | Pregunta final del usuario |
 | `previous` | no | Preguntas previas del hilo. El runner las ejecuta antes y `question` es el seguimiento («¿Y por sucursal?») |
 | `answers` | no | Lo que el usuario responde a cada aclaración, en orden. Solo con `expect`: el caso termina con respuesta tras aclarar |
+| `role`, `context` | no | Rol y contexto de usuario (`{"user": {...}}`) con los que se hace este caso; por defecto, los del set |
 | `tags` | sí | Al menos una. Sirven para reportar exactitud por categoría |
 | `expect.sql` | uno de tres | SQL **escrito a mano**, de solo lectura (`SELECT`/`WITH`), con fechas literales, que da la respuesta correcta |
 | `expect.ordered` | no | Por defecto las filas se comparan sin orden |
@@ -74,13 +86,13 @@ Al escribir SQL a mano: cuenta solo facturas `PAGADA` salvo que la pregunta pida
 
 ## Runner por proveedor
 
-Corre todos los casos contra cada proveedor guardado en la base de la app (los de `chatwithdata.yaml` quedan ahí al arrancar), por la misma ruta que el chat. Desde `backend/`:
+Corre todos los casos contra cada proveedor guardado en la base de la app (los de `askyourdata.yaml` quedan ahí al arrancar), por la misma ruta que el chat. Desde `backend/`:
 
 ```bash
 uv run python -m app.eval run --set evals/ventas --providers claude,deepseek
 ```
 
-`--providers` son nombres de proveedor (su `id` en `chatwithdata.yaml`).
+`--providers` son nombres de proveedor (su `id` en `askyourdata.yaml`).
 
 **Control de gasto.** Con proveedores reales (todo `kind` distinto de `fake`) el comando es un **ensayo por defecto**: imprime cuántas llamadas haría (cota superior: 2 por turno) y para qué proveedores y modelos, y sale con 0 sin llamar a nadie. Para ejecutar de verdad:
 
@@ -103,7 +115,18 @@ Otras opciones: `--model` (modelo semántico, por defecto `examples/ventas/seman
 El proveedor grabado ejecuta todos los casos sin conexión ni credenciales:
 
 ```bash
-uv run python -m app.eval.recorded
+uv run python -m app.eval.recorded                       # todos los sets (ventas y omnicanal)
+uv run python -m app.eval.recorded --set ../evals/omnicanal
 ```
 
-`evals/recorded/ventas.yaml` enumera cada caso y su tipo de plan. Los planes SQL usan el SQL de referencia del propio caso; los casos de aclaración y fuera de alcance reproducen esos resultados esperados. Los casos con respuestas primero emiten la aclaración grabada y luego reproducen la pregunta y la respuesta antes de devolver el plan final. Las preguntas previas de seguimientos usan una consulta fija. Esto comprueba el flujo del agente, el guardián, la ejecución y la comparación de resultados con entradas deterministas; no evalúa la interpretación de lenguaje natural de un modelo. El comando exige que la grabación cubra exactamente los casos del set, falla si el flujo queda desalineado o incompleto y devuelve error si la exactitud es menor al 100 %. Si `GITHUB_STEP_SUMMARY` está definido, añade allí el reporte Markdown.
+Sin `--set` corre todos los sets, cada uno con su fixture `evals/recorded/<nombre del set>.yaml`; el reporte trae la exactitud por etiqueta (categoría) de cada set. `evals/recorded/ventas.yaml` enumera cada caso y su tipo de plan. Los planes SQL usan el SQL de referencia del propio caso; los casos de aclaración y fuera de alcance reproducen esos resultados esperados. Los casos con respuestas primero emiten la aclaración grabada y luego reproducen la pregunta y la respuesta antes de devolver el plan final. Las preguntas previas de seguimientos usan una consulta fija. Esto comprueba el flujo del agente, el guardián, la ejecución y la comparación de resultados con entradas deterministas; no evalúa la interpretación de lenguaje natural de un modelo. El comando exige que la grabación cubra exactamente los casos del set, falla si el flujo queda desalineado o incompleto y devuelve error si la exactitud es menor al 100 %. Si `GITHUB_STEP_SUMMARY` está definido, añade allí el reporte Markdown.
+
+## Evaluación grabada del análisis
+
+`evals/recorded/analisis.yaml` reúne los casos del análisis del resultado ([ADR 0010](../docs/adr/0010-analisis-del-resultado.md)): cada uno ejecuta su `sql` sobre la demo del set, calcula los hechos y pasa por el `AnalysisWriter` real con un proveedor que reproduce un `borrador` fijo (sin red ni tokens). Hay casos grabados (es/en, serie, canal, plantilla) y adversariales: cifras inventadas, prompt-injection en un valor del resultado, columna oculta, resultado de más de 50 filas y los tres niveles de privacidad.
+
+```bash
+cd backend && uv run python -m app.eval.analysis
+```
+
+Puntuación objetiva por caso: toda cifra del texto sale de los hechos o del resultado, sin causalidad inventada, sin valores de columnas ocultas en el prompt ni en el texto, filas enviadas según el nivel y el tope de 50, y la fuente (`llm` o `template`) y el aviso esperados. Sale con código 1 si algún caso falla. `pytest` lo ejecuta (`tests/eval/test_analysis_eval.py`).

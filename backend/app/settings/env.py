@@ -1,4 +1,4 @@
-"""Configuración del entorno (variables `CHATWITHDATA_*`)."""
+"""Configuración del entorno (variables `ASKYOURDATA_*`)."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -9,12 +9,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # Una variable vacía cuenta como no definida: CHATWITHDATA_SECRET_KEY="" no es una llave.
+    # Una variable vacía cuenta como no definida: ASKYOURDATA_SECRET_KEY="" no es una llave.
     model_config = SettingsConfigDict(
-        env_prefix="CHATWITHDATA_", extra="ignore", env_ignore_empty=True
+        env_prefix="ASKYOURDATA_", extra="ignore", env_ignore_empty=True
     )
 
-    database_url: str = "sqlite:///./chatwithdata.db"
+    database_url: str = "sqlite:///./askyourdata.db"
     secret_key: SecretStr | None = None
     secret_key_previous: SecretStr | None = None
     config: Path | None = None
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "json"
     otel_endpoint: str | None = None
-    otel_service_name: str = "chatwithdata"
+    otel_service_name: str = "askyourdata"
     # Sin token `/metrics` responde 404; con token exige `Authorization: Bearer <token>`.
     metrics_token: SecretStr | None = None
 
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     def _secret_key_en_produccion(self) -> Self:
         if self.env == "production" and self.secret_key is None:
             raise ValueError(
-                "CHATWITHDATA_SECRET_KEY es obligatoria cuando CHATWITHDATA_ENV=production"
+                "ASKYOURDATA_SECRET_KEY es obligatoria cuando ASKYOURDATA_ENV=production"
             )
         return self
 

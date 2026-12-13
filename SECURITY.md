@@ -1,12 +1,12 @@
 # Política de seguridad
 
-ChatWithData se ubica entre personas, modelos de IA y bases de datos empresariales: los reportes de seguridad tienen la máxima prioridad.
+AskYourData se ubica entre personas, modelos de IA y bases de datos empresariales: los reportes de seguridad tienen la máxima prioridad.
 
 ## Cómo reportar una vulnerabilidad
 
 **No abras un issue público.** Usa el reporte privado de GitHub:
 
-1. Ve a la pestaña [**Security**](https://github.com/jmmana/ChatWithData/security) del repositorio.
+1. Ve a la pestaña [**Security**](https://github.com/jmmana/AskYourData/security) del repositorio.
 2. Haz clic en **Report a vulnerability**.
 3. Describe el problema, cómo reproducirlo y su impacto.
 

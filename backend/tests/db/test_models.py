@@ -72,7 +72,7 @@ def test_migraciones_coinciden_con_los_modelos(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     url = f"sqlite:///{tmp_path / 'migrada.db'}"
-    monkeypatch.setenv("CHATWITHDATA_DATABASE_URL", url)
+    monkeypatch.setenv("ASKYOURDATA_DATABASE_URL", url)
     config = _alembic_config()
 
     command.upgrade(config, "head")

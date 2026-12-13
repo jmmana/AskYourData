@@ -1,6 +1,6 @@
 # Seguridad
 
-ChatWithData pone un modelo de IA entre las personas y la base de datos de la empresa. Eso exige asumir que **la IA se va a equivocar y que alguien va a intentar engañarla**. Ninguna garantía de seguridad depende de que el modelo obedezca.
+AskYourData pone un modelo de IA entre las personas y la base de datos de la empresa. Eso exige asumir que **la IA se va a equivocar y que alguien va a intentar engañarla**. Ninguna garantía de seguridad depende de que el modelo obedezca.
 
 Para reportar una vulnerabilidad: [SECURITY.md](../SECURITY.md).
 
@@ -43,7 +43,17 @@ Se implementa con sqlglot sobre el **árbol sintáctico**, nunca con expresiones
 
 Los dos casos marcados con **con** son la razón de recorrer el árbol completo: a simple vista parecen consultas de lectura.
 
-El guardián se implementa con **[sqlguardllm](https://github.com/jmmana/sqlguardllm)** (`pip install sqlguardllm`), la librería independiente que nació de este diseño: ChatWithData arma su política desde el modelo semántico y comparte sus reglas, los códigos de violación y la [galería de ataques](https://github.com/jmmana/sqlguardllm/blob/main/docs/ATTACK_GALLERY.md).
+El guardián se implementa con **[sqlguardllm](https://github.com/jmmana/sqlguardllm)** (`pip install sqlguardllm`), la librería independiente que nació de este diseño: AskYourData arma su política desde el modelo semántico y comparte sus reglas, los códigos de violación y la [galería de ataques](https://github.com/jmmana/sqlguardllm/blob/main/docs/ATTACK_GALLERY.md).
+
+**Versión usada:** sqlguardllm **1.1.x** (`sqlguardllm>=1.1,<2` en `backend/pyproject.toml`, fijada en `backend/uv.lock`). Desde 1.0 la API del guardián y los códigos de violación siguen SemVer ([política de estabilidad](https://github.com/jmmana/sqlguardllm/blob/main/docs/STABILITY.md)). Solo usamos el núcleo estable: no activamos las funciones experimentales de 1.1 (consejos de consulta, clases de datos sensibles, modo sombra, catálogo de consultas verificadas, comprobación de plan ni enmascarado).
+
+**Qué garantiza** (cada punto tiene pruebas permanentes en `backend/tests/engine/test_guard_attacks.py`):
+
+- **Una sola sentencia de solo lectura**: sin escrituras ni `SELECT … INTO`, tampoco escondidas en un CTE.
+- **Solo tablas y columnas permitidas** por el modelo semántico y el rol; las columnas ocultas se rechazan también con `SELECT *`.
+- **Filtros por rol** siempre aplicados por el guardián, aunque la consulta intente `OR 1 = 1`.
+- **Límite de filas** de la fuente en el SQL que se ejecuta.
+- **Falla cerrado**: ante un error, un atributo de usuario ausente (`missing_context`) o una función prohibida, no se ejecuta nada.
 
 Reglas:
 
@@ -96,11 +106,15 @@ Con un modelo **local** (Ollama, vLLM) nada sale de tu red, en cualquier nivel.
 
 El nivel de la fuente es el **máximo** que fija el administrador. Un interceptor en la pasarela (`backend/app/llm/privacy.py`) revisa cada llamada a la IA —`planner`, `sql`, `answer` y `suggest`— antes de que salga: clasifica lo que lleva (`schema`, `result_rows`, `sample_values`), registra las categorías y el contenido exacto enviado, y si alguna excede el nivel rechaza la llamada (`PrivacyViolation`) sin que el proveedor reciba nada. La barra superior del chat muestra el nivel de la fuente activa.
 
+## Quién ve el SQL
+
+Decisión en el [ADR 0012](adr/0012-quien-puede-ver-el-sql.md): cada rol del modelo declara `can_view_sql` (por defecto `true`). Con `false`, el backend **no emite ni guarda** el evento `sql` de sus turnos (stream, `POST /chat` e historial); la auditoría conserva `sql_final` para quien administra. `showSql` del chat embebido es solo presentación y no cuenta como control de acceso.
+
 ## Límites de uso y presupuesto
 
 Implementados en `backend/app/security/limits.py`.
 
-- **Turnos por usuario:** `CHATWITHDATA_LIMIT_TURNS_PER_MINUTE` (20 por defecto) y `CHATWITHDATA_LIMIT_TURNS_PER_DAY` (500); `0` desactiva el límite. Al superarlo: 429 `rate_limited` con `Retry-After` y el tiempo de espera en el mensaje. Ventana deslizante en memoria, por proceso.
+- **Turnos por usuario:** `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` (20 por defecto) y `ASKYOURDATA_LIMIT_TURNS_PER_DAY` (500); `0` desactiva el límite. Al superarlo: 429 `rate_limited` con `Retry-After` y el tiempo de espera en el mensaje. Ventana deslizante en memoria, por proceso.
 - **API keys:** `rate_limit_per_minute` (peticiones por minuto) y `monthly_budget_usd` de la key; 429 `rate_limited` / `budget_exceeded`.
 - **Presupuesto por proveedor:** `params.monthly_budget_usd` (USD al mes, UTC), medido con el costo de las consultas del mes. Al 80 % queda un aviso en administración (`budget_alerts`); al 100 % se usa el siguiente proveedor de la cadena de respaldo y, si no hay, 429 `budget_exceeded`.
 
@@ -117,7 +131,7 @@ Implementados en `backend/app/security/limits.py`.
 | Robo de credenciales | Leer API keys o la URL de la base | Cifrado en reposo, máscara en la API, fuera de logs, rotación de llave |
 | Fuga hacia el proveedor de IA | Filas con datos de clientes en el prompt | Niveles de privacidad por fuente; modelos locales |
 | Abuso de costo | Preguntas en bucle contra un modelo caro | Límites por usuario, por API key y por proveedor; costo visible por turno |
-| API key expuesta | Una key de integración termina en el código del navegador o en un repositorio | El chat embebido solo usa tokens de sesión cortos; prefijo `cwd_` detectable por escáneres de secretos; revocación inmediata ([INTEGRACION.md](INTEGRACION.md#la-regla-de-oro)) |
+| API key expuesta | Una key de integración termina en el código del navegador o en un repositorio | El chat embebido solo usa tokens de sesión cortos; prefijo `ayd_` detectable por escáneres de secretos; revocación inmediata ([INTEGRACION.md](INTEGRACION.md#la-regla-de-oro)) |
 | App anfitriona que asigna un rol indebido | El backend que integra declara un rol con más alcance | Techo por key: roles permitidos o rol fijo, atributos obligatorios; auditoría con la key y el usuario final ([ADR 0007](adr/0007-api-keys-y-tokens-de-sesion.md)) |
 | Chat embebido en un sitio ajeno | Otro dominio reutiliza un token de sesión | Token atado a un origen; CORS y verificación de `Origin`; vida de 15 minutos |
 
@@ -125,7 +139,7 @@ Implementados en `backend/app/security/limits.py`.
 
 Cada turno guarda: usuario, rol, fuente, pregunta, plan, SQL candidato, SQL final, filtros aplicados, tabla resumida, filas devueltas (conteo, no contenido), proveedor, modelo, tokens, costo, duración y resultado (`ok`, `rejected`, `error`), más la **versión del modelo semántico** usada. Si la llamada vino de una API key o de un token de sesión, también la key y el `external_user_id` del usuario final; la auditoría se filtra por key. Todo turno deja registro, incluso los que solo aclaran, explican o fallan antes de generar SQL. Nunca se guardan filas de resultados ni secretos. Se consulta y exporta desde la interfaz de administración.
 
-## Lo que ChatWithData no garantiza
+## Lo que AskYourData no garantiza
 
 - Que **la respuesta sea correcta**: garantiza que es segura y verificable. Por eso muestra el período, la tabla y el SQL, y por eso existe el set de evaluación.
 - Proteger datos que el usuario de base **sí** puede leer y que no se marcaron como ocultos. El modelo semántico y los permisos de la base son responsabilidad de quien los configura.

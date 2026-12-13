@@ -1,6 +1,6 @@
 """Trazas OpenTelemetry con exportador OTLP (HTTP) configurable.
 
-Sin `CHATWITHDATA_OTEL_ENDPOINT` no se instala ningún exportador y los spans son no-op.
+Sin `ASKYOURDATA_OTEL_ENDPOINT` no se instala ningún exportador y los spans son no-op.
 """
 
 import logging
@@ -24,9 +24,7 @@ def traces_url(endpoint: str) -> str:
     return base if base.endswith("/v1/traces") else f"{base}/v1/traces"
 
 
-def setup_tracing(
-    endpoint: str | None, service_name: str = "chatwithdata"
-) -> TracerProvider | None:
+def setup_tracing(endpoint: str | None, service_name: str = "askyourdata") -> TracerProvider | None:
     """Instala el proveedor global con exportador OTLP; devuelve `None` si no hay endpoint."""
     global _provider
     if not endpoint:
@@ -52,4 +50,4 @@ def shutdown_tracing() -> None:
 
 
 def get_tracer() -> trace.Tracer:
-    return trace.get_tracer("chatwithdata")
+    return trace.get_tracer("askyourdata")

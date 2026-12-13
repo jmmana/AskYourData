@@ -175,7 +175,7 @@ export function EmbeddedChat({
   const exchangeProps = { format, showSql, showReasoning, thinkingLabel: text.thinking };
 
   return (
-    <div className="chatwithdata-root">
+    <div className="askyourdata-root">
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto p-4">
         {empty ? (
           <section className="mx-auto flex max-w-xl flex-col items-center gap-4 py-8 text-center">

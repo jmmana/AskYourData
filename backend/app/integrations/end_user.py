@@ -1,7 +1,7 @@
 """Identidad del usuario final en las llamadas con API key (docs/INTEGRACION.md).
 
 La key identifica a la app que integra; el campo `user` (`id`, `role`, `attributes`) dice en
-nombre de quién se pregunta. ChatWithData confía en el backend de esa app, pero solo dentro del
+nombre de quién se pregunta. AskYourData confía en el backend de esa app, pero solo dentro del
 techo de la key: fuentes permitidas, roles permitidos (o rol fijo) y los atributos, con su tipo,
 que exigen los filtros del rol. Todo se valida antes de ejecutar nada.
 """

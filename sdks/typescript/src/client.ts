@@ -13,7 +13,7 @@ import type { CancelOut, EmbedSessionOut, EndUser } from "./generated/types.js";
 
 const API_PREFIX = "/api/v1";
 
-export interface ChatWithDataOptions {
+export interface AskYourDataOptions {
   baseUrl: string;
   /** Credencial de servidor: nunca la uses en un navegador ni en una app móvil. */
   apiKey: string;
@@ -54,7 +54,7 @@ export interface EmbedSessionParams {
   ttlSeconds?: number;
 }
 
-export class ChatWithData {
+export class AskYourData {
   private readonly baseUrl: string;
   private readonly apiKey: string;
   private readonly datasource: string | undefined;
@@ -62,7 +62,7 @@ export class ChatWithData {
   // Las respuestas siguientes de una conversación no repiten la fuente.
   private readonly conversations = new Map<string, string>();
 
-  constructor(options: ChatWithDataOptions) {
+  constructor(options: AskYourDataOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.apiKey = options.apiKey;
     this.datasource = options.datasource;

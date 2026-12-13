@@ -1,7 +1,7 @@
 """Pruebas de integración contra PostgreSQL, MySQL y SQL Server reales.
 
-Cada motor se activa con su variable de entorno (``CHATWITHDATA_IT_POSTGRES_URL``,
-``CHATWITHDATA_IT_MYSQL_URL``, ``CHATWITHDATA_IT_TSQL_URL``); sin ella sus pruebas se omiten,
+Cada motor se activa con su variable de entorno (``ASKYOURDATA_IT_POSTGRES_URL``,
+``ASKYOURDATA_IT_MYSQL_URL``, ``ASKYOURDATA_IT_TSQL_URL``); sin ella sus pruebas se omiten,
 así que ``pytest`` a secas sigue funcionando sin servicios. Las URL apuntan a una base vacía
 (en SQL Server, al servidor: la base se crea sola). El generador de la demo carga en cada motor
 los mismos datos que en SQLite, y SQLite es la referencia: todo resultado debe coincidir con el

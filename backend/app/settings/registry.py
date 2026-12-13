@@ -1,4 +1,4 @@
-"""Registro en la BD de los proveedores y fuentes declarados en `chatwithdata.yaml`."""
+"""Registro en la BD de los proveedores y fuentes declarados en `askyourdata.yaml`."""
 
 import json
 import uuid
@@ -72,6 +72,7 @@ def _apply_routing(session: Session, config: ProjectConfig) -> None:
         "sql": routing.sql,
         "answer": routing.answer,
         "suggest": routing.suggest,
+        "analysis": routing.analysis,
     }
     for p in config.ai.providers:
         provider = session.get(Provider, provider_uuid(p.id))

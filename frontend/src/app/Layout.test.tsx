@@ -23,7 +23,9 @@ beforeEach(() => {
               expires_in: 900,
               user: { ...user, is_admin: !isAdmin },
             };
-        if (url.includes("/datasources") || url.includes("/providers") || url.includes("/evals"))
+        // Con una fuente existente el chat no muestra la pantalla de primer uso.
+        if (url.endsWith("/datasources")) body = [{ id: "ds1", name: "Ventas", dialect: "sqlite" }];
+        else if (url.includes("/datasources") || url.includes("/providers") || url.includes("/evals"))
           body = [];
         else if (url.includes("/audit")) body = { items: [], total: 0, page: 1, page_size: 25 };
         return new Response(JSON.stringify(body), { status: 200 });
@@ -34,6 +36,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  document.documentElement.classList.remove("dark");
+  document.documentElement.lang = "es";
 });
 
 async function renderAt(path: string) {
@@ -100,5 +106,51 @@ describe("Layout", () => {
       await screen.findByRole("heading", { level: 1, name: "Integraciones" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Necesitas permisos de administrador")).not.toBeInTheDocument();
+  });
+
+  it("contrae y expande el menú principal conservando los enlaces accesibles", async () => {
+    await renderAt("/chat");
+    const collapseBtn = screen.getByRole("button", { name: "Contraer menú" });
+    expect(collapseBtn).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(collapseBtn);
+    const expandBtn = screen.getByRole("button", { name: "Expandir menú" });
+    expect(expandBtn).toHaveAttribute("aria-expanded", "false");
+    expect(localStorage.getItem("askyourdata.menuCollapsed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Modelo semántico" })).toBeInTheDocument();
+
+    await userEvent.click(expandBtn);
+    expect(screen.getByRole("button", { name: "Contraer menú" })).toHaveAttribute("aria-expanded", "true");
+    expect(localStorage.getItem("askyourdata.menuCollapsed")).toBe("false");
+  });
+
+  it("cambia entre tema claro y oscuro", async () => {
+    await renderAt("/chat");
+    const themeGroup = screen.getByRole("group", { name: "Tema" });
+
+    await userEvent.click(within(themeGroup).getByRole("button", { name: "Oscuro" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("askyourdata.theme")).toBe("dark");
+
+    await userEvent.click(within(themeGroup).getByRole("button", { name: "Claro" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(localStorage.getItem("askyourdata.theme")).toBe("light");
+  });
+
+  it("cambia de idioma entre español e inglés", async () => {
+    await renderAt("/chat");
+    const langGroup = screen.getByRole("group", { name: "Idioma" });
+
+    await userEvent.click(within(langGroup).getByRole("button", { name: /English/ }));
+    expect(document.documentElement.lang).toBe("en");
+    expect(localStorage.getItem("askyourdata.lang")).toBe("en");
+    expect(screen.getByRole("link", { name: "Semantic model" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "What would you like to know?" })).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole("group", { name: "Language" })).getByRole("button", { name: /Español/ }));
+    expect(document.documentElement.lang).toBe("es");
+    expect(screen.getByRole("link", { name: "Modelo semántico" })).toBeInTheDocument();
   });
 });

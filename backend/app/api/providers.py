@@ -1,7 +1,7 @@
 """Endpoints de proveedores de IA: catálogo y CRUD con secretos cifrados.
 
 Los campos `secret` del catálogo se guardan cifrados (JSON cifrado con Fernet, igual que los
-declarados en `chatwithdata.yaml`) y solo se devuelven enmascarados.
+declarados en `askyourdata.yaml`) y solo se devuelven enmascarados.
 """
 
 import json
@@ -26,7 +26,7 @@ from app.security.crypto import decrypt, encrypt, mask
 
 router = APIRouter(prefix="/providers", tags=["proveedores"])
 
-Task = Literal["planner", "sql", "answer", "suggest"]
+Task = Literal["planner", "sql", "answer", "suggest", "analysis"]
 MANAGED_BY_CONFIG = "config"
 _SPECS = {spec.kind: spec for spec in CATALOG}
 
@@ -159,7 +159,7 @@ def _ensure_editable(provider: Provider) -> None:
         raise ApiError(
             409,
             "managed_by_config",
-            "Este proveedor se define en chatwithdata.yaml y no se edita desde la API.",
+            "Este proveedor se define en askyourdata.yaml y no se edita desde la API.",
         )
 
 

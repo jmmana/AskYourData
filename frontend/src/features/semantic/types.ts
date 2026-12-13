@@ -16,6 +16,7 @@ export interface SemanticTable {
   name: string;
   description?: string | null;
   synonyms?: string[];
+  color?: string | null;
   columns?: SemanticColumn[];
 }
 
@@ -104,6 +105,8 @@ export interface SecurityRole {
   description?: string | null;
   filters?: RoleFilter[];
   hidden_tables?: string[];
+  /** Si es `false`, el backend no envía el SQL a los turnos de este rol (ADR 0012). */
+  can_view_sql?: boolean;
 }
 
 export interface SemanticSecurity {

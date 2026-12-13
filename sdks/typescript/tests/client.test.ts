@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ChatWithData, ChatWithDataError, type EndUser, type StreamEvent } from "../src/index.js";
+import { AskYourData, AskYourDataError, type EndUser, type StreamEvent } from "../src/index.js";
 
-const BASE = "https://chatwithdata.tuempresa.com";
+const BASE = "https://askyourdata.tuempresa.com";
 const KEY = "clave-de-prueba-1234";
 const USER: EndUser = { id: "u-123", role: "gerente_sucursal", attributes: { sucursales: [1, 2] } };
 
@@ -59,10 +59,10 @@ function chunked(text: string, size: number): ReadableStream<Uint8Array> {
   });
 }
 
-describe("ChatWithData", () => {
+describe("AskYourData", () => {
   it("resuelve la aclaración y recuerda la fuente de la conversación", async () => {
     const { fetch, calls } = mock((c) => json("conversation_id" in c.body ? ANSWERED : CLARIFICATION));
-    const client = new ChatWithData({ baseUrl: `${BASE}/`, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: `${BASE}/`, apiKey: KEY, fetch });
 
     let turn = await client.chat({ message: "¿Cuánto vendí?", datasource: "ventas", user: USER });
     expect(turn.status).toBe("needs_clarification");
@@ -78,7 +78,7 @@ describe("ChatWithData", () => {
 
   it("falla antes de llamar si no hay fuente", async () => {
     const { fetch, calls } = mock(() => json({}));
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
     await expect(client.chat({ message: "hola", user: USER })).rejects.toThrow(/datasource/);
     expect(calls).toHaveLength(0);
   });
@@ -87,7 +87,7 @@ describe("ChatWithData", () => {
     const { fetch, calls } = mock(
       () => new Response(chunked(SSE, 7), { headers: { "content-type": "text/event-stream" } }),
     );
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
 
     let text = "";
     const types: string[] = [];
@@ -108,7 +108,7 @@ describe("ChatWithData", () => {
   it("tolera CRLF y un evento final sin línea en blanco", async () => {
     const raw = 'event: error\r\ndata: {"code":"x","message":"m","recoverable":true}\r\n\r\nevent: answer\r\ndata: {"text":"hola"}';
     const { fetch } = mock(() => new Response(chunked(raw, 5)));
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
     const events: StreamEvent[] = [];
     for await (const e of client.chatStream({ datasource: "ventas", message: "x", user: USER })) {
       events.push(e);
@@ -116,12 +116,37 @@ describe("ChatWithData", () => {
     expect(events.map((e) => e.type)).toEqual(["error", "answer"]);
   });
 
-  it("convierte los errores HTTP en ChatWithDataError", async () => {
+  it("tipa analysis.delta y analysis, y funciona sin ellos", async () => {
+    const answer = 'event: answer\ndata: {"text":"hola"}\n\n';
+    const done = 'event: turn.completed\ndata: {"usage":{"tokens_in":1,"tokens_out":1,"cost_usd":0}}\n\n';
+    const raw =
+      answer +
+      'event: analysis.delta\ndata: {"text":"Subió "}\n\n' +
+      'event: analysis\ndata: {"text":"Subió 12 %.","source":"llm"}\n\n' +
+      done;
+    const run = async (body: string): Promise<StreamEvent[]> => {
+      const { fetch } = mock(() => new Response(chunked(body, 7)));
+      const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
+      const events: StreamEvent[] = [];
+      for await (const e of client.chatStream({ datasource: "ventas", message: "x", user: USER })) {
+        events.push(e);
+      }
+      return events;
+    };
+    const events = await run(raw);
+    expect(events.map((e) => e.type)).toEqual(["answer", "analysis.delta", "analysis", "turn.completed"]);
+    const analysis = events.find((e) => e.type === "analysis");
+    expect(analysis?.type === "analysis" && analysis.data.source).toBe("llm");
+    const sin = await run(answer + done);
+    expect(sin.map((e) => e.type)).toEqual(["answer", "turn.completed"]);
+  });
+
+  it("convierte los errores HTTP en AskYourDataError", async () => {
     const error = { code: "role_not_allowed", message: "Rol no permitido", details: {} };
     const { fetch } = mock(() => json({ error }, 403));
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
     const failure = await client.chat({ message: "x", datasource: "ventas", user: USER }).catch((e) => e);
-    expect(failure).toBeInstanceOf(ChatWithDataError);
+    expect(failure).toBeInstanceOf(AskYourDataError);
     expect(failure).toMatchObject({ status: 403, code: "role_not_allowed" });
     await expect(
       client.chatStream({ message: "x", datasource: "ventas", user: USER }).next(),
@@ -130,7 +155,7 @@ describe("ChatWithData", () => {
 
   it("emite tokens de sesión para el chat embebido", async () => {
     const { fetch, calls } = mock(() => json({ token: "tok", expires_at: "2026-11-28T10:15:00Z" }));
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
     const session = await client.createEmbedSession({
       datasource: "ventas",
       origin: "https://portal.tuempresa.com",
@@ -149,7 +174,7 @@ describe("ChatWithData", () => {
 
   it("cancela un turno", async () => {
     const { fetch, calls } = mock(() => json({ turn_id: "t1", status: "cancelled" }));
-    const client = new ChatWithData({ baseUrl: BASE, apiKey: KEY, fetch });
+    const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
     expect((await client.cancel("t1")).status).toBe("cancelled");
     expect(calls[0]?.url).toBe(`${BASE}/api/v1/chat/t1/cancel`);
   });

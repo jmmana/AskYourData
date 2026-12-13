@@ -126,7 +126,7 @@ describe("ChatPage", () => {
     stubApi();
     renderPage();
     expect(
-      await screen.findByRole("button", { name: "Muéstrame ventas netas de este mes" }),
+      await screen.findByRole("button", { name: /Muéstrame ventas netas de este mes/ }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("combobox", { name: "Fuente de datos" })).toHaveValue("ds1");
     expect(screen.getByRole("combobox", { name: "Modelo de IA" })).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("ChatPage", () => {
     const calls = stubApi({ isAdmin: false });
     renderPage();
     expect(
-      await screen.findByRole("button", { name: "Muéstrame ventas netas de este mes" }),
+      await screen.findByRole("button", { name: /Muéstrame ventas netas de este mes/ }),
     ).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith("/metrics"))).toBe(true);
     expect(calls.some((c) => c.url.endsWith("/semantic"))).toBe(false);
@@ -149,7 +149,7 @@ describe("ChatPage", () => {
     const calls = stubApi();
     renderPage();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Muéstrame ticket promedio" }),
+      await screen.findByRole("button", { name: /Muéstrame ticket promedio/ }),
     );
     expect(await screen.findByText("Vendiste 10.")).toBeInTheDocument();
     expect(chatBody(calls)).toMatchObject({ datasource_id: "ds1", message: "Muéstrame ticket promedio" });

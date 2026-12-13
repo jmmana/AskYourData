@@ -20,6 +20,7 @@ from app.integrations.api_keys import (
     create_api_key,
     get_principal,
     hash_secret,
+    looks_like_api_key,
     parse_api_key,
     require_scope,
     revoke_api_key,
@@ -30,7 +31,7 @@ from app.security.auth import AuthError, create_access_token, hash_password
 
 @pytest.fixture(autouse=True)
 def _entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CHATWITHDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
+    monkeypatch.setenv("ASKYOURDATA_SECRET_KEY", "llave-de-prueba-" + "x" * 32)
 
 
 @pytest.fixture
@@ -94,7 +95,7 @@ def test_formato_y_secreto_de_al_menos_32_bytes(session: Session) -> None:
     parsed = parse_api_key(secret)
     assert parsed is not None
     prefix, raw_secret = parsed
-    assert secret.startswith("cwd_")
+    assert secret.startswith("ayd_")
     assert prefix == api_key.prefix
     assert len(raw_secret) >= 43  # token_urlsafe(32)
 
@@ -141,7 +142,32 @@ def test_key_valida_autentica_y_registra_ultimo_uso(session: Session) -> None:
     assert found.last_used_at is not None
 
 
-@pytest.mark.parametrize("mal", ["", "cwd_", "cwd_abc", "otra_abc_def", "cwd__x", "cwd_a_"])
+def test_key_con_prefijo_anterior_cwd_se_sigue_verificando(session: Session) -> None:
+    legacy = ApiKey(
+        name="Heredada",
+        prefix="cwd_abc123",
+        secret_hash=hash_secret("secreto-viejo"),
+        scopes=["chat"],
+    )
+    session.add(legacy)
+    session.commit()
+    assert looks_like_api_key("cwd_abc123_secreto-viejo")
+    assert parse_api_key("cwd_abc123_secreto-viejo") == ("cwd_abc123", "secreto-viejo")
+    assert authenticate_api_key(session, "cwd_abc123_secreto-viejo").id == legacy.id
+    with pytest.raises(AuthError):
+        authenticate_api_key(session, "cwd_abc123_otro")
+
+
+def test_las_keys_nuevas_usan_el_prefijo_ayd(session: Session) -> None:
+    api_key, secret = create_api_key(session, name="Nueva", scopes=["chat"])
+    assert api_key.prefix.startswith("ayd_")
+    assert looks_like_api_key(secret)
+    assert not looks_like_api_key("otra_abc_def")
+
+
+@pytest.mark.parametrize(
+    "mal", ["", "ayd_", "ayd_abc", "cwd_", "cwd_abc", "otra_abc_def", "cwd__x", "ayd_a_", "cwd_a_"]
+)
 def test_formato_incorrecto_es_401(session: Session, mal: str) -> None:
     with pytest.raises(AuthError) as exc:
         authenticate_api_key(session, mal)
@@ -150,7 +176,12 @@ def test_formato_incorrecto_es_401(session: Session, mal: str) -> None:
 
 def test_secreto_incorrecto_o_key_inexistente_es_401(session: Session) -> None:
     api_key, secret = create_api_key(session, name="Portal", scopes=["chat"])
-    for bad in (f"{api_key.prefix}_otro-secreto", "cwd_noexiste_secreto", secret + "x"):
+    for bad in (
+        f"{api_key.prefix}_otro-secreto",
+        "ayd_noexiste_secreto",
+        "cwd_noexiste_secreto",
+        secret + "x",
+    ):
         with pytest.raises(AuthError) as exc:
             authenticate_api_key(session, bad)
         assert exc.value.status_code == 401
@@ -320,7 +351,7 @@ def test_cli_crea_lista_y_revoca(engine: Engine, capsys: pytest.CaptureFixture[s
     )
     assert code == 0
     secret = capsys.readouterr().out.strip()
-    assert secret.startswith("cwd_")
+    assert secret.startswith("ayd_")
     with Session(engine) as s:
         key = s.query(ApiKey).one()
         assert key.scopes == ["chat", "embed"]
@@ -348,4 +379,4 @@ def test_cli_rechaza_alcance_invalido(engine: Engine, capsys: pytest.CaptureFixt
 
     assert cli.main(["keys", "create", "--name", "x", "--scopes", "admin"], factory) == 1
     assert "Alcances desconocidos" in capsys.readouterr().err
-    assert cli.main(["keys", "revoke", "cwd_noexiste"], factory) == 1
+    assert cli.main(["keys", "revoke", "ayd_noexiste"], factory) == 1

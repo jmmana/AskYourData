@@ -33,7 +33,7 @@ def test_ida_y_vuelta() -> None:
 
 def test_llave_equivocada_falla_con_mensaje_claro() -> None:
     token = encrypt("x", make_cipher("a"))
-    with pytest.raises(SecretKeyError, match="CHATWITHDATA_SECRET_KEY"):
+    with pytest.raises(SecretKeyError, match="ASKYOURDATA_SECRET_KEY"):
         decrypt(token, make_cipher("b"))
 
 
@@ -63,7 +63,7 @@ def test_get_cipher_usa_settings_y_previous() -> None:
 
 def test_produccion_sin_llave_falla() -> None:
     settings = Settings.model_construct(secret_key=None, secret_key_previous=None, env="production")
-    with pytest.raises(SecretKeyError, match="CHATWITHDATA_SECRET_KEY"):
+    with pytest.raises(SecretKeyError, match="ASKYOURDATA_SECRET_KEY"):
         resolve_secret_key(settings)
 
 

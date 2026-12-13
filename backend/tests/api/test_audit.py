@@ -98,7 +98,7 @@ def _add_run(
 def seeded(factory: sessionmaker[Session], admin: User) -> Datasource:
     with factory() as session:
         datasource = Datasource(name="ventas", dialect="sqlite", url_encrypted=b"x")
-        key = ApiKey(id=KEY_ID, name="CRM", prefix="cwd_abc", secret_hash="0" * 64)
+        key = ApiKey(id=KEY_ID, name="CRM", prefix="ayd_abc", secret_hash="0" * 64)
         session.add_all([datasource, key])
         session.commit()
         _add_run(session, datasource, datetime(2026, 11, 1, 10, tzinfo=UTC), user_id=admin.id)

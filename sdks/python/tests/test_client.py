@@ -5,10 +5,12 @@ import json
 import httpx
 import pytest
 
-from chatwithdata import (
+from askyourdata import (
+    AnalysisDeltaEvent,
+    AnalysisEvent,
     AnswerDeltaEvent,
-    ChatWithData,
-    ChatWithDataError,
+    AskYourData,
+    AskYourDataError,
     EndUser,
     ErrorEvent,
     SqlEvent,
@@ -16,9 +18,9 @@ from chatwithdata import (
     TurnStartedEvent,
     UnknownEvent,
 )
-from chatwithdata.events import parse_sse
+from askyourdata.events import parse_sse
 
-BASE = "https://chatwithdata.tuempresa.com"
+BASE = "https://askyourdata.tuempresa.com"
 KEY = "clave-de-prueba-1234"
 USER = EndUser(id="u-123", role="gerente_sucursal", attributes={"sucursales": [1, 2]})
 
@@ -63,7 +65,7 @@ SSE = (
 
 def make_client(
     handler: httpx.MockTransport | None = None, datasource: str | None = None
-) -> tuple[ChatWithData, list[httpx.Request]]:
+) -> tuple[AskYourData, list[httpx.Request]]:
     seen: list[httpx.Request] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -82,7 +84,7 @@ def make_client(
         return httpx.Response(404, json={"error": {"code": "nope", "message": "no", "details": {}}})
 
     http = httpx.Client(transport=handler or httpx.MockTransport(respond))
-    return ChatWithData(BASE, KEY, datasource=datasource, http_client=http), seen
+    return AskYourData(BASE, KEY, datasource=datasource, http_client=http), seen
 
 
 def test_ejemplo_de_la_documentacion() -> None:
@@ -146,10 +148,10 @@ def test_errores_http() -> None:
         return httpx.Response(403, json={"error": error})
 
     client, _ = make_client(httpx.MockTransport(deny))
-    with pytest.raises(ChatWithDataError) as info:
+    with pytest.raises(AskYourDataError) as info:
         client.chat("hola", datasource="ventas", user=USER)
     assert info.value.status_code == 403 and info.value.code == "role_not_allowed"
-    with pytest.raises(ChatWithDataError) as info:
+    with pytest.raises(AskYourDataError) as info:
         list(client.chat_stream("hola", datasource="ventas", user=USER))
     assert info.value.code == "role_not_allowed"
 
@@ -180,3 +182,30 @@ def test_parse_sse_tolera_crlf_y_evento_incompleto() -> None:
     assert final[0].type == "answer"
     malformed = list(parse_sse(["event: answer", 'data: {"nada": 1}', ""]))
     assert isinstance(malformed[0], UnknownEvent)
+
+
+def test_evento_de_analisis_tipado_y_stream_sin_el() -> None:
+    raw = [
+        "event: answer",
+        'data: {"text": "hola"}',
+        "",
+        "event: analysis.delta",
+        'data: {"text": "Subió "}',
+        "",
+        "event: analysis",
+        'data: {"text": "Subió 12 %.", "source": "template"}',
+        "",
+        "event: turn.completed",
+        'data: {"usage": {"tokens_in": 1, "tokens_out": 1, "cost_usd": 0.0}}',
+        "",
+    ]
+    events = list(parse_sse(raw))
+    assert [e.type for e in events] == ["answer", "analysis.delta", "analysis", "turn.completed"]
+    assert isinstance(events[1], AnalysisDeltaEvent) and events[1].data.text == "Subió "
+    assert isinstance(events[2], AnalysisEvent) and events[2].data.source == "template"
+    # Sin el evento (backend anterior) el stream sigue siendo válido.
+    sin = list(parse_sse(raw[:3] + raw[9:]))
+    assert [e.type for e in sin] == ["answer", "turn.completed"]
+    # Una fuente desconocida no rompe: cae a UnknownEvent.
+    raro = list(parse_sse(["event: analysis", 'data: {"text": "x", "source": "otra"}', ""]))
+    assert isinstance(raro[0], UnknownEvent)

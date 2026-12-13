@@ -1,6 +1,6 @@
 # Proveedores de IA
 
-ChatWithData no depende de ningún proveedor. Usa [LiteLLM](https://github.com/BerriAI/litellm) como pasarela única ([ADR 0002](adr/0002-litellm-como-pasarela-de-ia.md)): cada proveedor es una entrada del catálogo con sus campos, y cambiar de uno a otro es configuración.
+AskYourData no depende de ningún proveedor. Usa [LiteLLM](https://github.com/BerriAI/litellm) como pasarela única ([ADR 0002](adr/0002-litellm-como-pasarela-de-ia.md)): cada proveedor es una entrada del catálogo con sus campos, y cambiar de uno a otro es configuración.
 
 ## Formas de conectarse
 
@@ -62,7 +62,7 @@ Los modelos se listan desde `GET {api_base}/api/tags` en Ollama y desde `GET {ap
 
 ## GitHub Copilot y GitHub Models
 
-**ChatWithData no ofrece ninguno de los dos.**
+**AskYourData no ofrece ninguno de los dos.**
 
 | Camino | Estado |
 |---|---|
@@ -81,6 +81,7 @@ No todas las tareas necesitan el mismo modelo. Cada una puede ir a un proveedor 
 | `sql` | Escribe SQL cuando no hay métrica en el catálogo | Fuerte en código y dialectos | Modelo fuerte |
 | `answer` | Redacta 2 a 4 frases con el resultado | Buena redacción, rápido | Modelo económico o local |
 | `suggest` | Sugiere descripciones y sinónimos del modelo semántico | Lotes, no es urgente | Modelo económico o local |
+| `analysis` | Redacta el análisis breve del resultado a partir de hechos calculados en código ([ADR 0010](adr/0010-analisis-del-resultado.md)) | Redacción fiel a los datos, rápido | Modelo económico o local |
 
 ```yaml
 ai:
@@ -89,10 +90,11 @@ ai:
     sql: claude
     answer: deepseek
     suggest: local
+    analysis: deepseek
     fallback: [deepseek, local]
 ```
 
-**Respaldo (fallback):** si el proveedor de una tarea falla por autenticación, cuota, tiempo de espera o error 5xx, se intenta el siguiente de `fallback` y queda registrado en el razonamiento («Claude no respondió; usé DeepSeek»). Un plan **inválido** no dispara el respaldo: se reintenta con el mismo proveedor y el error. Tampoco `model_not_found`: es un error de configuración. Sin asignación, la tarea usa el proveedor predeterminado. El orquestador emite un `step` con `status: warning` por cada respaldo. La asignación se guarda con `PUT /api/v1/providers/routing` o se declara en `chatwithdata.yaml`; la implementación está en `backend/app/llm/routing.py`.
+**Respaldo (fallback):** si el proveedor de una tarea falla por autenticación, cuota, tiempo de espera o error 5xx, se intenta el siguiente de `fallback` y queda registrado en el razonamiento («Claude no respondió; usé DeepSeek»). Un plan **inválido** no dispara el respaldo: se reintenta con el mismo proveedor y el error. Tampoco `model_not_found`: es un error de configuración. Sin asignación, la tarea usa el proveedor predeterminado. El orquestador emite un `step` con `status: warning` por cada respaldo. La asignación se guarda con `PUT /api/v1/providers/routing` o se declara en `askyourdata.yaml`; la implementación está en `backend/app/llm/routing.py`.
 
 ## Probar conexión
 
@@ -122,10 +124,10 @@ Las columnas ocultas nunca salen, en ningún nivel. Detalle en [SEGURIDAD.md](SE
 
 ## Credenciales
 
-- Se guardan **cifradas** (Fernet) en la base de la app con la llave `CHATWITHDATA_SECRET_KEY`; se rotan con `CHATWITHDATA_SECRET_KEY_PREVIOUS` (MultiFernet).
+- Se guardan **cifradas** (Fernet) en la base de la app con la llave `ASKYOURDATA_SECRET_KEY`; se rotan con `ASKYOURDATA_SECRET_KEY_PREVIOUS` (MultiFernet).
 - La API **nunca** las devuelve: solo una máscara (`sk-…a1b2`).
 - No se escriben en logs ni en la auditoría.
-- En `chatwithdata.yaml` se referencian como `${VARIABLE}`; nunca en claro.
+- En `askyourdata.yaml` se referencian como `${VARIABLE}`; nunca en claro.
 
 ## Costo y uso
 

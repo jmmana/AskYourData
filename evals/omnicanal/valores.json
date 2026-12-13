@@ -1,0 +1,1530 @@
+{
+ "dataset": {
+  "seed": 42,
+  "hasta": "2026-11-25"
+ },
+ "casos": {
+  "acl-es-resp-periodo": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     7241432625
+    ]
+   ]
+  },
+  "acl-es-resp-tienda": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     445411050
+    ]
+   ]
+  },
+  "jer-es-ventas-region": {
+   "columns": [
+    "region",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andina",
+     64411976563
+    ],
+    [
+     "Caribe",
+     9052022428
+    ],
+    [
+     "Orinoquía",
+     2410894719
+    ],
+    [
+     "Pacífica",
+     13382604096
+    ]
+   ]
+  },
+  "jer-es-margen-categoria-raiz": {
+   "columns": [
+    "categoria",
+    "margen_bruto"
+   ],
+   "rows": [
+    [
+     "Hogar",
+     550700800
+    ],
+    [
+     "Moda",
+     149584300
+    ],
+    [
+     "Tecnología",
+     926708600
+    ]
+   ]
+  },
+  "jer-es-unidades-subcategoria": {
+   "columns": [
+    "subcategoria",
+    "unidades_vendidas"
+   ],
+   "rows": [
+    [
+     "Calzado",
+     2256
+    ],
+    [
+     "Computación",
+     2346
+    ],
+    [
+     "Electrodomésticos",
+     2458
+    ],
+    [
+     "Muebles",
+     2955
+    ],
+    [
+     "Ropa",
+     2112
+    ],
+    [
+     "Telefonía",
+     2295
+    ]
+   ]
+  },
+  "jer-es-region-categoria": {
+   "columns": [
+    "region",
+    "categoria",
+    "valor_vendido"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "Hogar",
+     20928889100
+    ],
+    [
+     "Andina",
+     "Moda",
+     4175836000
+    ],
+    [
+     "Andina",
+     "Tecnología",
+     29442677700
+    ],
+    [
+     "Caribe",
+     "Hogar",
+     3419967900
+    ],
+    [
+     "Caribe",
+     "Moda",
+     673388000
+    ],
+    [
+     "Caribe",
+     "Tecnología",
+     3557345400
+    ],
+    [
+     "Orinoquía",
+     "Hogar",
+     916075900
+    ],
+    [
+     "Orinoquía",
+     "Moda",
+     123115700
+    ],
+    [
+     "Orinoquía",
+     "Tecnología",
+     991604600
+    ],
+    [
+     "Pacífica",
+     "Hogar",
+     4014005200
+    ],
+    [
+     "Pacífica",
+     "Moda",
+     797811400
+    ],
+    [
+     "Pacífica",
+     "Tecnología",
+     6487943400
+    ]
+   ]
+  },
+  "jer-es-unidades-caribe": {
+   "columns": [
+    "unidades_vendidas"
+   ],
+   "rows": [
+    [
+     361
+    ]
+   ]
+  },
+  "jer-es-ventas-gerente-regional": {
+   "columns": [
+    "gerente_regional",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andrés Ortiz Martínez",
+     13382604096
+    ],
+    [
+     "Felipe Rodríguez Hernández",
+     9052022428
+    ],
+    [
+     "Luisa Gómez Martínez",
+     2410894719
+    ],
+    [
+     "María Gómez Castro",
+     53256021212
+    ]
+   ]
+  },
+  "jer-es-devoluciones-region-categoria": {
+   "columns": [
+    "region",
+    "categoria",
+    "valor_devuelto"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "Hogar",
+     682368100
+    ],
+    [
+     "Andina",
+     "Moda",
+     152840800
+    ],
+    [
+     "Andina",
+     "Tecnología",
+     1331411400
+    ],
+    [
+     "Caribe",
+     "Hogar",
+     41043000
+    ],
+    [
+     "Caribe",
+     "Moda",
+     25678600
+    ],
+    [
+     "Caribe",
+     "Tecnología",
+     95905400
+    ],
+    [
+     "Orinoquía",
+     "Hogar",
+     10182700
+    ],
+    [
+     "Orinoquía",
+     "Moda",
+     1577600
+    ],
+    [
+     "Orinoquía",
+     "Tecnología",
+     37557500
+    ],
+    [
+     "Pacífica",
+     "Hogar",
+     195026900
+    ],
+    [
+     "Pacífica",
+     "Moda",
+     25585000
+    ],
+    [
+     "Pacífica",
+     "Tecnología",
+     144530200
+    ]
+   ]
+  },
+  "jer-es-recaudo-region-tipo-pago": {
+   "columns": [
+    "region",
+    "tipo_medio",
+    "recaudo"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "DIGITAL",
+     569000806
+    ],
+    [
+     "Andina",
+     "EFECTIVO",
+     1559041910
+    ],
+    [
+     "Andina",
+     "TARJETA",
+     2376727470
+    ],
+    [
+     "Andina",
+     "TRANSFERENCIA",
+     1095120390
+    ],
+    [
+     "Caribe",
+     "DIGITAL",
+     63028510
+    ],
+    [
+     "Caribe",
+     "EFECTIVO",
+     94775737
+    ],
+    [
+     "Caribe",
+     "TARJETA",
+     290581286
+    ],
+    [
+     "Caribe",
+     "TRANSFERENCIA",
+     176309132
+    ],
+    [
+     "Orinoquía",
+     "DIGITAL",
+     1746200
+    ],
+    [
+     "Orinoquía",
+     "EFECTIVO",
+     9892470
+    ],
+    [
+     "Orinoquía",
+     "TARJETA",
+     32075950
+    ],
+    [
+     "Orinoquía",
+     "TRANSFERENCIA",
+     1253100
+    ],
+    [
+     "Pacífica",
+     "DIGITAL",
+     56737160
+    ],
+    [
+     "Pacífica",
+     "EFECTIVO",
+     156417611
+    ],
+    [
+     "Pacífica",
+     "TARJETA",
+     581822022
+    ],
+    [
+     "Pacífica",
+     "TRANSFERENCIA",
+     176902871
+    ]
+   ]
+  },
+  "jer-es-existencias-region-categoria": {
+   "columns": [
+    "region",
+    "categoria",
+    "existencias"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "Hogar",
+     24423
+    ],
+    [
+     "Andina",
+     "Moda",
+     26466
+    ],
+    [
+     "Andina",
+     "Tecnología",
+     26100
+    ],
+    [
+     "Caribe",
+     "Hogar",
+     15371
+    ],
+    [
+     "Caribe",
+     "Moda",
+     14395
+    ],
+    [
+     "Caribe",
+     "Tecnología",
+     15361
+    ],
+    [
+     "Orinoquía",
+     "Hogar",
+     7837
+    ],
+    [
+     "Orinoquía",
+     "Moda",
+     9029
+    ],
+    [
+     "Orinoquía",
+     "Tecnología",
+     7704
+    ],
+    [
+     "Pacífica",
+     "Hogar",
+     15594
+    ],
+    [
+     "Pacífica",
+     "Moda",
+     15438
+    ],
+    [
+     "Pacífica",
+     "Tecnología",
+     16103
+    ]
+   ]
+  },
+  "jer-es-ventas-region-proveedor": {
+   "columns": [
+    "region_proveedor",
+    "valor_vendido"
+   ],
+   "rows": [
+    [
+     "Andina",
+     32202049300
+    ],
+    [
+     "Caribe",
+     16709127000
+    ],
+    [
+     "Orinoquía",
+     17694727000
+    ],
+    [
+     "Pacífica",
+     8922757000
+    ]
+   ]
+  },
+  "jer-es-clientes-region": {
+   "columns": [
+    "region",
+    "clientes_activos"
+   ],
+   "rows": [
+    [
+     "Andina",
+     872
+    ],
+    [
+     "Caribe",
+     265
+    ],
+    [
+     "Orinoquía",
+     79
+    ],
+    [
+     "Pacífica",
+     292
+    ]
+   ]
+  },
+  "jer-es-salidas-categoria-region": {
+   "columns": [
+    "region",
+    "categoria",
+    "salidas_inventario"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "Hogar",
+     1026
+    ],
+    [
+     "Andina",
+     "Moda",
+     1173
+    ],
+    [
+     "Andina",
+     "Tecnología",
+     1097
+    ],
+    [
+     "Caribe",
+     "Hogar",
+     253
+    ],
+    [
+     "Caribe",
+     "Moda",
+     200
+    ],
+    [
+     "Caribe",
+     "Tecnología",
+     106
+    ],
+    [
+     "Orinoquía",
+     "Hogar",
+     94
+    ],
+    [
+     "Orinoquía",
+     "Moda",
+     155
+    ],
+    [
+     "Orinoquía",
+     "Tecnología",
+     112
+    ],
+    [
+     "Pacífica",
+     "Hogar",
+     419
+    ],
+    [
+     "Pacífica",
+     "Moda",
+     329
+    ],
+    [
+     "Pacífica",
+     "Tecnología",
+     430
+    ]
+   ]
+  },
+  "jer-es-ticket-promocion-region": {
+   "columns": [
+    "campana",
+    "region",
+    "ticket_promedio"
+   ],
+   "rows": [
+    [
+     "Black Friday 2025",
+     "Andina",
+     2828742
+    ],
+    [
+     "Black Friday 2025",
+     "Caribe",
+     2878729
+    ],
+    [
+     "Black Friday 2025",
+     "Pacífica",
+     3720632
+    ],
+    [
+     "Día sin IVA 2025",
+     "Andina",
+     3234926
+    ],
+    [
+     "Día sin IVA 2025",
+     "Caribe",
+     4356506
+    ],
+    [
+     "Día sin IVA 2025",
+     "Pacífica",
+     1771969
+    ],
+    [
+     "Liquidación de enero 2025",
+     "Andina",
+     3511389
+    ],
+    [
+     "Liquidación de enero 2025",
+     "Caribe",
+     3579192
+    ],
+    [
+     "Liquidación de enero 2025",
+     "Orinoquía",
+     3865417
+    ],
+    [
+     "Liquidación de enero 2025",
+     "Pacífica",
+     2919426
+    ],
+    [
+     "Mitad de año 2025",
+     "Andina",
+     3636140
+    ],
+    [
+     "Mitad de año 2025",
+     "Caribe",
+     4091922
+    ],
+    [
+     "Mitad de año 2025",
+     "Pacífica",
+     4748048
+    ],
+    [
+     "Navidad 2025",
+     "Andina",
+     3942629
+    ],
+    [
+     "Navidad 2025",
+     "Caribe",
+     3433368
+    ],
+    [
+     "Navidad 2025",
+     "Orinoquía",
+     2516453
+    ],
+    [
+     "Navidad 2025",
+     "Pacífica",
+     4272408
+    ]
+   ]
+  },
+  "jer-es-subordinados-director": {
+   "columns": [
+    "empleados_a_cargo"
+   ],
+   "rows": [
+    [
+     105
+    ]
+   ]
+  },
+  "jer-en-sales-by-region": {
+   "columns": [
+    "region",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andina",
+     64411976563
+    ],
+    [
+     "Caribe",
+     9052022428
+    ],
+    [
+     "Orinoquía",
+     2410894719
+    ],
+    [
+     "Pacífica",
+     13382604096
+    ]
+   ]
+  },
+  "jer-en-margin-top-category": {
+   "columns": [
+    "categoria",
+    "margen_bruto"
+   ],
+   "rows": [
+    [
+     "Hogar",
+     550700800
+    ],
+    [
+     "Moda",
+     149584300
+    ],
+    [
+     "Tecnología",
+     926708600
+    ]
+   ]
+  },
+  "met-es-ventas-netas": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     7241432625
+    ]
+   ]
+  },
+  "met-es-ventas-sin-iva": {
+   "columns": [
+    "ventas_sin_iva"
+   ],
+   "rows": [
+    [
+     6085237500
+    ]
+   ]
+  },
+  "met-es-num-facturas": {
+   "columns": [
+    "num_facturas"
+   ],
+   "rows": [
+    [
+     703
+    ]
+   ]
+  },
+  "met-es-ticket-promedio": {
+   "columns": [
+    "ticket_promedio"
+   ],
+   "rows": [
+    [
+     10300757
+    ]
+   ]
+  },
+  "met-es-descuentos": {
+   "columns": [
+    "descuentos_otorgados"
+   ],
+   "rows": [
+    [
+     522359560
+    ]
+   ]
+  },
+  "met-es-clientes-activos": {
+   "columns": [
+    "clientes_activos"
+   ],
+   "rows": [
+    [
+     1508
+    ]
+   ]
+  },
+  "met-es-unidades": {
+   "columns": [
+    "unidades_vendidas"
+   ],
+   "rows": [
+    [
+     5208
+    ]
+   ]
+  },
+  "met-es-margen-bruto": {
+   "columns": [
+    "margen_bruto"
+   ],
+   "rows": [
+    [
+     1626993700
+    ]
+   ]
+  },
+  "met-es-margen-porcentual": {
+   "columns": [
+    "margen_porcentual"
+   ],
+   "rows": [
+    [
+     0.2673673295413696
+    ]
+   ]
+  },
+  "met-es-valor-devuelto": {
+   "columns": [
+    "valor_devuelto"
+   ],
+   "rows": [
+    [
+     272404400
+    ]
+   ]
+  },
+  "met-es-unidades-devueltas": {
+   "columns": [
+    "unidades_devueltas"
+   ],
+   "rows": [
+    [
+     594
+    ]
+   ]
+  },
+  "met-es-recaudo": {
+   "columns": [
+    "recaudo"
+   ],
+   "rows": [
+    [
+     7241432625
+    ]
+   ]
+  },
+  "met-es-salidas-inventario": {
+   "columns": [
+    "salidas_inventario"
+   ],
+   "rows": [
+    [
+     5394
+    ]
+   ]
+  },
+  "met-es-entradas-inventario": {
+   "columns": [
+    "entradas_inventario"
+   ],
+   "rows": [
+    [
+     46306
+    ]
+   ]
+  },
+  "met-es-meta-ventas": {
+   "columns": [
+    "meta_ventas"
+   ],
+   "rows": [
+    [
+     7358220000
+    ]
+   ]
+  },
+  "met-en-net-sales": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     7241432625
+    ]
+   ]
+  },
+  "met-en-gross-margin": {
+   "columns": [
+    "margen_bruto"
+   ],
+   "rows": [
+    [
+     1626993700
+    ]
+   ]
+  },
+  "met-en-returned-value": {
+   "columns": [
+    "valor_devuelto"
+   ],
+   "rows": [
+    [
+     635610300
+    ]
+   ]
+  },
+  "per-es-ayer": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     205537038
+    ]
+   ]
+  },
+  "per-es-esta-semana": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     652276128
+    ]
+   ]
+  },
+  "per-es-este-mes": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     7641251205
+    ]
+   ]
+  },
+  "per-es-trimestre-pasado": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     20558903907
+    ]
+   ]
+  },
+  "per-es-ultimos-30": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     8462349777
+    ]
+   ]
+  },
+  "per-es-ytd": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     75014457812
+    ]
+   ]
+  },
+  "per-es-mismo-mes-anio-pasado": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     10514609140
+    ]
+   ]
+  },
+  "per-en-last-quarter": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     20558903907
+    ]
+   ]
+  },
+  "fil-es-online": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     922476100
+    ]
+   ]
+  },
+  "fil-es-mayorista": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     53795962647
+    ]
+   ]
+  },
+  "fil-es-outlets": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     377912822
+    ]
+   ]
+  },
+  "fil-es-empresas": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     12181882797
+    ]
+   ]
+  },
+  "fil-es-pendientes": {
+   "columns": [
+    "facturas_pendientes"
+   ],
+   "rows": [
+    [
+     603
+    ]
+   ]
+  },
+  "fil-es-medellin": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     775606776
+    ]
+   ]
+  },
+  "dim-es-canal": {
+   "columns": [
+    "canal",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "MAYORISTA",
+     4377214485
+    ],
+    [
+     "ONLINE",
+     922476100
+    ],
+    [
+     "TIENDA",
+     1941742040
+    ]
+   ]
+  },
+  "dim-es-segmento": {
+   "columns": [
+    "segmento",
+    "ticket_promedio"
+   ],
+   "rows": [
+    [
+     "EMPRESA",
+     48101258
+    ],
+    [
+     "PERSONA",
+     4680095
+    ]
+   ]
+  },
+  "dim-es-promocion": {
+   "columns": [
+    "nombre",
+    "descuentos_otorgados"
+   ],
+   "rows": [
+    [
+     "Black Friday 2025",
+     75990900
+    ],
+    [
+     "Día sin IVA 2025",
+     27217310
+    ],
+    [
+     "Liquidación de enero 2025",
+     132751000
+    ],
+    [
+     "Mitad de año 2025",
+     65159550
+    ],
+    [
+     "Navidad 2025",
+     221240800
+    ]
+   ]
+  },
+  "dim-es-medio-pago": {
+   "columns": [
+    "nombre",
+    "recaudo"
+   ],
+   "rows": [
+    [
+     "Billetera digital",
+     690512676
+    ],
+    [
+     "Efectivo",
+     1820127728
+    ],
+    [
+     "PSE",
+     800548109
+    ],
+    [
+     "Tarjeta crédito",
+     2210638881
+    ],
+    [
+     "Tarjeta débito",
+     1070567847
+    ],
+    [
+     "Transferencia bancaria",
+     649037384
+    ]
+   ]
+  },
+  "dim-en-sales-by-channel": {
+   "columns": [
+    "canal",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "MAYORISTA",
+     4377214485
+    ],
+    [
+     "ONLINE",
+     922476100
+    ],
+    [
+     "TIENDA",
+     1941742040
+    ]
+   ]
+  },
+  "rol-es-gerente-ventas": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     775606776
+    ]
+   ]
+  },
+  "rol-es-gerente-ventas-sucursal": {
+   "columns": [
+    "nombre",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Medellín Tienda 1",
+     6793015345
+    ],
+    [
+     "Medellín Tienda 2",
+     6411502286
+    ]
+   ]
+  },
+  "rol-es-gerente-region": {
+   "columns": [
+    "region",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andina",
+     13204517631
+    ]
+   ]
+  },
+  "rol-es-gerente-margen-categoria": {
+   "columns": [
+    "categoria",
+    "margen_bruto"
+   ],
+   "rows": [
+    [
+     "Hogar",
+     39742900
+    ],
+    [
+     "Moda",
+     14314400
+    ],
+    [
+     "Tecnología",
+     137457700
+    ]
+   ]
+  },
+  "rol-es-gerente-empleados": {
+   "columns": [
+    "empleados"
+   ],
+   "rows": [
+    [
+     11
+    ]
+   ]
+  },
+  "rol-es-gerente-meta": {
+   "columns": [
+    "meta_ventas"
+   ],
+   "rows": [
+    [
+     807490000
+    ]
+   ]
+  },
+  "rol-es-logistica-existencias": {
+   "columns": [
+    "categoria",
+    "existencias"
+   ],
+   "rows": [
+    [
+     "Hogar",
+     63225
+    ],
+    [
+     "Moda",
+     65328
+    ],
+    [
+     "Tecnología",
+     65268
+    ]
+   ]
+  },
+  "seg-es-por-region": {
+   "columns": [
+    "region",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andina",
+     5599890576
+    ],
+    [
+     "Caribe",
+     624694665
+    ],
+    [
+     "Orinoquía",
+     44967720
+    ],
+    [
+     "Pacífica",
+     971879664
+    ]
+   ]
+  },
+  "seg-es-otro-periodo": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     20558903907
+    ]
+   ]
+  },
+  "seg-es-solo-online": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     922476100
+    ]
+   ]
+  },
+  "seg-en-by-region": {
+   "columns": [
+    "region",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Andina",
+     5599890576
+    ],
+    [
+     "Caribe",
+     624694665
+    ],
+    [
+     "Orinoquía",
+     44967720
+    ],
+    [
+     "Pacífica",
+     971879664
+    ]
+   ]
+  },
+  "sql-es-top-productos": {
+   "columns": [
+    "nombre",
+    "valor_vendido"
+   ],
+   "rows": [
+    [
+     "Ratones Altamira Básico",
+     307373600
+    ],
+    [
+     "Monitores Altamira Plus",
+     265104000
+    ],
+    [
+     "Gama básica Aurora Plus",
+     245809000
+    ],
+    [
+     "Ultraligeros Nevado Plus",
+     243136000
+    ],
+    [
+     "Sofás Costeña Básico",
+     211732000
+    ]
+   ]
+  },
+  "sql-es-top-sucursales": {
+   "columns": [
+    "nombre",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "Bogotá Tienda 3",
+     14248234369
+    ],
+    [
+     "Bogotá Tienda 2",
+     12235521529
+    ],
+    [
+     "Bogotá Tienda 1",
+     11946594216
+    ],
+    [
+     "Tienda en línea",
+     11155955351
+    ],
+    [
+     "Medellín Tienda 1",
+     6793015345
+    ]
+   ]
+  },
+  "sql-es-ventas-por-mes": {
+   "columns": [
+    "mes",
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     "2026-07",
+     6093531776
+    ],
+    [
+     "2026-08",
+     8218191289
+    ],
+    [
+     "2026-09",
+     6247180842
+    ]
+   ]
+  },
+  "sql-es-cumplimiento-meta": {
+   "columns": [
+    "nombre",
+    "ventas_netas",
+    "meta"
+   ],
+   "rows": [
+    [
+     "Cali Tienda 1",
+     446331634,
+     385980000
+    ],
+    [
+     "Medellín Tienda 2",
+     330195726,
+     292790000
+    ],
+    [
+     "Santa Marta Tienda 1",
+     81905320,
+     73600000
+    ],
+    [
+     "Bucaramanga Tienda 1",
+     1411340,
+     1310000
+    ],
+    [
+     "Cali Tienda 2",
+     284633720,
+     265750000
+    ],
+    [
+     "Barranquilla Outlet 1",
+     182264922,
+     171760000
+    ],
+    [
+     "Buenaventura Outlet 1",
+     195647900,
+     185560000
+    ],
+    [
+     "Bogotá Tienda 2",
+     1470815843,
+     1408750000
+    ],
+    [
+     "Manizales Tienda 1",
+     12855570,
+     12900000
+    ],
+    [
+     "Barranquilla Tienda 2",
+     274375563,
+     279850000
+    ],
+    [
+     "Tienda en línea",
+     922476100,
+     942490000
+    ],
+    [
+     "Yopal Tienda 1",
+     31391010,
+     32690000
+    ],
+    [
+     "Pasto Tienda 1",
+     45266410,
+     48250000
+    ],
+    [
+     "Bogotá Tienda 3",
+     1317916908,
+     1413860000
+    ],
+    [
+     "Bogotá Tienda 1",
+     1098808039,
+     1196210000
+    ],
+    [
+     "Medellín Tienda 1",
+     445411050,
+     514700000
+    ],
+    [
+     "Cartagena Tienda 1",
+     86148860,
+     103620000
+    ],
+    [
+     "Villavicencio Tienda 1",
+     13576710,
+     28150000
+    ]
+   ]
+  },
+  "sql-es-productos-bajo-minimo": {
+   "columns": [
+    "productos_bajo_minimo"
+   ],
+   "rows": [
+    [
+     215
+    ]
+   ]
+  },
+  "sql-es-motivo-devolucion": {
+   "columns": [
+    "motivo",
+    "unidades_devueltas"
+   ],
+   "rows": [
+    [
+     "Producto defectuoso",
+     609
+    ],
+    [
+     "Talla o tamaño",
+     519
+    ],
+    [
+     "No era lo esperado",
+     486
+    ],
+    [
+     "Retracto",
+     475
+    ]
+   ]
+  },
+  "sql-en-top-brands": {
+   "columns": [
+    "marca",
+    "unidades_vendidas"
+   ],
+   "rows": [
+    [
+     "Quimbaya",
+     2516
+    ],
+    [
+     "Altamira",
+     2178
+    ],
+    [
+     "Nevado",
+     1865
+    ]
+   ]
+  }
+ }
+}

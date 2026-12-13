@@ -256,3 +256,14 @@ def test_la_comprobacion_acepta_variacion_del_motor_y_cifras_de_la_plantilla(
     writer, _ = _redactar(EspiaGateway(texto), model, "aggregates", outcome)
 
     assert writer.text == texto and writer.warning is None
+
+
+def test_una_cifra_dentro_de_una_etiqueta_no_la_legitima() -> None:
+    """#290: solo cuentan las celdas numéricas, no los dígitos que vengan en un texto."""
+    from app.agent.answer import Outcome, invented_figures
+
+    resultado = Outcome(columns=["sucursal", "ventas"], rows=[["Sucursal 99999", 1500000]])
+    assert invented_figures("Sucursal 99999 vendió 1.500.000.", resultado) == ["99999"]
+    unica = Outcome(columns=["sucursal"], rows=[["Sucursal 99999"]])
+    assert invented_figures("Fue la Sucursal 99999.", unica) == ["99999"]
+    assert invented_figures("Vendió 1.500.000.", resultado) == []

@@ -6,17 +6,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
-- SDKs oficiales `chatwithdata` (Python) y `@chatwithdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
+- Guía de despliegue en producción `docs/DESPLIEGUE.md`: TLS, respaldo de la base de la app, rotación de llaves, usuario de solo lectura y réplica de lectura.
+- Análisis del resultado: tarea `analysis` en la pasarela con comprobación de cifras y plantilla de respaldo (ADR 0010), que el orquestador emite y persiste con `analysis.delta` y `analysis`; el orden del turno pasa a respuesta, resultado (tabla y gráfico) y SQL al final.
+- Demo omnicanal ampliada (ADR 0011): esquema SQLite de 18 tablas con semilla, modelo semántico con roles y métricas, evaluaciones grabadas (73 casos) y guía en `docs/DEMO_OMNICANAL.md`; elección de la demo por API y pantalla de primer uso para cargarla en el chat.
+- Frontend: tarjeta de análisis, exportación a XLSX con carga diferida y neutralización de fórmulas, visor de código intercambiable y modal de SQL (también dentro del Shadow DOM del embed).
+- El backend impone quién puede ver el SQL (`can_view_sql` por rol) y el rol `gerente_sucursal` filtra por sucursal las líneas, pagos y devoluciones.
+- Eventos de streaming `analysis.delta` `{text}` y `analysis` `{text, source: llm | template}` en el contrato (`docs/FLUJO_CONVERSACIONAL.md`, `docs/API.md`) y en los SDKs de Python (`AnalysisDeltaEvent`, `AnalysisEvent`), TypeScript y .NET. Es un cambio aditivo: los clientes que ignoran tipos desconocidos no se rompen; los SDKs `0.1.0b1`/`0.1.0-beta.1` en .NET ya los omiten y en Python los entregan como `UnknownEvent` (#252, ADR 0010). El backend ya los emite.
+- Imágenes de marca en `docs/assets/`: banner del flujo y diagrama de arquitectura (claro y oscuro) usados en `README.md` y `README.es.md`, icono del proyecto (512 y 1024 px), imagen de vista previa social (1280x640) y dos maquetas de la respuesta y del modal de SQL del chat (visión objetivo, aún no implementada; ver `docs/ROADMAP.md`).
+- SDKs oficiales `askyourdata` (Python) y `@askyourdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
+- App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/askyourdata-token` y `<askyourdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.
+- SDK de .NET (`AskYourData`, `net8.0`) en `sdks/dotnet/`, y publicación de los tres SDKs en beta con la misma versión y Trusted Publishing; las primeras betas son `askyourdata` `0.1.0b1` en PyPI y `@askyourdata/client` y `AskYourData` `0.1.0-beta.1` en npm y NuGet (`.github/workflows/publish-sdks.yml`, tags `sdk-v*`).
 
 ### Cambiado
 
-- El proyecto se llama ahora **ChatWithData** (antes ChatIApp) y vive en [jmmana/ChatWithData](https://github.com/jmmana/ChatWithData). Si venías de la v0.1.0:
-  - Variables de entorno: `CHATIAPP_*` pasa a `CHATWITHDATA_*` (por ejemplo `CHATWITHDATA_SECRET_KEY`).
-  - Archivo de configuración: `chatiapp.yaml` pasa a `chatwithdata.yaml`.
-  - Imagen: `ghcr.io/jmmana/chatiapp` pasa a `ghcr.io/jmmana/chatwithdata`; el chart de Helm está en `deploy/helm/chatwithdata`.
-  - API keys: las nuevas empiezan por `cwd_`; las `chia_` emitidas con la v0.1.0 dejan de valer y hay que crearlas de nuevo.
-  - Chat embebido: `<chatiapp-chat>` pasa a `<chatwithdata-chat>`, el script a `/embed/v1/chatwithdata.js` y las variables CSS a `--chatwithdata-*`.
-  - Métricas Prometheus: el prefijo `chatiapp_` pasa a `chatwithdata_`.
+- sqlguardllm pasa de `>=0.3.0a1,<0.4` a la versión estable **1.1.x** (`>=1.1,<2`, lockfile actualizado; sin cambios de API en `Guard`, `Policy`, `check` ni en los códigos de violación). Se añaden pruebas de ataque permanentes (`backend/tests/engine/test_guard_attacks.py`) y `docs/SEGURIDAD.md` indica la versión y las garantías (#236).
+- Documentación: `README.md` pasa a ser el principal, en inglés y con la estructura del estándar de repositorios de jmmana (por qué existe, inicio rápido ejecutado de punta a punta, qué obtienes con su estado, qué garantiza, cómo funciona, SDKs, estado del proyecto), y `README.es.md` es su versión en español; se elimina `README.en.md`. `.github/showcase.toml` declara los tres registros, para las tarjetas de descargas.
+- `docs/RELEASING-SDKS.md` reescrito con la configuración real de PyPI, npm y NuGet, la regla de versiones, cómo verificar cada registro y una tabla de problemas conocidos. Los README de los tres SDKs ahora son guías completas (instalación, inicio rápido, streaming, errores, autenticación con keys `ayd_` y compatibilidad); el índice `docs/README.md` actualizado y estados «diseño» obsoletos corregidos en la documentación.
+- `askyourdata keys create|list|revoke` dentro del contenedor se invoca con `docker compose exec askyourdata docker-entrypoint.sh askyourdata keys …` (el entrypoint carga la llave de cifrado de `/data/secret.key`); la documentación y el ejemplo de integración ya lo dicen así.
+- El proyecto se llama ahora **AskYourData** (antes ChatWithData, y antes ChatIApp) y vive en [jmmana/AskYourData](https://github.com/jmmana/AskYourData). Al ser un proyecto sin publicar, solo se leen los nombres nuevos. Si venías de una versión anterior:
+  - Variables de entorno: `CHATWITHDATA_*` (y `CHATIAPP_*` de la v0.1.0) pasan a `ASKYOURDATA_*` (por ejemplo `ASKYOURDATA_SECRET_KEY`).
+  - Archivo de configuración: `chatwithdata.yaml` pasa a `askyourdata.yaml`.
+  - Imagen: `ghcr.io/jmmana/chatwithdata` pasa a `ghcr.io/jmmana/askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
+  - API keys: las nuevas empiezan por `ayd_`. Las `cwd_` ya emitidas se siguen verificando; las `chia_` de la v0.1.0 dejan de valer y hay que crearlas de nuevo.
+  - Chat embebido: `<chatwithdata-chat>` pasa a `<askyourdata-chat>`, el script a `/embed/v1/askyourdata.js` y las variables CSS a `--askyourdata-*`.
+  - SDKs: `chatwithdata` (PyPI) pasa a `askyourdata` y `@chatwithdata/client` (npm) a `@askyourdata/client`.
+  - Métricas Prometheus: los prefijos `chatiapp_` y `chatwithdata_` pasan a `askyourdata_`.
 
 ## [0.1.0] - 2026-11-27
 
@@ -30,7 +44,7 @@ Primera versión usable: pregunta a tu base de datos en lenguaje natural y recib
 - Hub de proveedores de IA con enrutamiento por tarea y respaldo entre proveedores; Ollama local incluido.
 - Niveles de privacidad hacia el modelo (`schema`, `aggregates`, `samples`) y defensa contra inyección de prompt directa e indirecta, con pruebas.
 - Usuarios y roles, «Ver como», claves de API, auditoría y métricas Prometheus.
-- Integración en otras apps: `POST /api/v1/chat` sin streaming, chat embebible (`<chatiapp-chat>` y paquete React) con sesiones de corta duración, contrato `/api/v1` versionado con OpenAPI publicado en `docs/openapi/v1.json` y control de cambios incompatibles en CI.
+- Integración en otras apps: `POST /api/v1/chat` sin streaming, chat embebible (`<askyourdata-chat>` y paquete React) con sesiones de corta duración, contrato `/api/v1` versionado con OpenAPI publicado en `docs/openapi/v1.json` y control de cambios incompatibles en CI.
 - Pantalla de evaluación para comparar proveedores y runner de evaluación con planes grabados que corre en CI y exige 100 %.
 - Demo «Ventas (demo)» creada al arrancar; imagen única con SQLite y perfiles de Compose para PostgreSQL y Ollama; chart de Helm para Kubernetes probado en `kind`.
 - Accesibilidad AA, tema oscuro y diseño responsive, con pruebas E2E en CI.

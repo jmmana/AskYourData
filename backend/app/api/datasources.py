@@ -48,6 +48,7 @@ class DatasourceCreate(BaseModel):
     max_rows: MaxRows = 1000
     timeout_seconds: TimeoutSeconds = 30
     privacy: Privacy = "schema"
+    analysis: bool = False
 
 
 class DatasourceUpdate(BaseModel):
@@ -62,6 +63,7 @@ class DatasourceUpdate(BaseModel):
     max_rows: MaxRows | None = None
     timeout_seconds: TimeoutSeconds | None = None
     privacy: Privacy | None = None
+    analysis: bool | None = None
 
 
 class DatasourceOut(BaseModel):
@@ -73,6 +75,7 @@ class DatasourceOut(BaseModel):
     max_rows: int
     timeout_seconds: int
     privacy: str
+    analysis: bool = False
     managed_by: str
     last_test_ok: bool | None = None
     last_test_at: datetime | None = None
@@ -138,6 +141,7 @@ def _out(datasource: Datasource, cipher: MultiFernet) -> DatasourceOut:
         max_rows=datasource.max_rows,
         timeout_seconds=datasource.timeout_seconds,
         privacy=datasource.privacy,
+        analysis=datasource.analysis,
         managed_by=datasource.managed_by,
         last_test_ok=datasource.last_test_ok,
         last_test_at=datasource.last_test_at,
@@ -202,6 +206,7 @@ def create_datasource(
         max_rows=body.max_rows,
         timeout_seconds=body.timeout_seconds,
         privacy=body.privacy,
+        analysis=body.analysis,
         managed_by="ui",
     )
     session.add(datasource)

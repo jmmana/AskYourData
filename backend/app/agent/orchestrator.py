@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.analysis import AnalysisWriter, facts_payload
 from app.agent.answer import AnswerWriter
 from app.agent.answer import Outcome as _Outcome
 from app.agent.clarify import (
@@ -41,6 +42,8 @@ from app.agent.clarify import (
 from app.agent.dimensions import unrequested_dimensions
 from app.agent.entities import EntityQuestion, resolve_filters
 from app.agent.events import (
+    Analysis,
+    AnalysisDelta,
     Answer,
     ClarificationData,
     ErrorData,
@@ -178,6 +181,7 @@ class _Turn:
     sql_candidate: str | None = None  # SQL antes del guardián (auditoría)
     error_code: str | None = None
     failed: bool = False
+    analysis_facts: list[dict[str, Any]] | None = None  # hechos del análisis (se persisten)
 
 
 # --------------------------------------------------------------------------- orquestador
@@ -233,7 +237,7 @@ class Orchestrator:
             locale=settings.locale or "es-CO",
         )
 
-    def _llm(self, task: Literal["planner", "sql", "answer"]) -> LlmClient:
+    def _llm(self, task: Literal["planner", "sql", "answer", "analysis"]) -> LlmClient:
         """Pasarela de la tarea: con un `Router`, la de su cadena de respaldo."""
         inner = self.gateway.for_task(task) if isinstance(self.gateway, Router) else self.gateway
         return PrivacyGateway(inner, task, self.privacy, self.privacy_log)
@@ -303,6 +307,8 @@ class Orchestrator:
         persisted = False
         try:
             for event in self._guarded(t):
+                if event.type == "sql" and not self._can_view_sql():
+                    continue  # el SQL no sale del backend: ni al stream ni al historial
                 t.events.append(event)
                 self._observe(observer, t, event)
                 yield event
@@ -326,6 +332,11 @@ class Orchestrator:
             if not persisted:  # el consumidor cerró el generador: se guarda lo que haya
                 self._persist(t)
                 observer.finish(_totals(t.usage), t.tables, completed=False)
+
+    def _can_view_sql(self) -> bool:
+        """Si el rol del turno puede ver el SQL; sin rol o rol sin declarar, sí (ver ADR 0012)."""
+        role = next((r for r in self.model.security.roles if r.name == self.role), None)
+        return role is None or role.can_view_sql
 
     def _observer(self, t: _Turn, scope: LogScope) -> TurnObserver:
         provider = self._audit_provider()
@@ -410,10 +421,22 @@ class Orchestrator:
             return ProviderConfig("none", "none")
         return self.gateway.provider
 
+    @staticmethod
+    def _stored(t: _Turn, event: Event) -> dict[str, Any]:
+        """Evento tal como se guarda; el análisis lleva además los hechos con que se comprobó."""
+        stored = event.to_dict()
+        if event.type == "analysis" and t.analysis_facts is not None:
+            stored["facts"] = t.analysis_facts
+        return stored
+
     def _persist(self, t: _Turn) -> None:
         try:
             t.assistant.content = t.text
-            t.assistant.events = [e.to_dict() for e in t.events if e.type != "answer.delta"]
+            t.assistant.events = [
+                self._stored(t, e)
+                for e in t.events
+                if e.type not in ("answer.delta", "analysis.delta")
+            ]
             if t.last_plan is not None:
                 t.conversation.last_plan = t.last_plan
             # Auditoría: todo turno deja un registro, tenga o no consulta (solo conteos de filas).
@@ -975,6 +998,34 @@ class Orchestrator:
             yield _step("answer", "warning", notice)
         yield _step("answer", "done")
         yield from self._say(t, writer.text)
+        if self.datasource.analysis:
+            yield from self._analysis(t, outcome)
+
+    def _analysis(self, t: _Turn, outcome: _Outcome) -> Iterator[Event]:
+        """Análisis tras `answer` (ADR 0010): nunca rompe ni retrasa el turno ya respondido.
+
+        Se emiten los `analysis.delta` y, al final, `analysis` con el texto comprobado o la
+        plantilla. Si se corta el generador (cancelación o plazo) no se emite `analysis`.
+        """
+        if not outcome.executed:
+            return
+        llm = self._llm("analysis")
+        hidden = frozenset(c.name for tb in self.model.tables for c in tb.columns if c.hidden)
+        writer = AnalysisWriter(llm, self.model, self.privacy, t.question, hidden=hidden)
+        try:
+            for chunk in writer.stream(outcome):
+                yield Event(AnalysisDelta(text=chunk))
+        except Exception:
+            logger.exception("Falló el análisis del turno %s; se omite", t.assistant.id)
+            return
+        finally:
+            t.usage += writer.usage
+        if writer.warning is not None:
+            logger.warning("Análisis del turno %s: %s", t.assistant.id, writer.warning)
+        if not writer.text:
+            return
+        t.analysis_facts = facts_payload(writer.facts)
+        yield Event(Analysis(text=writer.text, source=writer.source))
 
     def _say(self, t: _Turn, text: str) -> Iterator[Event]:
         final = " ".join([text, *t.notes]) if t.notes else text

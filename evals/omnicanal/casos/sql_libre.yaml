@@ -1,0 +1,59 @@
+# Rankings y consultas libres (con desempate para que el resultado sea determinista).
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: sql-es-top-productos
+  lang: es
+  question: "Los 5 productos más vendidos en valor el mes pasado"
+  tags: [sql_libre, ranking, periodo:mes-pasado]
+  expect:
+    sql: "SELECT p.nombre, SUM(d.total_linea) AS valor_vendido FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY p.id, p.nombre ORDER BY valor_vendido DESC, p.nombre LIMIT 5"
+    ordered: true
+
+- id: sql-es-top-sucursales
+  lang: es
+  question: "Ranking de las 5 sucursales con más ventas el año pasado"
+  tags: [sql_libre, ranking, periodo:anio-pasado]
+  expect:
+    sql: "SELECT s.nombre, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY s.id, s.nombre ORDER BY ventas_netas DESC, s.nombre LIMIT 5"
+    ordered: true
+
+- id: sql-es-ventas-por-mes
+  lang: es
+  question: "Ventas por mes del trimestre pasado"
+  tags: [sql_libre, serie, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT strftime('%Y-%m', f.fecha) AS mes, SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY mes ORDER BY mes"
+    ordered: true
+
+- id: sql-es-cumplimiento-meta
+  lang: es
+  question: "Cumplimiento de la meta por sucursal en octubre: ventas frente a meta, de mayor a menor cumplimiento"
+  tags: [sql_libre, ranking, meta-ventas, periodo:mes-pasado]
+  expect:
+    sql: "SELECT s.nombre, SUM(f.total) AS ventas_netas, t.meta FROM metas_ventas t JOIN sucursales s ON s.id = t.sucursal_id JOIN facturas f ON f.sucursal_id = s.id AND f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' WHERE t.mes = '2026-10-01' GROUP BY s.id, s.nombre, t.meta ORDER BY SUM(f.total) * 1.0 / t.meta DESC, s.nombre"
+    ordered: true
+
+- id: sql-es-productos-bajo-minimo
+  lang: es
+  question: "¿Cuántos productos están por debajo del stock mínimo en alguna bodega?"
+  tags: [sql_libre, logistica]
+  expect:
+    sql: "SELECT COUNT(DISTINCT i.producto_id) AS productos_bajo_minimo FROM inventario i WHERE i.existencias < i.minimo"
+
+- id: sql-es-motivo-devolucion
+  lang: es
+  question: "Motivos de devolución del año pasado, del más frecuente al menos frecuente"
+  tags: [sql_libre, ranking, periodo:anio-pasado]
+  expect:
+    sql: "SELECT v.motivo, SUM(v.cantidad) AS unidades_devueltas FROM devoluciones v WHERE v.fecha >= '2025-01-01' AND v.fecha < '2026-01-01' GROUP BY v.motivo ORDER BY unidades_devueltas DESC, v.motivo"
+    ordered: true
+
+- id: sql-en-top-brands
+  lang: en
+  question: "Top 3 brands by units sold last quarter"
+  tags: [sql_libre, ranking, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT p.marca, SUM(d.cantidad) AS unidades_vendidas FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY p.marca ORDER BY unidades_vendidas DESC, p.marca LIMIT 3"
+    ordered: true
