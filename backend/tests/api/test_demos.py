@@ -99,3 +99,45 @@ def test_solo_administradores(factory: sessionmaker[Session]) -> None:
         assert cliente.post("/api/v1/demos/ventas").status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_activaciones_simultaneas_crean_una_sola_fuente(
+    factory: sessionmaker[Session], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    from app.demo import catalog
+
+    directory = tmp_path / "demo"
+    catalog.ensure_db(catalog.get_spec("ventas"), directory)
+    barrier = threading.Barrier(4)
+    original = catalog.find_datasource
+
+    def racing(session: Session, spec: catalog.DemoSpec) -> Datasource | None:
+        found = original(session, spec)
+        if found is None and not session.info.get("waited"):
+            session.info["waited"] = True
+            barrier.wait(timeout=10)  # todos comprueban antes de que alguien inserte
+        return found
+
+    monkeypatch.setattr(catalog, "find_datasource", racing)
+    results: list[bool] = []
+    errors: list[BaseException] = []
+
+    def worker() -> None:
+        try:
+            with factory() as session:
+                results.append(catalog.activate(session, CIPHER, "ventas", directory)[1])
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert not errors
+    assert sorted(results) == [False, False, False, True]
+    with factory() as session:
+        assert session.scalar(select(func.count()).select_from(Datasource)) == 1

@@ -6,7 +6,6 @@ idempotente: si la fuente ya existe no se crea nada.
 """
 
 import os
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -15,6 +14,7 @@ from pathlib import Path
 import yaml
 from cryptography.fernet import MultiFernet
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import Datasource
@@ -24,7 +24,6 @@ from app.semantic import store
 from app.semantic.schema import parse_semantic_model
 
 SEED = 42
-_lock = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -117,21 +116,29 @@ def activate(
 ) -> tuple[Datasource, bool]:
     """Carga la demo: devuelve la fuente y `True` si la creó, `False` si ya estaba cargada."""
     spec = get_spec(demo_id)
-    with _lock:
-        existing = find_datasource(session, spec)
-        if existing is not None:
-            return existing, False
-        path = ensure_db(spec, directory)
-        model = parse_semantic_model(yaml.safe_load(model_file(spec).read_text(encoding="utf-8")))
-        datasource = Datasource(
-            name=spec.name,
-            dialect="sqlite",
-            url_encrypted=encrypt(f"sqlite:///{path}", cipher),
-            execute=True,
-            privacy="aggregates",
-            managed_by="ui",
-        )
-        session.add(datasource)
+    existing = find_datasource(session, spec)
+    if existing is not None:
+        return existing, False
+    path = ensure_db(spec, directory)
+    model = parse_semantic_model(yaml.safe_load(model_file(spec).read_text(encoding="utf-8")))
+    datasource = Datasource(
+        name=spec.name,
+        dialect="sqlite",
+        url_encrypted=encrypt(f"sqlite:///{path}", cipher),
+        execute=True,
+        privacy="aggregates",
+        managed_by="ui",
+    )
+    session.add(datasource)
+    try:
         session.commit()
-        store.publish(session, datasource.id, model, base_version=0)
-        return datasource, True
+    except IntegrityError:
+        # La unicidad de `datasource.name` la garantiza la base: otra petición (u otro worker)
+        # ganó la carrera; se devuelve su fuente en vez de crear una segunda.
+        session.rollback()
+        winner = find_datasource(session, spec)
+        if winner is None:
+            raise
+        return winner, False
+    store.publish(session, datasource.id, model, base_version=0)
+    return datasource, True
