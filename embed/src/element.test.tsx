@@ -176,6 +176,6 @@ describe("<askyourdata-chat>", () => {
     await waitFor(() => expect(events).toHaveLength(1));
     expect(events[0]).toMatchObject({ question: "¿Qué periodo?", options: ["Hoy", "Ayer"] });
     expect(shadow(element).textContent).not.toContain("Paso interno");
-    expect(shadow(element).querySelector('section[aria-label="Consulta SQL"]')).toBeNull();
+    expect(shadow(element).querySelector('button[aria-label="Ver la consulta SQL"]')).toBeNull();
   });
 });

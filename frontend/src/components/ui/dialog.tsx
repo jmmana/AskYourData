@@ -23,10 +23,16 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  container,
+  closeLabel = "Cerrar",
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** Dónde se monta el modal; dentro de un Shadow DOM debe ser un nodo de esa raíz. */
+  container?: HTMLElement | null;
+  closeLabel?: string;
+}) {
   return (
-    <DialogPortal>
+    <DialogPortal container={container ?? undefined}>
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
@@ -38,7 +44,7 @@ function DialogContent({
         {children}
         <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 hover:opacity-100">
           <X className="size-4" />
-          <span className="sr-only">Cerrar</span>
+          <span className="sr-only">{closeLabel}</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>
