@@ -6,6 +6,8 @@ import httpx
 import pytest
 
 from askyourdata import (
+    AnalysisDeltaEvent,
+    AnalysisEvent,
     AnswerDeltaEvent,
     AskYourData,
     AskYourDataError,
@@ -180,3 +182,30 @@ def test_parse_sse_tolera_crlf_y_evento_incompleto() -> None:
     assert final[0].type == "answer"
     malformed = list(parse_sse(["event: answer", 'data: {"nada": 1}', ""]))
     assert isinstance(malformed[0], UnknownEvent)
+
+
+def test_evento_de_analisis_tipado_y_stream_sin_el() -> None:
+    raw = [
+        "event: answer",
+        'data: {"text": "hola"}',
+        "",
+        "event: analysis.delta",
+        'data: {"text": "Subió "}',
+        "",
+        "event: analysis",
+        'data: {"text": "Subió 12 %.", "source": "template"}',
+        "",
+        "event: turn.completed",
+        'data: {"usage": {"tokens_in": 1, "tokens_out": 1, "cost_usd": 0.0}}',
+        "",
+    ]
+    events = list(parse_sse(raw))
+    assert [e.type for e in events] == ["answer", "analysis.delta", "analysis", "turn.completed"]
+    assert isinstance(events[1], AnalysisDeltaEvent) and events[1].data.text == "Subió "
+    assert isinstance(events[2], AnalysisEvent) and events[2].data.source == "template"
+    # Sin el evento (backend anterior) el stream sigue siendo válido.
+    sin = list(parse_sse(raw[:3] + raw[9:]))
+    assert [e.type for e in sin] == ["answer", "turn.completed"]
+    # Una fuente desconocida no rompe: cae a UnknownEvent.
+    raro = list(parse_sse(["event: analysis", 'data: {"text": "x", "source": "otra"}', ""]))
+    assert isinstance(raro[0], UnknownEvent)

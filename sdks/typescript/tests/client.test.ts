@@ -116,6 +116,31 @@ describe("AskYourData", () => {
     expect(events.map((e) => e.type)).toEqual(["error", "answer"]);
   });
 
+  it("tipa analysis.delta y analysis, y funciona sin ellos", async () => {
+    const answer = 'event: answer\ndata: {"text":"hola"}\n\n';
+    const done = 'event: turn.completed\ndata: {"usage":{"tokens_in":1,"tokens_out":1,"cost_usd":0}}\n\n';
+    const raw =
+      answer +
+      'event: analysis.delta\ndata: {"text":"Subió "}\n\n' +
+      'event: analysis\ndata: {"text":"Subió 12 %.","source":"llm"}\n\n' +
+      done;
+    const run = async (body: string): Promise<StreamEvent[]> => {
+      const { fetch } = mock(() => new Response(chunked(body, 7)));
+      const client = new AskYourData({ baseUrl: BASE, apiKey: KEY, fetch });
+      const events: StreamEvent[] = [];
+      for await (const e of client.chatStream({ datasource: "ventas", message: "x", user: USER })) {
+        events.push(e);
+      }
+      return events;
+    };
+    const events = await run(raw);
+    expect(events.map((e) => e.type)).toEqual(["answer", "analysis.delta", "analysis", "turn.completed"]);
+    const analysis = events.find((e) => e.type === "analysis");
+    expect(analysis?.type === "analysis" && analysis.data.source).toBe("llm");
+    const sin = await run(answer + done);
+    expect(sin.map((e) => e.type)).toEqual(["answer", "turn.completed"]);
+  });
+
   it("convierte los errores HTTP en AskYourDataError", async () => {
     const error = { code: "role_not_allowed", message: "Rol no permitido", details: {} };
     const { fetch } = mock(() => json({ error }, 403));

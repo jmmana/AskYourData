@@ -263,6 +263,24 @@ public class ClientTests
     }
 
     [Fact]
+    public async Task Stream_parses_analysis_events_and_works_without_them()
+    {
+        const string answer = "event: answer\ndata: {\"text\":\"Hello\"}\n\n";
+        const string done = "event: turn.completed\ndata: {\"usage\":{\"tokens_in\":1,\"tokens_out\":1,\"cost_usd\":0}}\n\n";
+        var with = await Collect(Make(FakeHandler.Sse(string.Concat(
+            answer,
+            "event: analysis.delta\ndata: {\"text\":\"Up \"}\n\n",
+            "event: analysis\ndata: {\"text\":\"Up 12 %.\",\"source\":\"template\"}\n\n",
+            done))));
+        Assert.Equal(new[] { "answer", "analysis.delta", "analysis", "turn.completed" }, with.Select(e => e.Type).ToArray());
+        Assert.Equal("Up ", ((AnalysisDeltaEvent)with[1]).Text);
+        Assert.Equal(new AnalysisEvent("Up 12 %.", "template"), with[2]);
+
+        var without = await Collect(Make(FakeHandler.Sse(string.Concat(answer, done))));
+        Assert.Equal(new[] { "answer", "turn.completed" }, without.Select(e => e.Type).ToArray());
+    }
+
+    [Fact]
     public async Task Stream_skips_malformed_data()
     {
         var events = await Collect(Make(FakeHandler.Sse("event: answer\ndata: {oops\n\nevent: answer\ndata: {\"text\":\"ok\"}\n\n")));

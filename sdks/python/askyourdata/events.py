@@ -64,6 +64,15 @@ class AnswerData(BaseModel):
     text: str
 
 
+class AnalysisDeltaData(BaseModel):
+    text: str
+
+
+class AnalysisData(BaseModel):
+    text: str
+    source: Literal["llm", "template"]
+
+
 class ErrorData(BaseModel):
     code: str
     message: str
@@ -121,6 +130,16 @@ class AnswerEvent(BaseModel):
     data: AnswerData
 
 
+class AnalysisDeltaEvent(BaseModel):
+    type: Literal["analysis.delta"] = "analysis.delta"
+    data: AnalysisDeltaData
+
+
+class AnalysisEvent(BaseModel):
+    type: Literal["analysis"] = "analysis"
+    data: AnalysisData
+
+
 class ErrorEvent(BaseModel):
     type: Literal["error"] = "error"
     data: ErrorData
@@ -147,6 +166,8 @@ StreamEvent = (
     | ResultEvent
     | AnswerDeltaEvent
     | AnswerEvent
+    | AnalysisDeltaEvent
+    | AnalysisEvent
     | ErrorEvent
     | TurnCompletedEvent
     | UnknownEvent
@@ -161,6 +182,8 @@ _KNOWN: dict[str, type[BaseModel]] = {
     "result": ResultEvent,
     "answer.delta": AnswerDeltaEvent,
     "answer": AnswerEvent,
+    "analysis.delta": AnalysisDeltaEvent,
+    "analysis": AnalysisEvent,
     "error": ErrorEvent,
     "turn.completed": TurnCompletedEvent,
 }

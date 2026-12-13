@@ -8,6 +8,8 @@ from ._generated import SPEC_VERSION, CancelOut, EmbedSessionOut, EmbedSessionRe
 from .client import AskYourData
 from .errors import AskYourDataError
 from .events import (
+    AnalysisDeltaEvent,
+    AnalysisEvent,
     AnswerDeltaEvent,
     AnswerEvent,
     ClarificationEvent,
@@ -25,6 +27,8 @@ from .models import Turn
 
 __all__ = [
     "SPEC_VERSION",
+    "AnalysisDeltaEvent",
+    "AnalysisEvent",
     "AnswerDeltaEvent",
     "AnswerEvent",
     "AskYourData",

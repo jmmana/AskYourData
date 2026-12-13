@@ -60,6 +60,8 @@ internal static class SseParser
                 "result" => new ResultEvent(o.Deserialize<ResultData>(Json.Options)!),
                 "answer.delta" => new AnswerDeltaEvent(S(o, "text")),
                 "answer" => new AnswerEvent(S(o, "text")),
+                "analysis.delta" => new AnalysisDeltaEvent(S(o, "text")),
+                "analysis" => new AnalysisEvent(S(o, "text"), S(o, "source")),
                 "error" => new ErrorEvent(o.Deserialize<ErrorData>(Json.Options)!),
                 "turn.completed" => new TurnCompletedEvent(
                     o.GetProperty("usage").Deserialize<UsageData>(Json.Options)!,
