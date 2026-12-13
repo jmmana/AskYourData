@@ -130,6 +130,8 @@ El texto exacto y las fechas cambian con el modelo y con el día.
 | 🌐 | **API REST** `/api/v1` con contrato OpenAPI publicado y control de cambios incompatibles en CI | [API](docs/API.md), [`docs/openapi/v1.json`](docs/openapi/v1.json) | estable |
 | 🧩 | **Chat embebible** `<askyourdata-chat>` y paquete React, con tokens de sesión de corta vida | [`embed/`](embed), [integración](docs/INTEGRACION.md) | estable |
 | 📦 | **Un contenedor** con SQLite, más perfiles de Compose y un chart de Helm (probado en `kind`) | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`deploy/helm`](deploy/helm) | estable |
+| 📝 | **Respuestas ricas**: análisis escrito con cifras verificadas contra los datos (apagado por defecto, `datasource.analysis`), tabla descargable (CSV, XLSX) y visor de SQL | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (análisis apagado por defecto) |
+| 👁️ | **Quién puede ver el SQL** se decide por rol y se impone en el backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | estable (falta la interfaz para editarlo, [#298](https://github.com/jmmana/AskYourData/issues/298)) |
 | 🧰 | **SDKs** de Python, TypeScript y .NET: chat, streaming SSE tipado, tokens de sesión del chat embebido | [`sdks/`](sdks/README.md) | experimental (beta) |
 | 🗺️ | **Diagramas del modelo, notas y comentarios** sobre el modelo semántico | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API fusionada, interfaz en curso) |
 
@@ -149,7 +151,7 @@ El modelo no es una frontera de seguridad: los permisos, los filtros y los lími
 | 6️⃣ | **Lo que se ejecuta es lo que se validó**: el SQL se regenera desde el árbol verificado, en tu dialecto, y se ejecuta con un usuario de base de solo lectura |
 | 🔒 | **Falla cerrado**: si el SQL no se puede analizar o falta un atributo del usuario que un filtro necesita, la respuesta es no |
 
-El modelo de amenazas completo, los niveles de privacidad y **lo que AskYourData no garantiza** (por ejemplo, que la respuesta sea correcta: garantiza que es segura y verificable) están en [docs/SEGURIDAD.md](docs/SEGURIDAD.md). El guardián es [sqlguardllm](https://github.com/jmmana/sqlguardllm), una librería aparte; este repositorio la fija hoy en `>=0.3.0a1,<0.4`, y la actualización a 1.1.x tiene su issue, [#236](https://github.com/jmmana/AskYourData/issues/236).
+El modelo de amenazas completo, los niveles de privacidad y **lo que AskYourData no garantiza** (por ejemplo, que la respuesta sea correcta: garantiza que es segura y verificable) están en [docs/SEGURIDAD.md](docs/SEGURIDAD.md). El guardián es [sqlguardllm](https://github.com/jmmana/sqlguardllm), una librería aparte; este repositorio la fija en `>=1.1,<2`.
 
 ## Cómo funciona
 
@@ -344,7 +346,7 @@ AskYourData está en **desarrollo activo**. La [v0.1.0](https://github.com/jmman
 | [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, auditoría, niveles de privacidad, API keys, chat embebible, SDKs | 3 abiertas: la épica de integración [#82](https://github.com/jmmana/AskYourData/issues/82), los SDKs [#90](https://github.com/jmmana/AskYourData/issues/90) y la guía de la app anfitriona [#91](https://github.com/jmmana/AskYourData/issues/91) |
 | [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación, observabilidad, pruebas multimotor, v1.0 | 2 abiertas: [#9](https://github.com/jmmana/AskYourData/issues/9) y la lista de verificación de v1.0.0 [#81](https://github.com/jmmana/AskYourData/issues/81) |
 
-**Lo que sigue:** la lista de verificación de v1.0.0 ([#81](https://github.com/jmmana/AskYourData/issues/81)), publicar la imagen del contenedor con el nombre nuevo en la próxima versión `v*`, actualizar sqlguardllm a 1.1.x ([#236](https://github.com/jmmana/AskYourData/issues/236)), la interfaz de los diagramas del modelo ([#227](https://github.com/jmmana/AskYourData/issues/227)) y la migración de la interfaz a WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). El producto cambió de nombre a AskYourData el 2026-12-09; las notas de migración están en el [CHANGELOG](CHANGELOG.md). Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
+**Lo que sigue:** la lista de verificación de v1.0.0 ([#81](https://github.com/jmmana/AskYourData/issues/81)), publicar la imagen del contenedor con el nombre nuevo en la próxima versión `v*`, editar `can_view_sql` desde la interfaz ([#298](https://github.com/jmmana/AskYourData/issues/298)), la interfaz de los diagramas del modelo ([#227](https://github.com/jmmana/AskYourData/issues/227)) y la migración de la interfaz a WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). El producto cambió de nombre a AskYourData el 2026-12-09; las notas de migración están en el [CHANGELOG](CHANGELOG.md). Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
 
 ### Pruebas
 
