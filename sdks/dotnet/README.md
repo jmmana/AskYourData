@@ -109,7 +109,6 @@ Hand only the token to the `<askyourdata-chat>` widget. The key needs the `embed
 |---|---|
 | .NET | `net8.0` target; .NET 8 or newer |
 | AskYourData | v0.1.0 (the `/api/v1` contract, [`docs/openapi/v1.json`](https://github.com/jmmana/AskYourData/blob/main/docs/openapi/v1.json)) |
-| Streaming with an API key | Needs the server code merged in [#223](https://github.com/jmmana/AskYourData/pull/223); the published `0.1.0` image answers 401 to `ChatStreamAsync` with a key |
 
 ## Links
 

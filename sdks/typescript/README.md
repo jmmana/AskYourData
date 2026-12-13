@@ -108,7 +108,6 @@ Hand only the token to the `<askyourdata-chat>` widget. The key needs the `embed
 | Node.js | 18 or newer (uses the global `fetch`; pass `fetch` in the options for another runtime or for tests) |
 | Module format | ESM, with bundled `.d.ts` types |
 | AskYourData | v0.1.0 (the `/api/v1` contract, [`docs/openapi/v1.json`](https://github.com/jmmana/AskYourData/blob/main/docs/openapi/v1.json)) |
-| Streaming with an API key | Needs the server code merged in [#223](https://github.com/jmmana/AskYourData/pull/223); the published `0.1.0` image answers 401 to `chatStream` with a key |
 
 ## Links
 
