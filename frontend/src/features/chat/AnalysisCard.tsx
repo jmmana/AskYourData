@@ -12,10 +12,11 @@ export function AnalysisCard({ turn }: { turn: TurnState }) {
   const { t } = useI18n();
   const streaming = turn.status === "streaming";
   const hasText = turn.analysis.length > 0;
-  // Sin análisis (conversaciones antiguas, nivel schema, resultado vacío) no hay tarjeta.
-  const loading = streaming && !turn.analysisFinal && (hasText || turn.answerFinal);
-  const failed = turn.status === "error" && !turn.analysisFinal && (hasText || turn.answerFinal);
-  if (!hasText && !loading && !failed) return null;
+  // Sin eventos de análisis (conversaciones antiguas, análisis apagado, nivel schema, fallo
+  // previo) no hay tarjeta: no se puede saber de antemano si el backend lo emitirá.
+  if (!hasText && !turn.analysisFinal) return null;
+  const loading = streaming && !turn.analysisFinal;
+  const failed = turn.status === "error" && !turn.analysisFinal;
 
   return (
     <section

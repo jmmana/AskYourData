@@ -74,8 +74,12 @@ describe("AnalysisCard", () => {
     view([...base, completed]);
     expect(screen.queryByRole("region", { name: "Análisis" })).toBeNull();
   });
-  it("muestra carga tras la respuesta", () => {
+  it("no pinta tarjeta antes del primer evento de análisis", () => {
     view(base);
+    expect(screen.queryByRole("region", { name: "Análisis" })).toBeNull();
+  });
+  it("muestra carga mientras llegan los deltas", () => {
+    view([...base, { type: "analysis.delta", data: { text: "Sub" } }]);
     expect(screen.getByRole("region", { name: "Análisis" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Analizando el resultado…")).toBeInTheDocument();
   });
@@ -96,8 +100,16 @@ describe("AnalysisCard", () => {
     const card = screen.getByRole("region", { name: "Análisis" });
     expect(answer.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it("muestra el error si el turno falla esperando el análisis", () => {
-    view([...base, { type: "error", data: { code: "x", message: "Falló", recoverable: false } }]);
+  it("muestra el error si el turno falla tras empezar el análisis", () => {
+    view([
+      ...base,
+      { type: "analysis.delta", data: { text: "Sub" } },
+      { type: "error", data: { code: "x", message: "Falló", recoverable: false } },
+    ]);
     expect(screen.getByText("No se pudo generar el análisis.")).toBeInTheDocument();
+  });
+  it("no muestra tarjeta si el turno falla sin eventos de análisis", () => {
+    view([...base, { type: "error", data: { code: "x", message: "Falló", recoverable: false } }]);
+    expect(screen.queryByRole("region", { name: "Análisis" })).toBeNull();
   });
 });
