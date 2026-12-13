@@ -227,7 +227,7 @@ export function Composer({
               aria-label={labels.send}
               title={labels.send}
               disabled={disabled || !value.trim()}
-              className="size-9 shrink-0 rounded-xl bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+              className="size-9 shrink-0 rounded-xl"
             >
               <Send className="size-4" aria-hidden />
             </Button>

@@ -167,7 +167,7 @@ function PreferencesControls({ collapsed = false }: { collapsed?: boolean }) {
               <button
                 key={code}
                 type="button"
-                aria-label={t(`nav.language.${code}`)}
+                aria-label={`${code} · ${t(`nav.language.${code}`)}`}
                 aria-pressed={active}
                 onClick={() => setLocale(code)}
                 className={cn(
