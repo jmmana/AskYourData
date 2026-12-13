@@ -2,6 +2,7 @@ import { Check, ChevronRight, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import type { SqlData } from "./types";
 
 const DIALECT_LABELS: Record<string, string> = {
@@ -60,6 +61,7 @@ interface SqlBlockProps {
 }
 
 export function SqlBlock({ sql, streaming = false }: SqlBlockProps) {
+  const { t } = useI18n();
   const [toggled, setToggled] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
   // El formateador pesa bastante: se descarga aparte y mientras tanto se muestra el SQL tal cual.
@@ -90,7 +92,7 @@ export function SqlBlock({ sql, streaming = false }: SqlBlockProps) {
   }
 
   return (
-    <section aria-label="Consulta SQL" className="rounded-lg border bg-card">
+    <section aria-label={t("chat.sqlQuery")} className="rounded-lg border bg-card">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <button
           type="button"
@@ -102,13 +104,17 @@ export function SqlBlock({ sql, streaming = false }: SqlBlockProps) {
           SQL
         </button>
         <Badge variant="outline">{dialect}</Badge>
-        <Badge variant="secondary">{sql.origin === "catalog" ? "Catálogo" : "IA"}</Badge>
-        {sql.summary_table && <Badge variant="outline">Tabla resumida: {sql.summary_table}</Badge>}
-        {sql.filters_applied.length > 0 && <Badge variant="accent">Filtro de rol</Badge>}
-        <Badge variant="outline">Solo lectura</Badge>
+        <Badge variant="secondary">
+          {sql.origin === "catalog" ? t("chat.originCatalog") : t("chat.originAi")}
+        </Badge>
+        {sql.summary_table && (
+          <Badge variant="outline">{t("chat.summaryTable", { name: sql.summary_table })}</Badge>
+        )}
+        {sql.filters_applied.length > 0 && <Badge variant="accent">{t("chat.roleFilter")}</Badge>}
+        <Badge variant="outline">{t("chat.readOnly")}</Badge>
         <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void copy()}>
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {copied ? "Copiado" : "Copiar"}
+          {copied ? t("chat.copied") : t("chat.copy")}
         </Button>
       </div>
       {open && (

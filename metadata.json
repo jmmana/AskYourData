@@ -1,0 +1,5 @@
+{
+  "name": "AskYourData",
+  "description": "Chat en lenguaje natural sobre bases de datos con modelo semántico, guardián SQL, seguridad por rol y streaming SSE.",
+  "requestFramePermissions": []
+}

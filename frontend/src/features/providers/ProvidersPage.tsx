@@ -13,20 +13,27 @@ import {
   type Provider,
 } from "./api";
 import { CATEGORIES, formatLatency, taskLabel } from "./catalog";
+import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 import { ProviderSheet } from "./ProviderSheet";
 import { RoutingPanel } from "./RoutingPanel";
 import { TestResultView } from "./TestResultView";
-import { Alert } from "@/components/ui/alert";
 
 type Editing = { spec: CatalogEntry; provider?: Provider } | null;
 
-function statusText(result: ProbeResult | undefined): string {
-  if (!result) return "Sin probar";
-  return result.ok ? `Conectado · ${formatLatency(result.latency_ms)}` : "Con error";
+function statusText(
+  result: ProbeResult | undefined,
+  t: ReturnType<typeof useI18n>["t"],
+): string {
+  if (!result) return t("providers.untested");
+  return result.ok
+    ? t("providers.connected", { latency: formatLatency(result.latency_ms) })
+    : t("providers.withError");
 }
 
 export function ProvidersPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.is_admin ?? false;
   const [editing, setEditing] = useState<Editing>(null);
   // La API no guarda el resultado de la última prueba: se conserva mientras la página está abierta.
@@ -60,30 +67,26 @@ export function ProvidersPage() {
   return (
     <section className="mx-auto grid max-w-5xl gap-6">
       <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Proveedores de IA</h1>
-        <p className="text-muted-foreground">
-          Configura los modelos que usa AskYourData y pruébalos antes de guardar.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("providers.title")}</h1>
+        <p className="text-muted-foreground">{t("providers.subtitle")}</p>
       </header>
 
       {(providersQuery.isPending || catalogQuery.isPending) && (
-        <p className="text-muted-foreground">Cargando proveedores…</p>
+        <p className="text-muted-foreground">{t("providers.loading")}</p>
       )}
       {(providersQuery.isError || catalogQuery.isError) && (
-        <Alert variant="error">
-          No se pudieron cargar los proveedores de IA.
-        </Alert>
+        <Alert variant="error">{t("providers.loadError")}</Alert>
       )}
 
       {providersQuery.isSuccess && (
         <section aria-labelledby="configured-title" className="grid gap-3">
           <h2 id="configured-title" className="text-sm font-medium text-muted-foreground">
-            CONFIGURADOS
+            {t("providers.configured")}
           </h2>
           {providers.length === 0 && (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center">
               <Bot className="size-6 text-muted-foreground" aria-hidden />
-              <p className="text-muted-foreground">Todavía no hay proveedores configurados.</p>
+              <p className="text-muted-foreground">{t("providers.empty")}</p>
             </div>
           )}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +104,7 @@ export function ProvidersPage() {
                         <Star
                           className="size-4 fill-current text-amber-500"
                           role="img"
-                          aria-label="Predeterminado"
+                          aria-label={t("providers.default")}
                         />
                       )}
                       {p.name}
@@ -109,20 +112,22 @@ export function ProvidersPage() {
                     <p className="break-all font-mono text-xs text-muted-foreground">{p.model}</p>
                     <p className="text-sm">
                       <span aria-hidden>● </span>
-                      {statusText(result)}
+                      {statusText(result, t)}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {p.tasks.map((t) => (
-                      <Badge key={t} variant="accent">
-                        {taskLabel(t)}
+                    {p.tasks.map((task) => (
+                      <Badge key={task} variant="accent">
+                        {taskLabel(task)}
                       </Badge>
                     ))}
                     {typeof p.params.fallback === "number" && (
-                      <Badge variant="outline">Respaldo {p.params.fallback + 1}</Badge>
+                      <Badge variant="outline">
+                        {t("providers.fallback", { index: p.params.fallback + 1 })}
+                      </Badge>
                     )}
                     {p.managed_by === "config" && (
-                      <Badge variant="secondary">gestionado por configuración</Badge>
+                      <Badge variant="secondary">{t("providers.managedByConfig")}</Badge>
                     )}
                   </div>
                   {result && <TestResultView result={result} />}
@@ -135,7 +140,8 @@ export function ProvidersPage() {
                         onClick={() => test.mutate(p.id)}
                         aria-label={`Probar conexión de ${p.name}`}
                       >
-                        <Plug aria-hidden /> {testingId === p.id ? "Probando…" : "Probar conexión"}
+                        <Plug aria-hidden />{" "}
+                        {testingId === p.id ? t("providers.testing") : t("providers.testConnection")}
                       </Button>
                       {p.managed_by !== "config" && (
                         <Button
@@ -144,7 +150,7 @@ export function ProvidersPage() {
                           onClick={() => edit(p)}
                           aria-label={`Editar ${p.name}`}
                         >
-                          <Pencil aria-hidden /> Editar
+                          <Pencil aria-hidden /> {t("providers.edit")}
                         </Button>
                       )}
                     </div>
@@ -161,7 +167,7 @@ export function ProvidersPage() {
       {isAdmin && catalogQuery.isSuccess && (
         <section aria-labelledby="gallery-title" className="grid gap-3">
           <h2 id="gallery-title" className="text-sm font-medium text-muted-foreground">
-            AGREGAR
+            {t("providers.add")}
           </h2>
           {CATEGORIES.map((category) => (
             <div key={category.value} role="group" aria-label={category.label} className="grid gap-2">

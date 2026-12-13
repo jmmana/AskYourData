@@ -121,4 +121,33 @@ describe("autenticación", () => {
     expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(getAccessToken()).toBeNull();
   });
+
+  it("permite mostrar u ocultar la contraseña y muestra el panel animado", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ error: { message: "No hay sesión activa." } }, 401)),
+    );
+    renderAt("/login");
+
+    const passwordInput = await screen.findByLabelText("Contraseña");
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    expect(screen.getByText("Pregúntale a tus datos.")).toBeInTheDocument();
+    expect(screen.getByText("text-to-SQL conversacional · open source")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuar con Google" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuar con GitHub" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuar con Microsoft" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuar con Apple" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuar con LinkedIn" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "¿Olvidaste tu contraseña?" }));
+    expect(screen.getByRole("heading", { name: "Recuperar contraseña" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
+  });
 });

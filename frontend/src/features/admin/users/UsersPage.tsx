@@ -13,9 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { createUser, deleteUser, listUsers, putGrants, type ManagedUser, type UserInput } from "./api";
-import { GrantsDialog } from "./GrantsDialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useI18n } from "@/lib/i18n";
+import { GrantsDialog } from "./GrantsDialog";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : null);
 
@@ -88,6 +89,7 @@ function CreateDialog({
 }
 
 export function UsersPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
   const [creating, setCreating] = useState(false);
@@ -123,11 +125,9 @@ export function UsersPage() {
       <div className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Users className="size-6" aria-hidden /> Usuarios
+            <Users className="size-6" aria-hidden /> {t("users.title")}
           </h1>
-          <p className="text-muted-foreground">
-            Personas con acceso, su rol en cada fuente y los atributos de sus filtros.
-          </p>
+          <p className="text-muted-foreground">{t("users.subtitle")}</p>
         </div>
         <Button
           onClick={() => {
@@ -135,13 +135,13 @@ export function UsersPage() {
             setCreating(true);
           }}
         >
-          <Plus aria-hidden /> Nuevo usuario
+          <Plus aria-hidden /> {t("users.new")}
         </Button>
       </div>
 
       {users.isError && (
         <Alert variant="error" className="text-sm">
-          {errorText(users.error) ?? "No se pudieron cargar los usuarios."}
+          {errorText(users.error) ?? t("users.loadError")}
         </Alert>
       )}
       {users.data && users.data.length > 0 && (
@@ -160,10 +160,12 @@ export function UsersPage() {
               {users.data.map((user) => (
                 <TableRow key={user.id} className="border-b align-top last:border-0">
                   <TableCell className="px-3 py-2 font-medium">
-                    {user.email} {user.is_admin && <Badge>Administrador</Badge>}
+                    {user.email} {user.is_admin && <Badge>{t("users.admin")}</Badge>}
                   </TableCell>
                   <TableCell className="px-3 py-2">
-                    {user.grants.length === 0 ? "Sin acceso a fuentes" : `${user.grants.length} fuente(s)`}
+                    {user.grants.length === 0
+                      ? t("users.noGrants")
+                      : t("users.grantsCount", { count: user.grants.length })}
                   </TableCell>
                   <TableCell className="px-3 py-2">
                     <div className="flex gap-1">
@@ -176,7 +178,7 @@ export function UsersPage() {
                           setEditing(user);
                         }}
                       >
-                        Permisos
+                        {t("users.permissions")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -187,7 +189,7 @@ export function UsersPage() {
                           setRemoving(user);
                         }}
                       >
-                        Eliminar
+                        {t("users.delete")}
                       </Button>
                     </div>
                   </TableCell>

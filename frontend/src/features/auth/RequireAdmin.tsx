@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { useAuth } from "./AuthProvider";
 import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
+import { useAuth } from "./AuthProvider";
 
 /** Oculta la pantalla a quien no es administrador; el servidor impone el permiso de verdad. */
 export function RequireAdmin({
@@ -11,13 +12,12 @@ export function RequireAdmin({
   children: ReactNode;
 }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   if (!required || user?.is_admin) return <>{children}</>;
   return (
     <Alert as="section" className="mx-auto max-w-md py-12 text-center">
-      <h1 className="text-xl font-semibold tracking-tight">Necesitas permisos de administrador</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Esta pantalla es solo para administradores. Pide acceso a quien administra AskYourData.
-      </p>
+      <h1 className="text-xl font-semibold tracking-tight">{t("auth.adminRequiredTitle")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("auth.adminRequiredDesc")}</p>
     </Alert>
   );
 }

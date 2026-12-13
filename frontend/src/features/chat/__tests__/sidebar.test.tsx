@@ -150,6 +150,7 @@ function renderPage() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("Sidebar", () => {
@@ -198,5 +199,19 @@ describe("Sidebar", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
     expect(await screen.findByText("Aún no hay conversaciones.")).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("contrae y vuelve a mostrar el histórico de conversaciones", async () => {
+    stubApi();
+    renderPage();
+    const sidebar = await screen.findByRole("complementary", { name: "Conversaciones" });
+    await userEvent.click(within(sidebar).getByRole("button", { name: "Contraer histórico" }));
+
+    expect(screen.queryByRole("complementary", { name: "Conversaciones" })).not.toBeInTheDocument();
+    expect(localStorage.getItem("askyourdata.historyCollapsed")).toBe("true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar histórico" }));
+    expect(await screen.findByRole("complementary", { name: "Conversaciones" })).toBeInTheDocument();
+    expect(localStorage.getItem("askyourdata.historyCollapsed")).toBe("false");
   });
 });

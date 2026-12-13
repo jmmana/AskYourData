@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronRight, Loader2, XCircle } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { useI18n, type TranslateFn } from "@/lib/i18n";
 import type { StepData, StepStatus } from "./types";
 
 interface ReasoningProps {
@@ -10,11 +11,11 @@ interface ReasoningProps {
   streaming: boolean;
 }
 
-const STATUS_LABEL: Record<StepStatus, string> = {
-  running: "En curso",
-  done: "Listo",
-  warning: "Advertencia",
-  error: "Error",
+const STATUS_KEY: Record<StepStatus, "chat.status.running" | "chat.status.done" | "chat.status.warning" | "chat.status.error"> = {
+  running: "chat.status.running",
+  done: "chat.status.done",
+  warning: "chat.status.warning",
+  error: "chat.status.error",
 };
 
 function StepIcon({ status }: { status: StepStatus }): ReactNode {
@@ -33,25 +34,30 @@ function StepIcon({ status }: { status: StepStatus }): ReactNode {
 }
 
 /** Resumen de una línea para el bloque plegado. */
-function summarizeSteps(steps: StepData[]): string {
+function summarizeSteps(steps: StepData[], t: TranslateFn): string {
   const count = steps.length;
-  const parts = [count === 1 ? "1 paso" : `${count} pasos`];
+  const parts = [count === 1 ? t("chat.stepOne") : t("chat.stepMany", { count })];
   const warnings = steps.filter((s) => s.status === "warning").length;
   const errors = steps.filter((s) => s.status === "error").length;
-  if (warnings) parts.push(warnings === 1 ? "1 advertencia" : `${warnings} advertencias`);
-  if (errors) parts.push(errors === 1 ? "1 error" : `${errors} errores`);
+  if (warnings) {
+    parts.push(warnings === 1 ? t("chat.warningOne") : t("chat.warningMany", { count: warnings }));
+  }
+  if (errors) {
+    parts.push(errors === 1 ? t("chat.errorOne") : t("chat.errorMany", { count: errors }));
+  }
   return parts.join(" · ");
 }
 
 export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
+  const { t } = useI18n();
   // `null` = sin decisión de la persona: abierto mientras dura el turno, plegado al final.
   const [manual, setManual] = useState<boolean | null>(null);
   if (steps.length === 0 && !reasoning) return null;
   const open = manual ?? streaming;
-  const summary = summarizeSteps(steps);
+  const summary = summarizeSteps(steps, t);
 
   return (
-    <section aria-label="Razonamiento" className="rounded-lg border bg-card text-sm">
+    <section aria-label={t("chat.reasoningAria")} className="rounded-lg border bg-card text-sm">
       <button
         type="button"
         aria-expanded={open}
@@ -62,7 +68,9 @@ export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
           aria-hidden
           className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
         />
-        <span>{streaming ? "Razonando…" : `Razonamiento: ${summary}`}</span>
+        <span>
+          {streaming ? t("chat.reasoningLive") : t("chat.reasoningSummary", { summary })}
+        </span>
       </button>
       <div aria-live="polite" className="px-3 pb-3">
         {open && (
@@ -73,7 +81,7 @@ export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
                   <StepIcon status={step.status} />
                   <span>
                     {step.label}
-                    <span className="sr-only"> ({STATUS_LABEL[step.status]})</span>
+                    <span className="sr-only"> ({t(STATUS_KEY[step.status])})</span>
                     {step.detail && <span className="text-muted-foreground"> — {step.detail}</span>}
                   </span>
                 </li>
