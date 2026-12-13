@@ -1222,6 +1222,11 @@
       "DatasourceCreate": {
         "additionalProperties": false,
         "properties": {
+          "analysis": {
+            "default": false,
+            "title": "Analysis",
+            "type": "boolean"
+          },
           "dialect": {
             "enum": [
               "sqlite",
@@ -1286,6 +1291,11 @@
       },
       "DatasourceOut": {
         "properties": {
+          "analysis": {
+            "default": false,
+            "title": "Analysis",
+            "type": "boolean"
+          },
           "dialect": {
             "title": "Dialect",
             "type": "string"
@@ -1383,6 +1393,17 @@
         "additionalProperties": false,
         "description": "Todos los campos son opcionales; ``url`` solo se reemplaza si se envía.",
         "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
           "dialect": {
             "anyOf": [
               {
