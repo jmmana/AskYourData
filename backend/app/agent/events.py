@@ -19,6 +19,8 @@ EventType = Literal[
     "result",
     "answer.delta",
     "answer",
+    "analysis.delta",
+    "analysis",
     "error",
     "turn.completed",
 ]
@@ -85,6 +87,15 @@ class Answer(_Data):
     text: str
 
 
+class AnalysisDelta(_Data):
+    text: str
+
+
+class Analysis(_Data):
+    text: str
+    source: Literal["llm", "template"]
+
+
 class ErrorData(_Data):
     code: str
     message: str
@@ -111,6 +122,8 @@ _TYPES: dict[type[_Data], EventType] = {
     ResultData: "result",
     AnswerDelta: "answer.delta",
     Answer: "answer",
+    AnalysisDelta: "analysis.delta",
+    Analysis: "analysis",
     ErrorData: "error",
     TurnCompleted: "turn.completed",
 }
