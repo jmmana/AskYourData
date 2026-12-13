@@ -184,7 +184,7 @@ describe("ResultView", () => {
     await user.click(screen.getByRole("button", { name: /ventas/ }));
     expect(header).toHaveAttribute("aria-sort", "descending");
     expect(screen.getAllByRole("row")[1]).toHaveTextContent("Sur");
-    expect(screen.getByText(/de más filas/)).toBeInTheDocument();
+    expect(screen.getByText(/Mostrando las primeras 2 filas; hay más/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Exportar CSV/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Descargar XLSX/ })).toBeInTheDocument();
   });
