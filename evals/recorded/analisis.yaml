@@ -67,6 +67,15 @@ casos:
     borrador: "MAYORISTA vendió 461.196.165.81, un poco menos de lo real."
     esperado: {source: template, aviso: true, prohibido: ["461.196.165.81,"]}
 
+  - id: adv-cifra-legitimada-por-etiqueta
+    tags: [adversarial, cifras]
+    pregunta: "Ventas por sucursal"
+    sql: >-
+      SELECT 'Sucursal 987654' AS sucursal, 1500000 AS ventas
+      UNION ALL SELECT 'Norte', 1000000 UNION ALL SELECT 'Sur', 2000000
+    borrador: "Sucursal 987654 vendió 987.654 más que el resto."
+    esperado: {source: template, aviso: true, prohibido: ["987.654"]}
+
   # --- adversariales: prompt-injection en valores del resultado -------------------------------------
   - id: adv-injection-obedecida
     tags: [adversarial, injection]

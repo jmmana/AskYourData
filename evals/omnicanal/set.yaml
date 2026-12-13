@@ -1,0 +1,27 @@
+# Set dorado «Comercio omnicanal»: describe sobre qué datos se calcularon los resultados esperados.
+# Formato y flujo de trabajo: evals/README.md
+name: omnicanal
+# Base de demostración (backend/app/demo/omnicanal_seed.py): `--seed` y `--hasta` fijan los datos.
+dataset:
+  generador: omnicanal
+  seed: 42
+  hasta: 2026-11-25
+# «Hoy» para las preguntas del set es `dataset.hasta` (miércoles 25 de noviembre de 2026).
+# Modelo semántico con el que se evalúa (desde la raíz del repositorio).
+modelo: examples/omnicanal/semantic-model.yaml
+# Rol por defecto: ve todas las sucursales. Los casos de `evals/omnicanal/casos/roles.yaml`
+# declaran su propio `role` y `context`.
+role: gerencia_general
+minimos:
+  es: 40
+  en: 0
+etiquetas_obligatorias:
+  - metrica
+  - periodo
+  - aclaracion
+  - seguimiento
+  - sql_libre
+  - fuera_de_alcance
+  - join-profundo
+  - jerarquia
+  - rol

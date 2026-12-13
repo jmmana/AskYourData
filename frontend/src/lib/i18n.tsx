@@ -304,6 +304,26 @@ const es = {
   "semantic.tab.security": "Seguridad",
   "semantic.tab.history": "Historial",
 
+  // Primer uso: demos
+  "demo.title": "¿Cargar datos de ejemplo?",
+  "demo.subtitle": "Aún no hay fuentes de datos. Prueba AskYourData con una base ficticia o conecta la tuya.",
+  "demo.loading": "Cargando demos disponibles…",
+  "demo.listError": "No se pudieron cargar las demos.",
+  "demo.retry": "Reintentar",
+  "demo.tables": "Tablas",
+  "demo.size": "Tamaño",
+  "demo.sizeValue": "≈ {mb} MB",
+  "demo.duration": "Duración",
+  "demo.durationValue": "≈ {s} s",
+  "demo.noInternet": "No usa internet. Son datos ficticios generados en tu servidor.",
+  "demo.usesInternet": "Usa internet.",
+  "demo.load": "Cargar «{name}»",
+  "demo.loadingDemo": "Cargando «{name}»…",
+  "demo.progress": "Generando los datos de ejemplo, tarda unos segundos…",
+  "demo.loadError": "No se pudo cargar la demo.",
+  "demo.own": "¿Prefieres tus datos?",
+  "demo.connect": "Conectar mi propia base",
+
   // Fuentes de datos
   "datasources.title": "Fuentes de datos",
   "datasources.subtitle": "Conecta las bases de datos que AskYourData puede consultar.",
@@ -687,6 +707,26 @@ const en: Record<TranslationKey, string> = {
   "semantic.tab.summary": "Summary tables",
   "semantic.tab.security": "Security",
   "semantic.tab.history": "History",
+
+  // First use: demos
+  "demo.title": "Load sample data?",
+  "demo.subtitle": "There are no data sources yet. Try AskYourData with a fictional database or connect your own.",
+  "demo.loading": "Loading available demos…",
+  "demo.listError": "Could not load the demos.",
+  "demo.retry": "Retry",
+  "demo.tables": "Tables",
+  "demo.size": "Size",
+  "demo.sizeValue": "≈ {mb} MB",
+  "demo.duration": "Duration",
+  "demo.durationValue": "≈ {s} s",
+  "demo.noInternet": "Does not use the internet. Fictional data generated on your server.",
+  "demo.usesInternet": "Uses the internet.",
+  "demo.load": "Load \"{name}\"",
+  "demo.loadingDemo": "Loading \"{name}\"…",
+  "demo.progress": "Generating the sample data, this takes a few seconds…",
+  "demo.loadError": "Could not load the demo.",
+  "demo.own": "Prefer your own data?",
+  "demo.connect": "Connect my own database",
 
   // Data sources
   "datasources.title": "Data sources",

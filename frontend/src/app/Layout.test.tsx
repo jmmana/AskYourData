@@ -23,7 +23,9 @@ beforeEach(() => {
               expires_in: 900,
               user: { ...user, is_admin: !isAdmin },
             };
-        if (url.includes("/datasources") || url.includes("/providers") || url.includes("/evals"))
+        // Con una fuente existente el chat no muestra la pantalla de primer uso.
+        if (url.endsWith("/datasources")) body = [{ id: "ds1", name: "Ventas", dialect: "sqlite" }];
+        else if (url.includes("/datasources") || url.includes("/providers") || url.includes("/evals"))
           body = [];
         else if (url.includes("/audit")) body = { items: [], total: 0, page: 1, page_size: 25 };
         return new Response(JSON.stringify(body), { status: 200 });
