@@ -357,3 +357,51 @@ def test_el_mensaje_guardado_queda_con_sus_eventos(
         message = session.get(Message, uuid.UUID(sse.first("turn.started")["turn_id"]))
         assert message is not None and message.events is not None
         assert [e["type"] for e in message.events] == sse.types
+
+
+def test_stream_emite_analysis_tras_answer_y_la_conversacion_guardada_lo_incluye(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    with factory() as session:
+        fuente = session.get(Datasource, uuid.UUID(datasource_id))
+        assert fuente is not None
+        fuente.analysis = True
+        session.commit()
+    plan = {**ESTE_MES, "compare_previous": True}
+    _provider(
+        factory,
+        "responde",
+        plan,
+        "Listo.",
+        "Las ventas cambiaron frente al mes anterior.",
+        default=True,
+    )
+
+    response = _chat(client, datasource_id, "¿Cómo vamos este mes?")
+
+    turno = Sse(response.text)
+    assert "error" not in turno.types and turno.types[-1] == "turn.completed"
+    assert turno.types.index("answer") < turno.types.index("analysis.delta")
+    assert turno.types.index("analysis.delta") < turno.types.index("analysis")
+    assert turno.types.index("analysis") < turno.types.index("turn.completed")
+    assert "event: analysis.delta\ndata: " in response.text
+    final = turno.first("analysis")
+    assert final["source"] == "llm" and final["text"].startswith("Las ventas")
+
+    conversation_id = turno.first("turn.started")["conversation_id"]
+    detail = client.get(f"/api/v1/conversations/{conversation_id}").json()
+    stored = [e["type"] for e in detail["messages"][1]["events"]]
+    assert "analysis" in stored and "analysis.delta" not in stored
+    assert stored.index("answer") < stored.index("analysis") < stored.index("turn.completed")
+
+
+def test_stream_sin_interruptor_no_emite_analysis(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    plan = {**ESTE_MES, "compare_previous": True}
+    _provider(factory, "responde", plan, "Listo.", "No debe usarse.", default=True)
+
+    turno = Sse(_chat(client, datasource_id, "¿Cómo vamos este mes?").text)
+
+    assert "answer" in turno.types
+    assert "analysis" not in turno.types and "analysis.delta" not in turno.types

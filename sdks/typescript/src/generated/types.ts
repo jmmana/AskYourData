@@ -164,6 +164,7 @@ export interface ConversationUpdate {
 }
 
 export interface DatasourceCreate {
+  analysis?: boolean;
   dialect: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery";
   execute?: boolean;
   max_rows?: number;
@@ -174,6 +175,7 @@ export interface DatasourceCreate {
 }
 
 export interface DatasourceOut {
+  analysis?: boolean;
   dialect: string;
   execute: boolean;
   id: string;
@@ -190,6 +192,7 @@ export interface DatasourceOut {
 
 /** Todos los campos son opcionales; ``url`` solo se reemplaza si se envía. */
 export interface DatasourceUpdate {
+  analysis?: boolean | null;
   dialect?: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery" | null;
   execute?: boolean | null;
   max_rows?: number | null;

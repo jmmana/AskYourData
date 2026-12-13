@@ -83,6 +83,8 @@ class Datasource(Base):
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=30)
     privacy: Mapped[str] = mapped_column(String(20), default="schema")  # schema|aggregates|samples
     managed_by: Mapped[str] = mapped_column(String(20), default="ui")  # ui | config
+    # Análisis breve tras la respuesta (ADR 0010); apagado por defecto.
+    analysis: Mapped[bool] = mapped_column(Boolean, default=False)
     # Última prueba de conexión: solo el tipo de error, nunca la URL ni el mensaje completo.
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_test_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

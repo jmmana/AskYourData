@@ -235,6 +235,7 @@ class ConversationUpdate(BaseModel):
 class DatasourceCreate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    analysis: bool = False
     dialect: Literal["sqlite", "postgres", "mysql", "tsql", "oracle", "snowflake", "bigquery"]
     execute: bool = False
     max_rows: int = 1000
@@ -247,6 +248,7 @@ class DatasourceCreate(BaseModel):
 class DatasourceOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    analysis: bool = False
     dialect: str
     execute: bool
     id: str
@@ -266,6 +268,7 @@ class DatasourceUpdate(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
+    analysis: bool | None = None
     dialect: Literal["sqlite", "postgres", "mysql", "tsql", "oracle", "snowflake", "bigquery"] | None = None
     execute: bool | None = None
     max_rows: int | None = None
