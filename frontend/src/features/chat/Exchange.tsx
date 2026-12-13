@@ -5,7 +5,7 @@ import { AnalysisCard } from "./AnalysisCard";
 import { Clarification } from "./Clarification";
 import { Reasoning } from "./Reasoning";
 import { ResultView } from "./results/ResultView";
-import { SqlBlock } from "./SqlBlock";
+import { SqlDialog } from "./SqlDialog";
 import type { TurnState } from "./turnReducer";
 
 export interface ResultFormat {
@@ -66,7 +66,7 @@ export function Exchange({
           onSelect={(option) => onOption?.(option)}
         />
       )}
-      {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
+      {showSql && turn.sql && <SqlDialog sql={turn.sql} />}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert variant="error" className="text-sm">
