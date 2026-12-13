@@ -120,3 +120,13 @@ uv run python -m app.eval.recorded --set ../evals/omnicanal
 ```
 
 Sin `--set` corre todos los sets, cada uno con su fixture `evals/recorded/<nombre del set>.yaml`; el reporte trae la exactitud por etiqueta (categoría) de cada set. `evals/recorded/ventas.yaml` enumera cada caso y su tipo de plan. Los planes SQL usan el SQL de referencia del propio caso; los casos de aclaración y fuera de alcance reproducen esos resultados esperados. Los casos con respuestas primero emiten la aclaración grabada y luego reproducen la pregunta y la respuesta antes de devolver el plan final. Las preguntas previas de seguimientos usan una consulta fija. Esto comprueba el flujo del agente, el guardián, la ejecución y la comparación de resultados con entradas deterministas; no evalúa la interpretación de lenguaje natural de un modelo. El comando exige que la grabación cubra exactamente los casos del set, falla si el flujo queda desalineado o incompleto y devuelve error si la exactitud es menor al 100 %. Si `GITHUB_STEP_SUMMARY` está definido, añade allí el reporte Markdown.
+
+## Evaluación grabada del análisis
+
+`evals/recorded/analisis.yaml` reúne los casos del análisis del resultado ([ADR 0010](../docs/adr/0010-analisis-del-resultado.md)): cada uno ejecuta su `sql` sobre la demo del set, calcula los hechos y pasa por el `AnalysisWriter` real con un proveedor que reproduce un `borrador` fijo (sin red ni tokens). Hay casos grabados (es/en, serie, canal, plantilla) y adversariales: cifras inventadas, prompt-injection en un valor del resultado, columna oculta, resultado de más de 50 filas y los tres niveles de privacidad.
+
+```bash
+cd backend && uv run python -m app.eval.analysis
+```
+
+Puntuación objetiva por caso: toda cifra del texto sale de los hechos o del resultado, sin causalidad inventada, sin valores de columnas ocultas en el prompt ni en el texto, filas enviadas según el nivel y el tope de 50, y la fuente (`llm` o `template`) y el aviso esperados. Sale con código 1 si algún caso falla. `pytest` lo ejecuta (`tests/eval/test_analysis_eval.py`).
