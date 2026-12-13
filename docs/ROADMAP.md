@@ -14,13 +14,47 @@ Cada tarea tiene objetivo, criterios de aceptación verificables, archivos relev
 | [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, filtros por rol con atributos del usuario, auditoría, niveles de privacidad hacia la IA, defensa contra inyección de prompt, límites de uso y accesibilidad AA. Además, integración en otras apps: API keys de servidor, chat embebible con tokens de sesión, SDKs y API /api/v1 versionada. | 17 |
 | [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación dorado, comparativa de modelos, observabilidad, pruebas de integración multimotor y lanzamiento de v1.0. | 8 |
 
-## Visión objetivo de la respuesta del chat
+## Épicas posteriores a v0.1.0
 
-Las maquetas siguientes son la visión objetivo de la respuesta del chat: análisis en texto, tabla descargable como CSV, botón «SQL» que abre un modal con la consulta ejecutada, y gráficas. **Nada de esto está implementado todavía**; son imágenes de diseño, no capturas del producto.
+Estado según los issues de GitHub (los cerrados están hechos; sin fechas, el historial está en los issues y el [CHANGELOG](../CHANGELOG.md)).
 
-![Maqueta de la respuesta del chat, claro](assets/mockup-answer-light.png)
-![Maqueta de la respuesta del chat, oscuro](assets/mockup-answer-dark.png)
-![Maqueta del modal de SQL](assets/mockup-sql-modal.png)
+### [#244](https://github.com/jmmana/AskYourData/issues/244) Respuesta rica del chat: análisis, tabla descargable, gráficos y SQL en modal
+
+Visión: respuesta en lenguaje natural, **análisis** anclado en cifras calculadas en código, **tabla** descargable (CSV y XLSX), **gráfico** y un icono **SQL** que abre un modal. Las maquetas objetivo siguen en [`assets/`](assets/mockup-answer-light.png) ([oscuro](assets/mockup-answer-dark.png), [modal SQL](assets/mockup-sql-modal.png)); son imágenes de diseño, no capturas del producto.
+
+| # | Tarea | Estado |
+|---|---|---|
+| [#245](https://github.com/jmmana/AskYourData/issues/245) | Frontend · Reordenar el turno (respuesta, tabla y gráfico visibles, SQL al final) | hecho |
+| [#246](https://github.com/jmmana/AskYourData/issues/246) | Docs · ADR del análisis (segunda pasada, privacidad y evento SSE) | hecho |
+| [#247](https://github.com/jmmana/AskYourData/issues/247) | Backend · Hechos deterministas del resultado | hecho |
+| [#248](https://github.com/jmmana/AskYourData/issues/248) | IA · Tarea `analysis` con comprobación de cifras y plantilla de respaldo | hecho |
+| [#249](https://github.com/jmmana/AskYourData/issues/249) | Seguridad · Cubrir `analysis` en `llm/privacy.py` | hecho |
+| [#250](https://github.com/jmmana/AskYourData/issues/250) | Backend · Emitir y persistir `analysis.delta` y `analysis` | hecho |
+| [#251](https://github.com/jmmana/AskYourData/issues/251) | IA · Evaluaciones grabadas y adversariales del análisis | hecho |
+| [#252](https://github.com/jmmana/AskYourData/issues/252) | Docs y SDKs · Contrato del evento de análisis | hecho |
+| [#253](https://github.com/jmmana/AskYourData/issues/253) | Frontend · Tipos, reducer y tarjeta de análisis | hecho |
+| [#254](https://github.com/jmmana/AskYourData/issues/254) | Frontend · Visor de código intercambiable y modal SQL | hecho |
+| [#255](https://github.com/jmmana/AskYourData/issues/255) | Frontend · Modal dentro del Shadow DOM del chat embebido y `showSql` | pendiente |
+| [#256](https://github.com/jmmana/AskYourData/issues/256) | Frontend · Exportar a XLSX | hecho |
+| [#257](https://github.com/jmmana/AskYourData/issues/257) | Frontend · Aviso de resultado truncado y descarga de resultados grandes | hecho |
+| [#258](https://github.com/jmmana/AskYourData/issues/258) | Frontend · Capa de gráficos intercambiable y nuevos tipos | pendiente |
+| [#259](https://github.com/jmmana/AskYourData/issues/259) | Seguridad · Quién puede ver el SQL | pendiente |
+| [#260](https://github.com/jmmana/AskYourData/issues/260) | Frontend · Migrar a WarCodeView, WarLineChart y WarBarChart | pendiente (espera un release de WarUI) |
+
+### [#261](https://github.com/jmmana/AskYourData/issues/261) Demo ampliada: base de ejemplo con semilla y activación a elección
+
+Decisión en el [ADR 0011](adr/0011-demo-ampliada-con-semilla.md). Guía de uso: [DEMO.md](DEMO.md).
+
+| # | Tarea | Estado |
+|---|---|---|
+| [#262](https://github.com/jmmana/AskYourData/issues/262) | Docs · ADR de la demo ampliada | hecho |
+| [#263](https://github.com/jmmana/AskYourData/issues/263) | Datos · Esquema omnicanal de 18 tablas | hecho |
+| [#264](https://github.com/jmmana/AskYourData/issues/264) | Backend · Generador reproducible ampliado | hecho |
+| [#265](https://github.com/jmmana/AskYourData/issues/265) | Datos · Modelo semántico, roles y métricas | hecho |
+| [#266](https://github.com/jmmana/AskYourData/issues/266) | IA · Evaluaciones grabadas del dataset nuevo | hecho |
+| [#267](https://github.com/jmmana/AskYourData/issues/267) | Backend · Arranque con elección de demo (API) | hecho |
+| [#268](https://github.com/jmmana/AskYourData/issues/268) | Frontend · Pantalla de primer uso | hecho |
+| [#269](https://github.com/jmmana/AskYourData/issues/269) | Docs · Guía de la demo, README, quick start y ROADMAP | en curso (este cambio; faltan las capturas nuevas y la imagen `v0.1.1`) |
 
 ## Dependencias entre épicas
 

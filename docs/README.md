@@ -15,6 +15,7 @@
 | Medir, vigilar y trazar el servicio | [OBSERVABILIDAD.md](OBSERVABILIDAD.md) |
 | Publicar una versión de los SDKs (PyPI, npm, NuGet) | [RELEASING-SDKS.md](RELEASING-SDKS.md) (en inglés) |
 | Saber qué viene y cuándo | [ROADMAP.md](ROADMAP.md) |
+| Cargar, regenerar o apagar la demo | [DEMO.md](DEMO.md) (esquema omnicanal en [DEMO_OMNICANAL.md](DEMO_OMNICANAL.md)) |
 | Entender por qué se decidió algo | [adr/](adr/) |
 
 Esta documentación está en español; el [README](../README.md) principal está en inglés y tiene su versión en español, [README.es.md](../README.es.md).
