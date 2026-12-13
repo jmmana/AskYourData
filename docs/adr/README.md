@@ -13,5 +13,6 @@ Cada decisión importante se registra aquí con su contexto, la decisión, las c
 | [0007](0007-api-keys-y-tokens-de-sesion.md) | API keys de servidor y tokens de sesión cortos para integrar AskYourData | Aceptada |
 | [0008](0008-imagen-unica-con-sqlite.md) | Una sola imagen con SQLite por defecto | Aceptada |
 | [0009](0009-diagramas-notas-y-comentarios.md) | Diagramas, notas y comentarios del modelo | Aceptada |
+| [0010](0010-analisis-del-resultado.md) | El análisis del resultado es una segunda llamada, con hechos calculados en código | Aceptada |
 
 Plantilla: copia cualquiera de los anteriores y usa el siguiente número.
