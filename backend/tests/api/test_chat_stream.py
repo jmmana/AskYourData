@@ -17,7 +17,7 @@ from app.agent.events import Event, Step, TurnStarted
 from app.agent.orchestrator import Orchestrator
 from app.api import chat
 from app.api.datasources import get_request_cipher
-from app.db.models import Base, Datasource, Message, Provider, SemanticModelVersion, User
+from app.db.models import Base, Datasource, Message, Provider, QueryRun, SemanticModelVersion, User
 from app.db.session import get_session, make_engine
 from app.demo.seed import generar
 from app.engine.guard import guards
@@ -405,3 +405,45 @@ def test_stream_sin_interruptor_no_emite_analysis(
 
     assert "answer" in turno.types
     assert "analysis" not in turno.types and "analysis.delta" not in turno.types
+
+
+def _ocultar_sql(factory: sessionmaker[Session], role: str) -> None:
+    with factory() as session:
+        version = session.query(SemanticModelVersion).one()
+        model = json.loads(json.dumps(version.model))
+        for item in model["security"]["roles"]:
+            if item["name"] == role:
+                item["can_view_sql"] = False
+        version.model = model
+        session.commit()
+
+
+def test_un_rol_sin_permiso_no_recibe_el_evento_sql_ni_queda_en_el_historial(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    _provider(factory, "responde", ESTE_MES, default=True)
+    _ocultar_sql(factory, "gerencia_general")
+
+    response = _chat(client, datasource_id, "Ventas de este mes")
+
+    turno = Sse(response.text)
+    assert "result" in turno.types and "answer" in turno.types
+    assert "sql" not in turno.types
+    assert "SELECT" not in response.text.upper().replace("SELECTED", "")
+    detail = client.get(
+        f"/api/v1/conversations/{turno.first('turn.started')['conversation_id']}"
+    ).json()
+    assert "sql" not in [e["type"] for m in detail["messages"] for e in m["events"] or []]
+    with factory() as session:  # la auditoría conserva el SQL final
+        assert session.query(QueryRun).one().sql_final
+
+
+def test_un_rol_con_permiso_sigue_recibiendo_el_evento_sql(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str
+) -> None:
+    _provider(factory, "responde", ESTE_MES, default=True)
+    _ocultar_sql(factory, "gerente_sucursal")
+
+    turno = Sse(_chat(client, datasource_id, "Ventas de este mes").text)
+
+    assert "sql" in turno.types

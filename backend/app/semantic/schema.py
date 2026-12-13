@@ -121,6 +121,8 @@ class Role(_Base):
     description: str | None = None
     filters: list[RoleFilter] = []
     hidden_tables: list[str] = []
+    # Si es falso, el backend no envía ni guarda el evento `sql` de los turnos de este rol.
+    can_view_sql: bool = True
 
 
 class Security(_Base):
