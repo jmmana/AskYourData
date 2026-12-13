@@ -7,6 +7,7 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResultData, SqlData } from "../types";
 import { downloadCsv } from "./csv";
 import { DEFAULT_LOCALE } from "./format";
+import { downloadXlsx } from "./xlsx";
 import { KpiCard } from "./KpiCard";
 import { ResultTable } from "./ResultTable";
 import { detectShape } from "./shape";
@@ -97,6 +98,10 @@ export function ResultView({
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => downloadCsv(result)}>
           <Download aria-hidden className="size-4" />
           {t("chat.exportCsv")}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => void downloadXlsx(result)}>
+          <Download aria-hidden className="size-4" />
+          {t("chat.exportXlsx")}
         </Button>
       </div>
 
