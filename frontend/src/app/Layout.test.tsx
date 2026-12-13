@@ -141,13 +141,13 @@ describe("Layout", () => {
     await renderAt("/chat");
     const langGroup = screen.getByRole("group", { name: "Idioma" });
 
-    await userEvent.click(within(langGroup).getByRole("button", { name: "English" }));
+    await userEvent.click(within(langGroup).getByRole("button", { name: /English/ }));
     expect(document.documentElement.lang).toBe("en");
     expect(localStorage.getItem("askyourdata.lang")).toBe("en");
     expect(screen.getByRole("link", { name: "Semantic model" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "What would you like to know?" })).toBeInTheDocument();
 
-    await userEvent.click(within(screen.getByRole("group", { name: "Language" })).getByRole("button", { name: "Español" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Language" })).getByRole("button", { name: /Español/ }));
     expect(document.documentElement.lang).toBe("es");
     expect(screen.getByRole("link", { name: "Modelo semántico" })).toBeInTheDocument();
   });
