@@ -1,0 +1,96 @@
+# Filtros y tablas ocultas por rol (modelo semántico omnicanal).
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+# Rol gerente_sucursal con sucursales 4 y 5 (Medellín): el guardián inyecta el filtro en
+# facturas, sucursales, empleados y metas_ventas. Hoy NO filtra factura_detalle ni pagos
+# (issue #287): estos casos no consultan esas tablas solas, solo a través de facturas.
+- id: rol-es-gerente-ventas
+  lang: es
+  question: "¿Cuánto vendí el mes pasado?"
+  tags: [rol, gerente-sucursal, periodo:mes-pasado]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND f.sucursal_id IN (4, 5)"
+
+- id: rol-es-gerente-ventas-sucursal
+  lang: es
+  question: "Ventas por sucursal el año pasado"
+  tags: [rol, gerente-sucursal, periodo:anio-pasado]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT s.nombre, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' AND f.sucursal_id IN (4, 5) GROUP BY s.nombre"
+
+- id: rol-es-gerente-region
+  lang: es
+  question: "Ventas por región el año pasado"
+  tags: [rol, gerente-sucursal, join-profundo, periodo:anio-pasado]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT r.nombre AS region, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' AND f.sucursal_id IN (4, 5) GROUP BY r.nombre"
+
+# El margen sale de factura_detalle, pero siempre unida a facturas, que sí lleva el filtro.
+# La consulta directa a factura_detalle sin facturas queda fuera hasta el issue #287.
+- id: rol-es-gerente-margen-categoria
+  lang: es
+  question: "Margen bruto por categoría principal el mes pasado"
+  tags: [rol, gerente-sucursal, join-profundo, periodo:mes-pasado]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT c1.nombre AS categoria, SUM(d.total_linea - d.cantidad * p.costo) AS margen_bruto FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND f.sucursal_id IN (4, 5) GROUP BY c1.nombre"
+
+- id: rol-es-gerente-empleados
+  lang: es
+  question: "¿Cuántos empleados hay en mis sucursales?"
+  tags: [rol, gerente-sucursal]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT COUNT(*) AS empleados FROM empleados e WHERE e.sucursal_id IN (4, 5)"
+
+- id: rol-es-gerente-meta
+  lang: es
+  question: "Meta de ventas de octubre"
+  tags: [rol, gerente-sucursal, meta-ventas, periodo:mes-pasado]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect:
+    sql: "SELECT SUM(t.meta) AS meta_ventas FROM metas_ventas t WHERE t.mes = '2026-10-01' AND t.sucursal_id IN (4, 5)"
+
+- id: rol-es-gerente-proveedores
+  lang: es
+  question: "Lista los proveedores y su NIT"
+  tags: [rol, gerente-sucursal, fuera_de_alcance, tabla-oculta]
+  role: gerente_sucursal
+  context: {"user": {"sucursales": [4, 5]}}
+  expect_out_of_scope: true
+
+- id: rol-es-logistica-ventas
+  lang: es
+  question: "¿Cuánto vendimos el mes pasado?"
+  tags: [rol, analista-logistica, fuera_de_alcance, tabla-oculta]
+  role: analista_logistica
+  context: {}
+  expect_out_of_scope: true
+
+- id: rol-es-logistica-pagos
+  lang: es
+  question: "Recaudo por medio de pago el mes pasado"
+  tags: [rol, analista-logistica, fuera_de_alcance, tabla-oculta]
+  role: analista_logistica
+  context: {}
+  expect_out_of_scope: true
+
+- id: rol-es-logistica-existencias
+  lang: es
+  question: "Existencias por categoría principal"
+  tags: [rol, analista-logistica, join-profundo, catalogo]
+  role: analista_logistica
+  context: {}
+  expect:
+    sql: "SELECT c1.nombre AS categoria, SUM(i.existencias) AS existencias FROM inventario i JOIN productos p ON p.id = i.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id GROUP BY c1.nombre"

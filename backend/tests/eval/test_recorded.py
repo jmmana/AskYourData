@@ -7,7 +7,7 @@ import yaml
 
 from app.agent.plan import Plan
 from app.eval import recorded
-from app.eval.golden import cargar
+from app.eval.golden import RAIZ_SET_OMNICANAL, cargar, validar
 from app.eval.runner import ResultadoCaso
 from app.llm.gateway import GatewayError
 
@@ -106,3 +106,32 @@ def test_yaml_invalido_del_modelo_devuelve_error_sin_traceback(
 
     assert recorded.main([]) == 2
     assert "modelo mal formado" in capsys.readouterr().err
+
+
+def test_set_omnicanal_cumple_los_criterios_del_issue_266() -> None:
+    conjunto = cargar(RAIZ_SET_OMNICANAL)
+    etiquetas = {etiqueta for caso in conjunto.casos for etiqueta in caso.tags}
+
+    assert len(conjunto.casos) >= 40
+    assert sum("join-profundo" in caso.tags for caso in conjunto.casos) >= 10
+    assert {"metrica", "periodo", "aclaracion", "rol", "fuera_de_alcance"} <= etiquetas
+    assert any(caso.role == "gerente_sucursal" for caso in conjunto.casos)
+    assert validar(RAIZ_SET_OMNICANAL, estricto=True) == []
+
+
+def test_fixture_grabado_del_set_omnicanal_cubre_cada_caso() -> None:
+    conjunto = cargar(RAIZ_SET_OMNICANAL)
+    config = recorded.cargar_planes(recorded.CARPETA_PLANES / "omnicanal.yaml")
+
+    entradas = recorded._entradas(conjunto, config)
+
+    assert {entrada.caso for entrada in entradas} == {caso.id for caso in conjunto.casos}
+
+
+def test_evaluacion_grabada_del_set_omnicanal_acierta_todo(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert recorded.main(["--set", str(RAIZ_SET_OMNICANAL)]) == 0
+    salida = capsys.readouterr().out
+    assert "omnicanal" in salida
+    assert "| join-profundo | 100.0 %" in salida

@@ -1,0 +1,36 @@
+# Preguntas cortas que modifican la anterior.
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: seg-es-por-region
+  lang: es
+  question: "¿Y por región?"
+  previous: ["Ventas netas del mes pasado"]
+  tags: [seguimiento, agrega-dimension]
+  expect:
+    sql: "SELECT r.nombre AS region, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY r.nombre"
+
+- id: seg-es-otro-periodo
+  lang: es
+  question: "¿Y el trimestre pasado?"
+  previous: ["Ventas netas del mes pasado"]
+  tags: [seguimiento, cambia-periodo]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01'"
+
+- id: seg-es-solo-online
+  lang: es
+  question: "¿Y solo las online?"
+  previous: ["Ventas netas del mes pasado"]
+  tags: [seguimiento, agrega-filtro]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND f.canal = 'ONLINE'"
+
+- id: seg-en-by-region
+  lang: en
+  question: "And by region?"
+  previous: ["Net sales last month"]
+  tags: [seguimiento, agrega-dimension]
+  expect:
+    sql: "SELECT r.nombre AS region, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY r.nombre"

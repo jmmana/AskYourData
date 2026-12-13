@@ -1,0 +1,62 @@
+# Casos en los que el agente debe preguntar antes de ejecutar.
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: acl-es-sin-periodo
+  lang: es
+  question: "¿Cuánto vendimos?"
+  tags: [aclaracion, periodo-faltante]
+  expect_clarification:
+    slot: period
+
+- id: acl-es-periodo-desconocido
+  lang: es
+  question: "Ventas de la temporada alta"
+  tags: [aclaracion, periodo-desconocido]
+  expect_clarification:
+    slot: period
+
+- id: acl-es-metrica-ambigua
+  lang: es
+  question: "¿Cuánto facturamos el mes pasado?"
+  tags: [aclaracion, metrica-ambigua]
+  expect_clarification:
+    slot: metric
+
+- id: acl-es-tienda-ciudad-ambigua
+  lang: es
+  question: "Ventas de la tienda de Medellín el mes pasado"
+  tags: [aclaracion, entidad-ambigua]
+  expect_clarification:
+    slot: entity
+
+- id: acl-es-dimension-no-permitida
+  lang: es
+  question: "Ventas por color el mes pasado"
+  tags: [aclaracion, dimension-no-permitida]
+  expect_clarification:
+    slot: dimension
+
+- id: acl-es-resp-periodo
+  lang: es
+  question: "¿Cuánto vendimos?"
+  answers: ["El mes pasado"]
+  tags: [aclaracion, respuesta, periodo-faltante]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: acl-es-resp-tienda
+  lang: es
+  question: "Ventas de la tienda de Medellín el mes pasado"
+  answers: ["Medellín Tienda 1"]
+  tags: [aclaracion, respuesta, entidad-ambigua]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND s.nombre = 'Medellín Tienda 1'"
+
+- id: acl-en-no-period
+  lang: en
+  question: "How much did we sell?"
+  tags: [aclaracion, periodo-faltante]
+  expect_clarification:
+    slot: period

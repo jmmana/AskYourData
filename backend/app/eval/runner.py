@@ -10,6 +10,7 @@ Las conversaciones del orquestador se guardan en una base temporal; la base de l
 
 from __future__ import annotations
 
+import json
 import tempfile
 import time
 from collections.abc import Callable
@@ -27,13 +28,22 @@ from app.db.models import Base, Conversation, Datasource
 from app.db.session import make_engine
 from app.engine.executor import QueryExecutor
 from app.engine.guard import GuardCache
-from app.eval.golden import Caso, Fila, SetDorado, _abrir_demo, _coinciden, _ejecutar
+from app.eval.golden import (
+    RAIZ_REPO,
+    Caso,
+    ConfigSet,
+    Fila,
+    SetDorado,
+    _abrir_demo,
+    _coinciden,
+    _ejecutar,
+)
 from app.llm.gateway import Gateway
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
 Tipo = Literal["resultado", "aclaracion", "fuera_de_alcance"]
 
-MODELO_VENTAS = Path(__file__).resolve().parents[3] / "examples" / "ventas" / "semantic-model.yaml"
+MODELO_VENTAS = RAIZ_REPO / "examples" / "ventas" / "semantic-model.yaml"
 # Errores que no demuestran que el agente supo rechazar: son fallos de infraestructura o internos.
 _ERRORES_NO_CONTABLES = {"provider_error", "internal_error", "execution_error", "invalid_plan"}
 _MUESTRA_FILAS = 5
@@ -56,6 +66,11 @@ class ResultadoCaso:
     filas: list[Fila] = field(default_factory=list)
     slot: str | None = None
     aclaracion_innecesaria: bool = False
+
+
+def ruta_modelo(config: ConfigSet) -> Path:
+    """Modelo semántico del set: el declarado en `set.yaml` o el de «Ventas»."""
+    return RAIZ_REPO / config.modelo if config.modelo else MODELO_VENTAS
 
 
 def cargar_modelo(ruta: Path = MODELO_VENTAS) -> SemanticModel:
@@ -219,22 +234,32 @@ def evaluar(
                 )
                 session.add(fuente)
                 session.commit()
-                orquestador = Orchestrator(
-                    session,
-                    gateway,
-                    fuente,
-                    model,
-                    1,
-                    f"sqlite:///{carpeta / 'ventas.db'}",
-                    role=config.role,
-                    query_executor=ejecutor,
-                    guard_cache=GuardCache(),
-                    now=_ahora(config.dataset.hasta),
-                )
-                evaluador = Evaluador(orquestador)
+                evaluadores: dict[str, Evaluador] = {}
+
+                def evaluador_de(caso: Caso) -> Evaluador:
+                    # Un orquestador por rol y contexto: los casos de rol (p. ej. gerente_sucursal)
+                    # preguntan con los atributos de ese usuario, no con los del set.
+                    llave = json.dumps([caso.role, caso.context], sort_keys=True, default=str)
+                    if llave not in evaluadores:
+                        orquestador = Orchestrator(
+                            session,
+                            gateway,
+                            fuente,
+                            model,
+                            1,
+                            f"sqlite:///{carpeta / 'ventas.db'}",
+                            role=caso.role or config.role,
+                            context=caso.context,
+                            query_executor=ejecutor,
+                            guard_cache=GuardCache(),
+                            now=_ahora(config.dataset.hasta),
+                        )
+                        evaluadores[llave] = Evaluador(orquestador)
+                    return evaluadores[llave]
+
                 resultados: list[ResultadoCaso] = []
                 for caso in conjunto.casos:
-                    resultado = evaluador.evaluar_caso(caso, esperados.get(caso.id))
+                    resultado = evaluador_de(caso).evaluar_caso(caso, esperados.get(caso.id))
                     resultados.append(resultado)
                     if al_terminar_caso is not None:
                         al_terminar_caso(resultado)
