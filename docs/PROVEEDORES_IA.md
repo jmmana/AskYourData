@@ -81,6 +81,7 @@ No todas las tareas necesitan el mismo modelo. Cada una puede ir a un proveedor 
 | `sql` | Escribe SQL cuando no hay métrica en el catálogo | Fuerte en código y dialectos | Modelo fuerte |
 | `answer` | Redacta 2 a 4 frases con el resultado | Buena redacción, rápido | Modelo económico o local |
 | `suggest` | Sugiere descripciones y sinónimos del modelo semántico | Lotes, no es urgente | Modelo económico o local |
+| `analysis` | Redacta el análisis breve del resultado a partir de hechos calculados en código ([ADR 0010](adr/0010-analisis-del-resultado.md)) | Redacción fiel a los datos, rápido | Modelo económico o local |
 
 ```yaml
 ai:
@@ -89,6 +90,7 @@ ai:
     sql: claude
     answer: deepseek
     suggest: local
+    analysis: deepseek
     fallback: [deepseek, local]
 ```
 

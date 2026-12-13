@@ -26,7 +26,7 @@ from app.security.crypto import decrypt, encrypt, mask
 
 router = APIRouter(prefix="/providers", tags=["proveedores"])
 
-Task = Literal["planner", "sql", "answer", "suggest"]
+Task = Literal["planner", "sql", "answer", "suggest", "analysis"]
 MANAGED_BY_CONFIG = "config"
 _SPECS = {spec.kind: spec for spec in CATALOG}
 

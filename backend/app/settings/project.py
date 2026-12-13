@@ -61,6 +61,7 @@ class RoutingConfig(_Strict):
     sql: str | None = None
     answer: str | None = None
     suggest: str | None = None
+    analysis: str | None = None
     fallback: list[str] = Field(default_factory=list)
 
 
@@ -76,7 +77,14 @@ class AiConfig(_Strict):
         if duplicated:
             raise ValueError(f"ids de proveedor repetidos: {', '.join(duplicated)}")
         routing = self.routing
-        used = [routing.planner, routing.sql, routing.answer, routing.suggest, *routing.fallback]
+        used = [
+            routing.planner,
+            routing.sql,
+            routing.answer,
+            routing.suggest,
+            routing.analysis,
+            *routing.fallback,
+        ]
         unknown = sorted({u for u in used if u is not None and u not in ids})
         if unknown:
             raise ValueError(f"routing referencia proveedores no declarados: {', '.join(unknown)}")
