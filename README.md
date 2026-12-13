@@ -72,7 +72,7 @@ curl -s http://localhost:8080/api/v1/health
 {"status":"ok","version":"0.1.0"}
 ```
 
-Open <http://localhost:8080> and sign in with that email and password. The **Ventas (demo)** data source is created for you, with its semantic model and roles. To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*.
+Open <http://localhost:8080> and sign in with that email and password. Load a sample dataset with `POST /api/v1/demos/ventas` (or set `ASKYOURDATA_DEMO=true` to load **Ventas (demo)** at startup), with its semantic model and roles. To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*.
 
 ![AskYourData answering "How much did I sell?" on the demo, in the Spanish interface](docs/assets/demo.gif)
 
