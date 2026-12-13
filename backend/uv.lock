@@ -150,6 +150,100 @@ wheels = [
 ]
 
 [[package]]
+name = "askyourdata-backend"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "alembic" },
+    { name = "argon2-cffi" },
+    { name = "cryptography" },
+    { name = "fastapi" },
+    { name = "litellm" },
+    { name = "openpyxl" },
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
+    { name = "prometheus-client" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyjwt" },
+    { name = "python-multipart" },
+    { name = "pyyaml" },
+    { name = "sqlalchemy" },
+    { name = "sqlglot" },
+    { name = "sqlguardllm" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.optional-dependencies]
+bigquery = [
+    { name = "sqlalchemy-bigquery" },
+]
+mysql = [
+    { name = "pymysql" },
+]
+oracle = [
+    { name = "oracledb" },
+]
+postgres = [
+    { name = "psycopg", extra = ["binary"] },
+]
+snowflake = [
+    { name = "snowflake-sqlalchemy" },
+]
+sqlserver = [
+    { name = "pyodbc" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.14" },
+    { name = "argon2-cffi", specifier = ">=23.1" },
+    { name = "cryptography", specifier = ">=43" },
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "litellm", specifier = ">=1.111" },
+    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "opentelemetry-api", specifier = ">=1.27" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.27" },
+    { name = "opentelemetry-sdk", specifier = ">=1.27" },
+    { name = "oracledb", marker = "extra == 'oracle'", specifier = ">=2.4" },
+    { name = "prometheus-client", specifier = ">=0.21" },
+    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.2" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "pydantic-settings", specifier = ">=2.6" },
+    { name = "pyjwt", specifier = ">=2.9" },
+    { name = "pymysql", marker = "extra == 'mysql'", specifier = ">=1.1" },
+    { name = "pyodbc", marker = "extra == 'sqlserver'", specifier = ">=5.1" },
+    { name = "python-multipart", specifier = ">=0.0.12" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "snowflake-sqlalchemy", marker = "extra == 'snowflake'", specifier = ">=1.6" },
+    { name = "sqlalchemy", specifier = ">=2.0" },
+    { name = "sqlalchemy-bigquery", marker = "extra == 'bigquery'", specifier = ">=1.11" },
+    { name = "sqlglot", specifier = ">=30.35" },
+    { name = "sqlguardllm", specifier = ">=1.1,<2" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
+]
+provides-extras = ["postgres", "sqlserver", "mysql", "oracle", "snowflake", "bigquery"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "ruff", specifier = ">=0.8" },
+    { name = "types-pyyaml", specifier = ">=6.0" },
+]
+
+[[package]]
 name = "ast-serialize"
 version = "0.13.1"
 source = { registry = "https://pypi.org/simple" }
@@ -301,100 +395,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/a3/a5/cc188879ab8e8a36d295f888335f0a2875e39bcdacc6fe3207427c14036f/charset_normalizer-3.5.3-cp37-abi3-win_amd64.whl", hash = "sha256:a5a7e0326566759f9a7bc44f4b9a179cc40a297e09e759b0bc7c848c06347527", size = 200667, upload-time = "2026-11-23T02:46:27.221Z" },
     { url = "https://files.pythonhosted.org/packages/d5/a3/4a6047c40414f170ad09a6d44c1a0663914924619304817c2e33d19fae75/charset_normalizer-3.5.3-cp37-abi3-win_arm64.whl", hash = "sha256:e4f85c34f9be32ec5568a0668fb8bc029d3e729285fb8fccc38695e185379a9b", size = 290628, upload-time = "2026-11-23T02:46:29.06Z" },
     { url = "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl", hash = "sha256:96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132", size = 68878, upload-time = "2026-11-23T02:46:50.665Z" },
-]
-
-[[package]]
-name = "askyourdata-backend"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "alembic" },
-    { name = "argon2-cffi" },
-    { name = "cryptography" },
-    { name = "fastapi" },
-    { name = "litellm" },
-    { name = "openpyxl" },
-    { name = "opentelemetry-api" },
-    { name = "opentelemetry-exporter-otlp-proto-http" },
-    { name = "opentelemetry-sdk" },
-    { name = "prometheus-client" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pyjwt" },
-    { name = "python-multipart" },
-    { name = "pyyaml" },
-    { name = "sqlalchemy" },
-    { name = "sqlglot" },
-    { name = "sqlguardllm" },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.optional-dependencies]
-bigquery = [
-    { name = "sqlalchemy-bigquery" },
-]
-mysql = [
-    { name = "pymysql" },
-]
-oracle = [
-    { name = "oracledb" },
-]
-postgres = [
-    { name = "psycopg", extra = ["binary"] },
-]
-snowflake = [
-    { name = "snowflake-sqlalchemy" },
-]
-sqlserver = [
-    { name = "pyodbc" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "alembic", specifier = ">=1.14" },
-    { name = "argon2-cffi", specifier = ">=23.1" },
-    { name = "cryptography", specifier = ">=43" },
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "litellm", specifier = ">=1.111" },
-    { name = "openpyxl", specifier = ">=3.1" },
-    { name = "opentelemetry-api", specifier = ">=1.27" },
-    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.27" },
-    { name = "opentelemetry-sdk", specifier = ">=1.27" },
-    { name = "oracledb", marker = "extra == 'oracle'", specifier = ">=2.4" },
-    { name = "prometheus-client", specifier = ">=0.21" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.2" },
-    { name = "pydantic", specifier = ">=2.9" },
-    { name = "pydantic-settings", specifier = ">=2.6" },
-    { name = "pyjwt", specifier = ">=2.9" },
-    { name = "pymysql", marker = "extra == 'mysql'", specifier = ">=1.1" },
-    { name = "pyodbc", marker = "extra == 'sqlserver'", specifier = ">=5.1" },
-    { name = "python-multipart", specifier = ">=0.0.12" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "snowflake-sqlalchemy", marker = "extra == 'snowflake'", specifier = ">=1.6" },
-    { name = "sqlalchemy", specifier = ">=2.0" },
-    { name = "sqlalchemy-bigquery", marker = "extra == 'bigquery'", specifier = ">=1.11" },
-    { name = "sqlglot", specifier = ">=30.35" },
-    { name = "sqlguardllm", specifier = ">=0.3.0a1,<0.4" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
-]
-provides-extras = ["postgres", "sqlserver", "mysql", "oracle", "snowflake", "bigquery"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "mypy", specifier = ">=1.13" },
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "ruff", specifier = ">=0.8" },
-    { name = "types-pyyaml", specifier = ">=6.0" },
 ]
 
 [[package]]
@@ -1851,14 +1851,14 @@ wheels = [
 
 [[package]]
 name = "sqlguardllm"
-version = "0.3.0a1"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "sqlglot" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/df/ff/50c9b1431401e9c01cacbf90185096b7b23c25aefbe29c3f2bd6523aea2e/sqlguardllm-0.3.0a1.tar.gz", hash = "sha256:8fd02fc6db33bf50f990264732b9598ef456b36994d7fece1a8f72996a966315", size = 63466, upload-time = "2026-11-26T12:18:40.264Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/63/df/51cbeb5b6648c5c47df6bc46ecb06aac5910167370b6d3f269e614e34361/sqlguardllm-1.1.0.tar.gz", hash = "sha256:f662be883387b78b210a66f1264f149c5f03b40656db55dc42f964a58c6670aa", size = 469392, upload-time = "2026-12-03T23:51:41.666Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/f8/1eb8fdc8063398173544d9fe2e330bab5584864ede4b0ac7bbb6917e24ef/sqlguardllm-0.3.0a1-py3-none-any.whl", hash = "sha256:cbcce97f256087e19e9945da4eef548e16f1efdc9f0dd427d4b56dc11985bc0a", size = 51674, upload-time = "2026-11-26T12:18:39.073Z" },
+    { url = "https://files.pythonhosted.org/packages/67/a8/f302b591ea598a51b496606984f3d5f8fcdefe7c597ff262d92cd9e97e83/sqlguardllm-1.1.0-py3-none-any.whl", hash = "sha256:ea7056a0d43673cbe182caa4fe1ecd296520b199d347e1bde75f1facc40a4dcb", size = 231993, upload-time = "2026-12-03T23:51:40.249Z" },
 ]
 
 [[package]]

@@ -13,6 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Cambiado
 
+- sqlguardllm pasa de `>=0.3.0a1,<0.4` a la versión estable **1.1.x** (`>=1.1,<2`, lockfile actualizado; sin cambios de API en `Guard`, `Policy`, `check` ni en los códigos de violación). Se añaden pruebas de ataque permanentes (`backend/tests/engine/test_guard_attacks.py`) y `docs/SEGURIDAD.md` indica la versión y las garantías (#236).
 - Documentación: `README.md` pasa a ser el principal, en inglés y con la estructura del estándar de repositorios de jmmana (por qué existe, inicio rápido ejecutado de punta a punta, qué obtienes con su estado, qué garantiza, cómo funciona, SDKs, estado del proyecto), y `README.es.md` es su versión en español; se elimina `README.en.md`. `.github/showcase.toml` declara los tres registros, para las tarjetas de descargas.
 - `docs/RELEASING-SDKS.md` reescrito con la configuración real de PyPI, npm y NuGet, la regla de versiones, cómo verificar cada registro y una tabla de problemas conocidos. Los README de los tres SDKs ahora son guías completas (instalación, inicio rápido, streaming, errores, autenticación con keys `ayd_` y compatibilidad); el índice `docs/README.md` actualizado y estados «diseño» obsoletos corregidos en la documentación.
 - `askyourdata keys create|list|revoke` dentro del contenedor se invoca con `docker compose exec askyourdata docker-entrypoint.sh askyourdata keys …` (el entrypoint carga la llave de cifrado de `/data/secret.key`); la documentación y el ejemplo de integración ya lo dicen así.

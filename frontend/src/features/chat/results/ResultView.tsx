@@ -43,7 +43,18 @@ export function ResultView({
   const { t } = useI18n();
   const shape = detectShape(result);
   const [chosen, setChosen] = useState<ViewKind | null>(null);
-  const view = chosen && shape.available.includes(chosen) ? chosen : shape.auto;
+  const [tableChoice, setTableChoice] = useState<boolean | null>(null);
+  const primaries = shape.available.filter(
+    (kind): kind is Exclude<ViewKind, "table"> => kind !== "table",
+  );
+  const hasPrimary = primaries.length > 0;
+  const view: ViewKind = hasPrimary
+    ? chosen && (primaries as ViewKind[]).includes(chosen)
+      ? chosen
+      : shape.auto
+    : "table";
+  // La tabla acompaña al gráfico por defecto; con la tarjeta (una sola fila) es opcional.
+  const showTable = !hasPrimary || (tableChoice ?? view !== "kpi");
   const options = { locale, currency };
 
   if (result.rows.length === 0) {
@@ -56,9 +67,9 @@ export function ResultView({
   return (
     <section aria-label={t("chat.resultAria")} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {shape.available.length > 1 && (
+        {primaries.length > 1 && (
           <div role="group" aria-label={t("chat.resultViewAria")} className="flex gap-1">
-            {shape.available.map((kind) => (
+            {primaries.map((kind) => (
               <Button
                 key={kind}
                 size="sm"
@@ -71,6 +82,17 @@ export function ResultView({
               </Button>
             ))}
           </div>
+        )}
+        {hasPrimary && shape.available.includes("table") && (
+          <Button
+            size="sm"
+            variant={showTable ? "default" : "outline"}
+            aria-pressed={showTable}
+            onClick={() => setTableChoice(!showTable)}
+          >
+            {VIEW_LABEL.table.icon}
+            {t(VIEW_LABEL.table.key)}
+          </Button>
         )}
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => downloadCsv(result)}>
           <Download aria-hidden className="size-4" />
@@ -100,7 +122,7 @@ export function ResultView({
           <ResultChart result={result} shape={shape} kind={view} {...options} />
         </Suspense>
       )}
-      {view === "table" && <ResultTable result={result} {...options} />}
+      {showTable && <ResultTable result={result} {...options} />}
 
       {result.truncated && (
         <Alert variant="warning" role="status" className="text-sm">
