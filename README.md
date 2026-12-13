@@ -151,7 +151,7 @@ The model is not a security boundary: permissions, filters and limits are determ
 | 6️⃣ | **What runs is what was validated**: the SQL is regenerated from the checked tree, in your dialect, and executed with a read-only database user |
 | 🔒 | **Fails closed**: if the SQL cannot be parsed or a user attribute a filter needs is missing, the answer is no |
 
-The full threat model, the privacy levels and **what AskYourData does not guarantee** (for example, that an answer is right: it guarantees that it is safe and verifiable) are in [docs/SEGURIDAD.md](docs/SEGURIDAD.md). The guard is [sqlguardllm](https://github.com/jmmana/sqlguardllm), a separate library; this repository pins `>=0.3.0a1,<0.4` today, and the upgrade to 1.1.x is tracked in [#236](https://github.com/jmmana/AskYourData/issues/236).
+The full threat model, the privacy levels and **what AskYourData does not guarantee** (for example, that an answer is right: it guarantees that it is safe and verifiable) are in [docs/SEGURIDAD.md](docs/SEGURIDAD.md). The guard is [sqlguardllm](https://github.com/jmmana/sqlguardllm), a separate library; this repository pins `>=1.1,<2`.
 
 ## How it works
 
