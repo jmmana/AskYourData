@@ -6,9 +6,11 @@ sale de una plantilla local que formatea los números con el `locale` y la moned
 ambos casos la respuesta menciona el período resuelto. Con `schema` nunca se envía una fila.
 """
 
+import math
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -228,6 +230,12 @@ def _value_forms(number: float) -> set[str]:
     return forms
 
 
+def _is_numeric_cell(cell: Any) -> bool:
+    if isinstance(cell, bool) or not isinstance(cell, int | float | Decimal):
+        return False
+    return math.isfinite(cell)
+
+
 def _is_year(token: str) -> bool:
     return token.isdigit() and len(token) == 4 and 1900 <= int(token) <= 2100
 
@@ -235,7 +243,16 @@ def _is_year(token: str) -> bool:
 def _allowed_figures(
     outcome: Outcome, locale: str, currency: str | None, extra: Iterable[float] = ()
 ) -> set[str]:
-    allowed = _figure_tokens(template_answer(outcome, locale=locale, currency=currency))
+    # La plantilla puede repetir el texto de una celda única: sin ella, una etiqueta no legitima
+    # cifras.
+    plantilla = outcome
+    if (
+        len(outcome.rows) == 1
+        and len(outcome.rows[0]) == 1
+        and not _is_numeric_cell(outcome.rows[0][0])
+    ):
+        plantilla = replace(outcome, rows=[[None]])
+    allowed = _figure_tokens(template_answer(plantilla, locale=locale, currency=currency))
     periods = [outcome.period]
     comparison = outcome.comparison
     if comparison is not None:
@@ -257,11 +274,9 @@ def _allowed_figures(
             allowed |= _figure_tokens(period.label) | _figure_tokens(str(period.start))
     for row in outcome.rows:
         for cell in row:
-            number = _number(cell)
-            if number is not None:
-                allowed |= _value_forms(number)
-            if not isinstance(cell, bool):
-                allowed |= _figure_tokens(str(cell))
+            # Solo celdas numéricas: el texto de una etiqueta («Sucursal 99») no legitima cifras.
+            if _is_numeric_cell(cell):
+                allowed |= _value_forms(float(cell))
     return allowed
 
 
