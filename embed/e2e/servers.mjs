@@ -25,6 +25,16 @@ const sse = (events) =>
 const turn = (text) =>
   sse([
     ["turn.started", { turn_id: "t1", conversation_id: "c1" }],
+    [
+      "sql",
+      {
+        sql: "select total from ventas",
+        dialect: "sqlite",
+        origin: "llm",
+        summary_table: null,
+        filters_applied: [],
+      },
+    ],
     ["answer", { text }],
     ["turn.completed", { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 }],
   ]);
@@ -67,7 +77,7 @@ const askyourdata = createServer((req, res) => {
   res.writeHead(404).end();
 });
 
-const PAGE = `<!doctype html>
+const page = (showSql) => `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -84,7 +94,7 @@ const PAGE = `<!doctype html>
   <h1 id="titulo">Mi tienda</h1>
   <p id="parrafo">Texto de la página anfitriona.</p>
   <textarea id="fuera"></textarea>
-  <askyourdata-chat base-url="${ASKYOURDATA}" lang="es" theme="light" show-sql="false"></askyourdata-chat>
+  <askyourdata-chat base-url="${ASKYOURDATA}" lang="es" theme="light"${showSql ? "" : ' show-sql="false"'}></askyourdata-chat>
   <script src="${ASKYOURDATA}/embed/v1/askyourdata.js" defer></script>
   <script>
     window.__events = [];
@@ -101,12 +111,16 @@ const PAGE = `<!doctype html>
 </body>
 </html>`;
 
+const PAGE = page(false);
+const PAGE_SQL = page(true);
+
 const host = createServer((req, res) => {
   if (req.url === "/askyourdata-token" && req.method === "POST") {
     res.setHeader("Content-Type", "application/json");
     return void res.end(JSON.stringify({ token: token(++tokensIssued) }));
   }
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(PAGE);
+  const html = req.url === "/sql" ? PAGE_SQL : PAGE;
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
 });
 
 askyourdata.listen(4101, "127.0.0.1");

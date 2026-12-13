@@ -1,4 +1,4 @@
-import { act, waitFor } from "@testing-library/react";
+import { act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { defineAskYourDataChat } from "./element";
@@ -177,5 +177,63 @@ describe("<askyourdata-chat>", () => {
     expect(events[0]).toMatchObject({ question: "¿Qué periodo?", options: ["Hoy", "Ayer"] });
     expect(shadow(element).textContent).not.toContain("Paso interno");
     expect(shadow(element).querySelector('button[aria-label="Ver la consulta SQL"]')).toBeNull();
+  });
+  describe("modal SQL", () => {
+    const withSql = (): Response =>
+      sse([
+        ["turn.started", { turn_id: "t3", conversation_id: "c3" }],
+        [
+          "sql",
+          {
+            sql: "select total from ventas",
+            dialect: "sqlite",
+            origin: "llm",
+            summary_table: null,
+            filters_applied: [],
+          },
+        ],
+        ["answer", { text: "Vendiste 10." }],
+        ["turn.completed", { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 }],
+      ]);
+
+    async function ask(attributes: Record<string, string> = {}) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => withSql()),
+      );
+      const element = mount(attributes);
+      element.getToken = async () => jwt({ exp: 9_999_999_999, ds: "ds-1" });
+      const textarea = shadow(element).querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(textarea, "ventas{Enter}");
+      await waitFor(() => expect(shadow(element).textContent).toContain("Vendiste 10."));
+      return element;
+    }
+
+    it("se monta dentro del Shadow DOM, no en document.body, y se cierra", async () => {
+      const element = await ask();
+      const root = shadow(element);
+      await userEvent.click(root.querySelector('button[aria-label="Ver la consulta SQL"]')!);
+
+      const dialog = await waitFor(() => {
+        const found = root.querySelector('[role="dialog"]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(root.querySelector(".askyourdata-root")?.contains(dialog)).toBe(true);
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+      expect(dialog.textContent).toMatch(/SELECT\s+total\s+FROM\s+ventas/);
+
+      await userEvent.click(within(dialog).getByText("Cerrar"));
+      await waitFor(() => expect(root.querySelector('[role="dialog"]')).toBeNull());
+    });
+
+    it("con show-sql=false no hay icono ni modal ni el SQL en ninguna parte", async () => {
+      const element = await ask({ "show-sql": "false" });
+      const root = shadow(element);
+      expect(root.querySelector('button[aria-label="Ver la consulta SQL"]')).toBeNull();
+      expect(root.querySelector('[role="dialog"]')).toBeNull();
+      expect(root.textContent).not.toContain("select total");
+      expect(document.body.textContent).not.toContain("select total");
+    });
   });
 });
