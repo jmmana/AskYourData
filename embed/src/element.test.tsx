@@ -221,7 +221,8 @@ describe("<askyourdata-chat>", () => {
       });
       expect(root.querySelector(".askyourdata-root")?.contains(dialog)).toBe(true);
       expect(document.body.querySelector('[role="dialog"]')).toBeNull();
-      expect(dialog.textContent).toMatch(/SELECT\s+total\s+FROM\s+ventas/);
+      // El formateador del SQL se carga de forma diferida: espera a que aparezca.
+      await waitFor(() => expect(dialog.textContent).toMatch(/SELECT\s+total\s+FROM\s+ventas/));
 
       await userEvent.click(within(dialog).getByText("Cerrar"));
       await waitFor(() => expect(root.querySelector('[role="dialog"]')).toBeNull());
