@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
+- Eventos de streaming `analysis.delta` `{text}` y `analysis` `{text, source: llm | template}` en el contrato (`docs/FLUJO_CONVERSACIONAL.md`, `docs/API.md`) y en los SDKs de Python (`AnalysisDeltaEvent`, `AnalysisEvent`), TypeScript y .NET. Es un cambio aditivo: los clientes que ignoran tipos desconocidos no se rompen; los SDKs `0.1.0b1`/`0.1.0-beta.1` en .NET ya los omiten y en Python los entregan como `UnknownEvent` (#252, ADR 0010). El backend aún no los emite.
 - Imágenes de marca en `docs/assets/`: banner del flujo y diagrama de arquitectura (claro y oscuro) usados en `README.md` y `README.es.md`, icono del proyecto (512 y 1024 px), imagen de vista previa social (1280x640) y dos maquetas de la respuesta y del modal de SQL del chat (visión objetivo, aún no implementada; ver `docs/ROADMAP.md`).
 - SDKs oficiales `askyourdata` (Python) y `@askyourdata/client` (TypeScript) en `sdks/`: modelos generados desde `docs/openapi/v1.json`, chat con aclaraciones, streaming SSE tipado y emisión de tokens de sesión del chat embebido.
 - App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/askyourdata-token` y `<askyourdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.

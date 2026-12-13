@@ -164,8 +164,12 @@ El endpoint `POST /api/v1/chat/stream` responde con `text/event-stream`. Cada ev
 | `result` | `{columns[], rows[][], row_count, truncated, elapsed_ms}` | Tarjeta KPI, tabla o gráfico |
 | `answer.delta` | `{text}` | Escribe la respuesta en vivo |
 | `answer` | `{text}` | Texto final completo |
+| `analysis.delta` | `{text}` | Escribe el análisis en vivo debajo de la respuesta |
+| `analysis` | `{text, source: llm · template}` | Texto final del análisis; `source` indica si lo redactó el modelo o la plantilla local |
 | `error` | `{code, message, recoverable}` | Muestra el error con acción sugerida |
 | `turn.completed` | `{usage: {tokens_in, tokens_out, cost_usd}, elapsed_ms}` | Cierra el turno y muestra costo y tiempo |
+
+Orden: `answer` → `analysis.delta`* → `analysis` → `turn.completed`. Un turno sin análisis (privacidad `schema` sin plantilla aplicable, resultado vacío o fallo) no emite `analysis.delta` ni `analysis`: es opcional. Si el modelo redacta y la comprobación de cifras falla, `analysis` trae la plantilla y debe reemplazar lo mostrado con los `analysis.delta`. Los clientes deben **ignorar los tipos de evento que no conocen**: este contrato crece de forma aditiva ([ADR 0010](adr/0010-analisis-del-resultado.md)).
 
 ## Conversaciones de ejemplo
 

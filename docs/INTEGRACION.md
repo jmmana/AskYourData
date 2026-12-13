@@ -166,7 +166,7 @@ for await (const event of client.chatStream({ datasource: "ventas", message: "¿
 
 - `chat()` devuelve el turno con `status` (`answered`, `needs_clarification`, `rejected`, `error`); en la respuesta de una aclaración, el SDK recuerda la fuente de la `conversation_id` y no hace falta repetirla.
 - Los errores HTTP lanzan `AskYourDataError` (`code`, `message`, estado HTTP). En el stream, un fallo del turno llega como evento `error`.
-- Los eventos de `chat_stream`/`chatStream` están tipados (`turn.started`, `step`, `sql`, `answer.delta`…); un evento que el SDK no conoce llega como `UnknownEvent` en Python y se omite en TypeScript.
+- Los eventos de `chat_stream`/`chatStream` están tipados (`turn.started`, `step`, `sql`, `answer.delta`…); un evento que el SDK no conoce llega como `UnknownEvent` en Python y se omite en TypeScript y .NET. El análisis del resultado llega como `analysis.delta` y `analysis` (`{text, source}`), después de `answer`.
 - Tokens de sesión del chat embebido, desde tu backend: `client.create_embed_session(datasource=…, origin=…, user=…)` (Python) o `client.createEmbedSession({ datasource, origin, user })` (TypeScript); devuelve `token` y `expires_at` para pasar el token al widget.
 
 ## Chat embebido

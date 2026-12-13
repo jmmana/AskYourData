@@ -75,6 +75,23 @@ public sealed record AnswerEvent(string Text) : TurnEvent
     public override string Type => "answer";
 }
 
+/// <summary>A fragment of the analysis being written (after the answer).</summary>
+/// <param name="Text">Fragment.</param>
+public sealed record AnalysisDeltaEvent(string Text) : TurnEvent
+{
+    /// <inheritdoc />
+    public override string Type => "analysis.delta";
+}
+
+/// <summary>The complete analysis. It replaces what the deltas showed.</summary>
+/// <param name="Text">Analysis.</param>
+/// <param name="Source"><c>llm</c> (written by the model) or <c>template</c> (local fallback).</param>
+public sealed record AnalysisEvent(string Text, string Source) : TurnEvent
+{
+    /// <inheritdoc />
+    public override string Type => "analysis";
+}
+
 /// <summary>An error inside the turn (not an HTTP error).</summary>
 /// <param name="Data">The error.</param>
 public sealed record ErrorEvent(ErrorData Data) : TurnEvent

@@ -41,7 +41,7 @@ if (turn.status === "needs_clarification") {
 
 ## Streaming
 
-`chatStream` is an async iterator of typed events as the agent reasons: `turn.started`, `step`, `reasoning`, `clarification`, `sql`, `result`, `answer.delta`, `answer`, `error` and `turn.completed`.
+`chatStream` is an async iterator of typed events as the agent reasons: `turn.started`, `step`, `reasoning`, `clarification`, `sql`, `result`, `answer.delta`, `answer`, `analysis.delta`, `analysis`, `error` and `turn.completed`.
 
 ```ts
 for await (const event of client.chatStream({ message: "How much did I sell this month?", user })) {
