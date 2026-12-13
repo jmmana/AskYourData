@@ -97,7 +97,7 @@ def compare_previous(
 
     value = _single_value(execute(sql))
     previous_value = _single_value(execute(previous_sql))
-    difference, change_pct, note = _variation(value, previous_value)
+    difference, change_pct, note = variation(value, previous_value)
     return Comparison(
         metric=plan.metric.name,
         period=period,
@@ -124,7 +124,7 @@ def _single_value(rows: Sequence[Sequence[Any]]) -> float | None:
     return None if value is None else float(value)
 
 
-def _variation(
+def variation(
     value: float | None, previous: float | None
 ) -> tuple[float | None, float | None, str | None]:
     """(diferencia, porcentaje, explicación). La explicación solo existe si algo es `None`."""
