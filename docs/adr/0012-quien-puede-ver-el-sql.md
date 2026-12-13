@@ -21,7 +21,7 @@ El chat muestra el SQL de cada respuesta en un modal. Hoy solo existe `showSql` 
 - Un rol sin permiso no ve en la interfaz el icono «SQL» porque nunca llega el evento (el chat ya lo oculta si no hay `sql`).
 - Quien el modelo no declara (sin rol) conserva el permiso.
 - Una conversación guardada antes del cambio conserva sus eventos `sql`: el permiso se evalúa al producir el turno, no al leerlo.
-- Pendiente: editar el campo desde la pestaña Seguridad del modelo (hoy se escribe en el YAML).
+- El campo se edita por rol desde la pestaña Seguridad del estudio semántico (#298).
 
 ## Alternativas descartadas
 

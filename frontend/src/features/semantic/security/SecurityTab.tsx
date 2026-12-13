@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Props) {
+  const { t } = useI18n();
   const security = model.security ?? {};
   const roles = security.roles ?? [];
   const tableNames = (model.tables ?? []).map((table) => table.name);
@@ -263,6 +265,22 @@ export function SecurityTab({ datasourceId, model, errors, dirty, onChange }: Pr
                   <Plus aria-hidden /> Agregar filtro
                 </Button>
               </div>
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-sm font-medium">{t("semantic.security.canViewSql")}</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  aria-label={t("semantic.security.canViewSql")}
+                  aria-describedby="can-view-sql-help"
+                  checked={role.can_view_sql !== false}
+                  onCheckedChange={(allowed) => patchRole({ can_view_sql: allowed })}
+                />
+                {t("semantic.security.canViewSql")}
+              </label>
+              <p id="can-view-sql-help" className="text-xs text-muted-foreground">
+                {t("semantic.security.canViewSqlHelp")}
+              </p>
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">

@@ -405,6 +405,8 @@ const es = {
   "evals.maxCalls": "Tope de llamadas",
   "evals.run": "Lanzar evaluación",
   "evals.running": "Evaluando…",
+  "semantic.security.canViewSql": "Puede ver el SQL",
+  "semantic.security.canViewSqlHelp": "Es una restricción de seguridad, no solo de presentación: si lo desactivas, el backend no emite ni guarda el evento SQL de este rol, por lo que no aparece en la red, en el historial de la conversación ni en la respuesta de POST /chat. El rol sigue viendo los datos que sus filtros permiten. La auditoría conserva el SQL para quien administra.",
 } as const;
 
 export type TranslationKey = keyof typeof es;
@@ -809,6 +811,8 @@ const en: Record<TranslationKey, string> = {
   "evals.maxCalls": "Max calls",
   "evals.run": "Start evaluation",
   "evals.running": "Evaluating…",
+  "semantic.security.canViewSql": "Can see the SQL",
+  "semantic.security.canViewSqlHelp": "This is a security restriction, not just presentation: if you turn it off, the backend does not send or store the SQL event for this role, so it does not appear in the network, the conversation history or the POST /chat response. The role still sees the data its filters allow. Audit keeps the SQL for admins.",
 };
 
 const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { es, en };
