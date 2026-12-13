@@ -72,7 +72,7 @@ curl -s http://localhost:8080/api/v1/health
 {"status":"ok","version":"0.1.0"}
 ```
 
-Abre <http://localhost:8080> e inicia sesión con ese correo y esa clave. La fuente **Ventas (demo)** ya viene creada, con su modelo semántico y sus roles. Para responder necesita un proveedor de IA: añade uno en **Proveedores** (Claude, ChatGPT, Gemini, Ollama…) y pregunta *«¿Cuánto vendí?»*; el agente pide el período y respondes *«Este mes»*.
+Abre <http://localhost:8080> e inicia sesión con ese correo y esa clave. La primera vez, como administrador, verás **«¿Cargar datos de ejemplo?»**: elige **Ventas (demo)** (7 tablas) o **Comercio omnicanal (demo)** (18 tablas) y pulsa cargar. Tarda unos segundos, no usa internet (los datos ficticios se generan en tu servidor) y crea la fuente con su modelo semántico y sus roles. ¿Prefieres un script o un despliegue sin intervención? Usa `POST /api/v1/demos/omnicanal` o fija `ASKYOURDATA_DEMO=true|ventas|omnicanal` en `.env` (vacío = sin demo). Para responder necesita un proveedor de IA: añade uno en **Proveedores** (Claude, ChatGPT, Gemini, Ollama…) y pregunta *«¿Cuánto vendí?»*; el agente pide el período y respondes *«Este mes»*. Los SDKs no incluyen la demo: vive en la imagen del servidor. Más en la [guía de la demo](docs/DEMO.md).
 
 ![AskYourData respondiendo «¿Cuánto vendí?» con la demo](docs/assets/demo.gif)
 
@@ -334,7 +334,7 @@ Por ahora el paquete de Python necesita `"httpx<1"`: el `--pre` de pip también 
 
 ## Estado del proyecto
 
-AskYourData está en **desarrollo activo**. La [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) ya está publicada y el flujo principal funciona de punta a punta: arranque con la fuente «Ventas (demo)», inicio de sesión, proveedor de IA (incluido Ollama local), chat con respuesta en streaming, modelo semántico con roles, auditoría y métricas. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
+AskYourData está en **desarrollo activo**. La [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) ya está publicada y el flujo principal funciona de punta a punta: inicio de sesión, carga de una demo a elección (Ventas o el comercio omnicanal de 18 tablas), proveedor de IA (incluido Ollama local), chat con respuesta en streaming, modelo semántico con roles, auditoría y métricas. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
 
 | Hito | Qué entrega | Estado |
 |---|---|---|
@@ -375,6 +375,7 @@ Las suites con navegador (Playwright) y las pruebas de integración multimotor c
 | [Observabilidad](docs/OBSERVABILIDAD.md) | Métricas, trazas y registros |
 | [Publicar los SDKs](docs/RELEASING-SDKS.md) | Configuración de Trusted Publishing y cómo cortar una versión `sdk-v*` (en inglés) |
 | [Decisiones (ADR)](docs/adr/README.md) | Por qué LiteLLM, sqlglot, SSE, tabla derivada para roles… |
+| [Guía de la demo](docs/DEMO.md) | Cargar, regenerar y apagar las bases de ejemplo; el esquema omnicanal está en [DEMO_OMNICANAL.md](docs/DEMO_OMNICANAL.md) |
 | [Roadmap](docs/ROADMAP.md) | Hitos, épicas y tareas |
 
 ## Contribuir
