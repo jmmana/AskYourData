@@ -194,6 +194,7 @@ tables:
       - { name: cantidad,        type: integer, role: measure, synonyms: [unidades] }
       - { name: precio_unitario, type: integer, role: measure, description: "Precio por unidad en la línea, en COP." }
       - { name: total_linea,     type: integer, role: measure, description: "Valor de la línea, en COP." }
+      - { name: sucursal_id,     type: integer, role: id, description: "Sucursal de la factura de la línea (copia de facturas.sucursal_id, base del filtro por rol)." }
 
   - name: pagos
     description: Pagos recibidos por factura. Una factura puede pagarse en varios pagos.
@@ -206,6 +207,7 @@ tables:
       - { name: medio_pago_id, type: integer, role: id }
       - { name: fecha,         type: date,    role: time, description: "Fecha del pago." }
       - { name: valor,         type: integer, role: measure, description: "Monto del pago, en COP." }
+      - { name: sucursal_id,   type: integer, role: id, description: "Sucursal de la factura pagada (copia de facturas.sucursal_id, base del filtro por rol)." }
 
   - name: devoluciones
     description: Devoluciones de mercancía, por línea de factura.
@@ -219,6 +221,7 @@ tables:
       - { name: cantidad,           type: integer,     role: measure, description: "Unidades devueltas." }
       - { name: motivo,             type: varchar(40), role: dimension, synonyms: [razón de devolución], sample_values: [Producto defectuoso, Retracto, Talla o tamaño] }
       - { name: valor,              type: integer,     role: measure, description: "Valor devuelto al cliente, en COP." }
+      - { name: sucursal_id,        type: integer,     role: id, description: "Sucursal de la factura devuelta (copia de facturas.sucursal_id, base del filtro por rol)." }
 
   - name: inventario
     description: Existencias actuales de cada producto en cada bodega.
@@ -452,6 +455,9 @@ security:
         - { table: metas_ventas, condition: "sucursal_id IN ({user.sucursales})" }
         - { table: empleados,    condition: "sucursal_id IN ({user.sucursales})" }
         - { table: sucursales,   condition: "id IN ({user.sucursales})" }
+        - { table: factura_detalle, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: pagos,        condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: devoluciones, condition: "sucursal_id IN ({user.sucursales})" }
       hidden_tables: [proveedores]
     - name: analista_logistica
       description: Ve inventario, productos y bodegas, pero ni ventas por cliente ni pagos ni metas.
