@@ -126,7 +126,8 @@ CREATE TABLE factura_detalle (
     producto_id      INTEGER NOT NULL REFERENCES productos (id),
     cantidad         INTEGER NOT NULL,
     precio_unitario  INTEGER NOT NULL,
-    total_linea      INTEGER NOT NULL
+    total_linea      INTEGER NOT NULL,
+    sucursal_id      INTEGER NOT NULL  -- copia de facturas.sucursal_id
 );
 
 CREATE TABLE pagos (
@@ -134,7 +135,8 @@ CREATE TABLE pagos (
     factura_id     INTEGER NOT NULL REFERENCES facturas (id),
     medio_pago_id  INTEGER NOT NULL REFERENCES medios_pago (id),
     fecha          DATE    NOT NULL,
-    valor          INTEGER NOT NULL
+    valor          INTEGER NOT NULL,
+    sucursal_id    INTEGER NOT NULL  -- copia de facturas.sucursal_id
 );
 
 CREATE TABLE devoluciones (
@@ -143,7 +145,8 @@ CREATE TABLE devoluciones (
     fecha              DATE        NOT NULL,
     cantidad           INTEGER     NOT NULL,
     motivo             VARCHAR(40) NOT NULL,
-    valor              INTEGER     NOT NULL
+    valor              INTEGER     NOT NULL,
+    sucursal_id        INTEGER     NOT NULL  -- copia de facturas.sucursal_id
 );
 
 CREATE TABLE inventario (

@@ -398,7 +398,9 @@ def _generar_datos(seed: int, hasta: date, n_facturas: int) -> dict[str, list[Fi
                 unitario = precio[producto_id]
             total_linea = cantidad * unitario
             detalle_id = len(detalle) + 1
-            detalle.append((detalle_id, factura_id, producto_id, cantidad, unitario, total_linea))
+            detalle.append(
+                (detalle_id, factura_id, producto_id, cantidad, unitario, total_linea, sucursal_id)
+            )
             lineas_factura.append((detalle_id, producto_id, cantidad, unitario))
             subtotal += total_linea
 
@@ -427,10 +429,12 @@ def _generar_datos(seed: int, hasta: date, n_facturas: int) -> dict[str, list[Fi
         if total > 400_000 and rng.random() < 0.18:
             primero = _redondear(total * rng.uniform(0.3, 0.7), 100)
             otro = rng.choices(range(1, len(medios) + 1), PESOS_MEDIO)[0]
-            pagos.append((len(pagos) + 1, factura_id, medio, fecha_iso, primero))
-            pagos.append((len(pagos) + 1, factura_id, otro, fecha_iso, total - primero))
+            pagos.append((len(pagos) + 1, factura_id, medio, fecha_iso, primero, sucursal_id))
+            pagos.append(
+                (len(pagos) + 1, factura_id, otro, fecha_iso, total - primero, sucursal_id)
+            )
         else:
-            pagos.append((len(pagos) + 1, factura_id, medio, fecha_iso, total))
+            pagos.append((len(pagos) + 1, factura_id, medio, fecha_iso, total, sucursal_id))
         for detalle_id, producto_id, cantidad, unitario in lineas_factura:
             tasa = 0.09 if canal == "ONLINE" else 0.04
             fecha_dev = fecha + timedelta(days=rng.randint(1, 30))
@@ -438,7 +442,7 @@ def _generar_datos(seed: int, hasta: date, n_facturas: int) -> dict[str, list[Fi
                 cant_dev = rng.randint(1, cantidad)
                 devoluciones.append(
                     (len(devoluciones) + 1, detalle_id, fecha_dev.isoformat(), cant_dev,
-                     rng.choice(MOTIVOS_DEVOLUCION), cant_dev * unitario)
+                     rng.choice(MOTIVOS_DEVOLUCION), cant_dev * unitario, sucursal_id)
                 )  # fmt: skip
                 devuelto.append((bodega_id, producto_id, fecha_dev.isoformat(), cant_dev))
 
