@@ -51,6 +51,18 @@ export interface AnswerData {
   text: string;
 }
 
+export interface AnalysisDeltaData {
+  text: string;
+}
+
+/** `llm`: lo redactó el modelo; `template`: plantilla local sin modelo. */
+export type AnalysisSource = "llm" | "template";
+
+export interface AnalysisData {
+  text: string;
+  source: AnalysisSource;
+}
+
 export interface ErrorData {
   code: string;
   message: string;
@@ -77,6 +89,8 @@ export type TurnEvent =
   | { type: "result"; data: ResultData }
   | { type: "answer.delta"; data: AnswerDeltaData }
   | { type: "answer"; data: AnswerData }
+  | { type: "analysis.delta"; data: AnalysisDeltaData }
+  | { type: "analysis"; data: AnalysisData }
   | { type: "error"; data: ErrorData }
   | { type: "turn.completed"; data: TurnCompletedData };
 
@@ -91,6 +105,8 @@ export const TURN_EVENT_TYPES: readonly TurnEventType[] = [
   "result",
   "answer.delta",
   "answer",
+  "analysis.delta",
+  "analysis",
   "error",
   "turn.completed",
 ];
