@@ -27,7 +27,7 @@ fail() {
 
 start() {
     docker run -d --name "$NAME" -p "$PORT:8080" -v "$VOLUME:/data" \
-        -e ASKYOURDATA_ADMIN_EMAIL="$ADMIN_EMAIL" -e ASKYOURDATA_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+        -e ASKYOURDATA_DEMO=true -e ASKYOURDATA_ADMIN_EMAIL="$ADMIN_EMAIL" -e ASKYOURDATA_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
         "$IMAGE" > /dev/null
     i=0
     until [ "$(docker inspect -f '{{.State.Health.Status}}' "$NAME")" = "healthy" ]; do
@@ -78,6 +78,10 @@ TOKEN="$(curl -s -X POST "$URL/api/v1/auth/login" -H 'Content-Type: application/
 curl -s "$URL/api/v1/datasources" -H "Authorization: Bearer $TOKEN" | grep -q 'Ventas (demo)' \
     || fail "GET /api/v1/datasources no lista «Ventas (demo)»"
 echo "ok  GET /api/v1/datasources lista «Ventas (demo)»"
+
+curl -s "$URL/api/v1/demos" -H "Authorization: Bearer $TOKEN" | grep -q '"omnicanal"' \
+    || fail "GET /api/v1/demos no lista la demo omnicanal"
+echo "ok  GET /api/v1/demos lista las demos"
 
 KEY="$(docker exec "$NAME" cat /data/secret.key)"
 docker rm -f "$NAME" > /dev/null

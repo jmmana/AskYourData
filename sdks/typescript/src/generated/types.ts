@@ -202,6 +202,18 @@ export interface DatasourceUpdate {
   url?: string | null;
 }
 
+export interface DemoOut {
+  approx_seconds: number;
+  approx_size_mb: number;
+  datasource_id?: string | null;
+  description: string;
+  id: string;
+  name: string;
+  status: "available" | "loaded";
+  tables: number;
+  uses_internet?: boolean;
+}
+
 export interface DiagramCreate {
   layout?: Layout | null;
   name: string;
