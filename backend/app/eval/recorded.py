@@ -19,8 +19,16 @@ import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from app.eval import report
-from app.eval.golden import Caso, SetDorado, cargar, validar
-from app.eval.runner import MODELO_VENTAS, cargar_modelo, evaluar
+from app.eval.golden import (
+    RAIZ_REPO,
+    RAIZ_SET,
+    RAIZ_SET_OMNICANAL,
+    Caso,
+    SetDorado,
+    cargar,
+    validar,
+)
+from app.eval.runner import cargar_modelo, evaluar, ruta_modelo
 from app.llm.gateway import (
     Completion,
     Gateway,
@@ -31,8 +39,11 @@ from app.llm.gateway import (
     Usage,
 )
 
-RAIZ_REPO = Path(__file__).resolve().parents[3]
-ARCHIVO_PLANES = RAIZ_REPO / "evals" / "recorded" / "ventas.yaml"
+CARPETA_PLANES = RAIZ_REPO / "evals" / "recorded"
+ARCHIVO_PLANES = CARPETA_PLANES / "ventas.yaml"
+# Sin `--set`, la evaluación grabada corre todos los sets del repositorio, cada uno con su
+# fixture `evals/recorded/<nombre del set>.yaml`.
+SETS_PREDETERMINADOS = (RAIZ_SET, RAIZ_SET_OMNICANAL)
 
 
 class CasoGrabado(BaseModel):
@@ -205,22 +216,25 @@ class ProveedorGrabado(Gateway):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Evalúa el set dorado con planes grabados.")
-    parser.add_argument("--set", dest="set_dir", type=Path, help="Carpeta del set dorado")
-    parser.add_argument("--plans", type=Path, default=ARCHIVO_PLANES, help="Fixture de planes")
-    parser.add_argument("--model", type=Path, default=MODELO_VENTAS, help="Modelo semántico")
+    parser.add_argument(
+        "--set", dest="set_dir", type=Path, help="Carpeta del set dorado (por defecto, todos)"
+    )
+    parser.add_argument(
+        "--plans", type=Path, help="Fixture de planes (por defecto evals/recorded/<set>.yaml)"
+    )
+    parser.add_argument("--model", type=Path, help="Modelo semántico (por defecto, el del set)")
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+def _evaluar_set(set_dir: Path, plans: Path | None, model_path: Path | None) -> int:
     try:
-        conjunto = cargar(args.set_dir) if args.set_dir else cargar()
-        errores = validar(args.set_dir, estricto=True) if args.set_dir else validar(estricto=True)
+        conjunto = cargar(set_dir)
+        errores = validar(set_dir, estricto=True)
         if errores:
             raise ValueError("set dorado inválido: " + "; ".join(errores))
-        config = cargar_planes(args.plans)
+        config = cargar_planes(plans or CARPETA_PLANES / f"{conjunto.config.name}.yaml")
         entradas = _entradas(conjunto, config)
-        model = cargar_modelo(args.model)
+        model = cargar_modelo(model_path or ruta_modelo(conjunto.config))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -242,6 +256,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         with Path(summary_path).open("a", encoding="utf-8") as summary_file:
             summary_file.write(markdown)
     return 0 if resumen["exactitud"] == 1.0 else 1
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    sets = [args.set_dir] if args.set_dir else list(SETS_PREDETERMINADOS)
+    return max(_evaluar_set(carpeta, args.plans, args.model) for carpeta in sets)
 
 
 if __name__ == "__main__":
