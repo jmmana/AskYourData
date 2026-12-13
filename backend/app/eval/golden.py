@@ -28,9 +28,12 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from app.demo.omnicanal_seed import generar as generar_omnicanal
 from app.demo.seed import generar
 
-RAIZ_SET = Path(__file__).resolve().parents[3] / "evals" / "ventas"
+RAIZ_REPO = Path(__file__).resolve().parents[3]
+RAIZ_SET = RAIZ_REPO / "evals" / "ventas"
+RAIZ_SET_OMNICANAL = RAIZ_REPO / "evals" / "omnicanal"
 ARCHIVO_VALORES = "valores.json"
 
 # Etiquetas que el set debe cubrir al menos una vez (criterio del issue #75).
@@ -75,6 +78,9 @@ class Caso(BaseModel):
     previous: list[str] = Field(default_factory=list)
     answers: list[str] = Field(default_factory=list)
     tags: list[str] = Field(min_length=1)
+    # Rol y contexto de usuario con los que se pregunta este caso (por defecto, los del set).
+    role: str | None = None
+    context: dict[str, Any] | None = None
     expect: Esperado | None = None
     expect_clarification: Aclaracion | None = None
     expect_out_of_scope: bool = False
@@ -100,6 +106,8 @@ class Dataset(BaseModel):
 
     seed: int
     hasta: date
+    # Generador de la base: «ventas» (7 tablas) u «omnicanal» (18 tablas, ADR 0011).
+    generador: Literal["ventas", "omnicanal"] = "ventas"
 
 
 class Minimos(BaseModel):
@@ -115,6 +123,8 @@ class ConfigSet(BaseModel):
     name: str
     dataset: Dataset
     role: str
+    # Modelo semántico del set (ruta desde la raíz del repo); por defecto, el de «Ventas».
+    modelo: str | None = None
     minimos: Minimos = Field(default_factory=Minimos)
     etiquetas_obligatorias: list[str] = Field(default_factory=lambda: list(ETIQUETAS_OBLIGATORIAS))
 
@@ -184,7 +194,10 @@ def _coinciden(obtenido: list[Fila], esperado: list[Fila], ordenado: bool) -> bo
 
 def _abrir_demo(config: ConfigSet, carpeta: Path) -> sqlite3.Connection:
     ruta = carpeta / "ventas.db"
-    generar(ruta, seed=config.dataset.seed, hasta=config.dataset.hasta)
+    if config.dataset.generador == "omnicanal":
+        generar_omnicanal(ruta, seed=config.dataset.seed, hasta=config.dataset.hasta)
+    else:
+        generar(ruta, seed=config.dataset.seed, hasta=config.dataset.hasta)
     conn = sqlite3.connect(f"{ruta.as_uri()}?mode=ro", uri=True)
     conn.execute("PRAGMA query_only = ON")
     return conn

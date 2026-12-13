@@ -1,0 +1,130 @@
+# Métricas del catálogo: una por cada métrica del modelo semántico omnicanal.
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: met-es-ventas-netas
+  lang: es
+  question: "Ventas netas del mes pasado"
+  tags: [metrica, ventas-netas, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-ventas-sin-iva
+  lang: es
+  question: "¿Cuánto vendimos sin IVA el mes pasado?"
+  tags: [metrica, ventas-sin-iva, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.subtotal) AS ventas_sin_iva FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-num-facturas
+  lang: es
+  question: "¿Cuántas facturas emitimos el mes pasado?"
+  tags: [metrica, num-facturas, periodo:mes-pasado]
+  expect:
+    sql: "SELECT COUNT(*) AS num_facturas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-ticket-promedio
+  lang: es
+  question: "Ticket promedio del mes pasado"
+  tags: [metrica, ticket-promedio, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) / NULLIF(COUNT(*), 0) AS ticket_promedio FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-descuentos
+  lang: es
+  question: "¿Cuánto descontamos en promociones el año pasado?"
+  tags: [metrica, descuentos, periodo:anio-pasado]
+  expect:
+    sql: "SELECT SUM(f.descuento) AS descuentos_otorgados FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01'"
+
+- id: met-es-clientes-activos
+  lang: es
+  question: "¿Cuántos clientes activos tuvimos el trimestre pasado?"
+  tags: [metrica, clientes-activos, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT COUNT(DISTINCT f.cliente_id) AS clientes_activos FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01'"
+
+- id: met-es-unidades
+  lang: es
+  question: "Unidades vendidas el mes pasado"
+  tags: [metrica, unidades, join-profundo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(d.cantidad) AS unidades_vendidas FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-margen-bruto
+  lang: es
+  question: "¿Cuál fue el margen bruto del mes pasado?"
+  tags: [metrica, margen-bruto, join-profundo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(d.total_linea - d.cantidad * p.costo) AS margen_bruto FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-margen-porcentual
+  lang: es
+  question: "Margen porcentual del mes pasado"
+  tags: [metrica, margen-porcentual, join-profundo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(d.total_linea - d.cantidad * p.costo) * 1.0 / NULLIF(SUM(d.total_linea), 0) AS margen_porcentual FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-es-valor-devuelto
+  lang: es
+  question: "¿Cuánto dinero devolvimos a los clientes el mes pasado?"
+  tags: [metrica, valor-devuelto, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(v.valor) AS valor_devuelto FROM devoluciones v WHERE v.fecha >= '2026-10-01' AND v.fecha < '2026-11-01'"
+
+- id: met-es-unidades-devueltas
+  lang: es
+  question: "Unidades devueltas el trimestre pasado"
+  tags: [metrica, unidades-devueltas, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(v.cantidad) AS unidades_devueltas FROM devoluciones v WHERE v.fecha >= '2026-07-01' AND v.fecha < '2026-10-01'"
+
+- id: met-es-recaudo
+  lang: es
+  question: "Recaudo del mes pasado"
+  tags: [metrica, recaudo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(g.valor) AS recaudo FROM pagos g WHERE g.fecha >= '2026-10-01' AND g.fecha < '2026-11-01'"
+
+- id: met-es-salidas-inventario
+  lang: es
+  question: "¿Cuántas unidades salieron de las bodegas el mes pasado?"
+  tags: [metrica, salidas-inventario, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(m.cantidad) AS salidas_inventario FROM movimientos_inventario m WHERE m.tipo = 'SALIDA' AND m.fecha >= '2026-10-01' AND m.fecha < '2026-11-01'"
+
+- id: met-es-entradas-inventario
+  lang: es
+  question: "Entradas de inventario de este mes"
+  tags: [metrica, entradas-inventario, periodo:este-mes]
+  expect:
+    sql: "SELECT SUM(m.cantidad) AS entradas_inventario FROM movimientos_inventario m WHERE m.tipo = 'ENTRADA' AND m.fecha >= '2026-11-01' AND m.fecha < '2026-12-01'"
+
+- id: met-es-meta-ventas
+  lang: es
+  question: "¿Cuál era la meta de ventas de octubre?"
+  tags: [metrica, meta-ventas, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(t.meta) AS meta_ventas FROM metas_ventas t WHERE t.mes = '2026-10-01'"
+
+- id: met-en-net-sales
+  lang: en
+  question: "Net sales last month"
+  tags: [metrica, ventas-netas, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-en-gross-margin
+  lang: en
+  question: "What was the gross margin last month?"
+  tags: [metrica, margen-bruto, join-profundo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT SUM(d.total_linea - d.cantidad * p.costo) AS margen_bruto FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01'"
+
+- id: met-en-returned-value
+  lang: en
+  question: "How much was returned to customers last quarter?"
+  tags: [metrica, valor-devuelto, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(v.valor) AS valor_devuelto FROM devoluciones v WHERE v.fecha >= '2026-07-01' AND v.fecha < '2026-10-01'"

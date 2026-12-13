@@ -1,0 +1,116 @@
+# Jerarquías de más de 3 niveles y joins largos (región → ciudad → sucursal → factura → línea → producto → categorías).
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal»; los
+# valores esperados viven en ../valores.json (se generan con
+# `python -m app.eval.golden --congelar --dir ../evals/omnicanal`).
+
+- id: jer-es-ventas-region
+  lang: es
+  question: "Ventas por región el año pasado"
+  tags: [join-profundo, jerarquia, geografia, periodo:anio-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY r.nombre"
+
+- id: jer-es-margen-categoria-raiz
+  lang: es
+  question: "Margen bruto por categoría principal el mes pasado"
+  tags: [join-profundo, jerarquia, catalogo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT c1.nombre AS categoria, SUM(d.total_linea - d.cantidad * p.costo) AS margen_bruto FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY c1.nombre"
+
+- id: jer-es-unidades-subcategoria
+  lang: es
+  question: "Unidades vendidas por subcategoría de segundo nivel el trimestre pasado"
+  tags: [join-profundo, jerarquia, catalogo, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT c2.nombre AS subcategoria, SUM(d.cantidad) AS unidades_vendidas FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY c2.nombre"
+
+- id: jer-es-region-categoria
+  lang: es
+  question: "Ventas por región y categoría principal el año pasado"
+  tags: [join-profundo, jerarquia, geografia, catalogo, periodo:anio-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, c1.nombre AS categoria, SUM(d.total_linea) AS valor_vendido FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY r.nombre, c1.nombre"
+
+- id: jer-es-unidades-caribe
+  lang: es
+  question: "¿Cuántas unidades de Tecnología vendimos en la región Caribe el trimestre pasado?"
+  tags: [join-profundo, jerarquia, geografia, catalogo, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT SUM(d.cantidad) AS unidades_vendidas FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' AND r.nombre = 'Caribe' AND c1.nombre = 'Tecnología'"
+
+- id: jer-es-ventas-gerente-regional
+  lang: es
+  question: "Ventas del año pasado por gerente regional"
+  tags: [join-profundo, jerarquia, organizacion, periodo:anio-pasado]
+  expect:
+    sql: "SELECT g.nombre AS gerente_regional, SUM(f.total) AS ventas_netas FROM facturas f JOIN empleados a ON a.id = f.empleado_id JOIN empleados gs ON gs.id = a.jefe_id JOIN empleados g ON g.id = gs.jefe_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY g.nombre"
+
+- id: jer-es-devoluciones-region-categoria
+  lang: es
+  question: "Valor devuelto por región y categoría principal el año pasado"
+  tags: [join-profundo, jerarquia, geografia, catalogo, periodo:anio-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, c1.nombre AS categoria, SUM(v.valor) AS valor_devuelto FROM devoluciones v JOIN factura_detalle d ON d.id = v.factura_detalle_id JOIN facturas f ON f.id = d.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE v.fecha >= '2025-01-01' AND v.fecha < '2026-01-01' GROUP BY r.nombre, c1.nombre"
+
+- id: jer-es-recaudo-region-tipo-pago
+  lang: es
+  question: "Recaudo por región y tipo de medio de pago el mes pasado"
+  tags: [join-profundo, jerarquia, geografia, periodo:mes-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, mp.tipo AS tipo_medio, SUM(g.valor) AS recaudo FROM pagos g JOIN facturas f ON f.id = g.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN medios_pago mp ON mp.id = g.medio_pago_id WHERE g.fecha >= '2026-10-01' AND g.fecha < '2026-11-01' GROUP BY r.nombre, mp.tipo"
+
+- id: jer-es-existencias-region-categoria
+  lang: es
+  question: "Existencias actuales por región de la bodega y categoría principal"
+  tags: [join-profundo, jerarquia, logistica, catalogo]
+  expect:
+    sql: "SELECT r.nombre AS region, c1.nombre AS categoria, SUM(i.existencias) AS existencias FROM inventario i JOIN bodegas b ON b.id = i.bodega_id JOIN ciudades ci ON ci.id = b.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN productos p ON p.id = i.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id GROUP BY r.nombre, c1.nombre"
+
+- id: jer-es-ventas-region-proveedor
+  lang: es
+  question: "Ventas del año pasado por región donde está el proveedor del producto"
+  tags: [join-profundo, jerarquia, proveedores, periodo:anio-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region_proveedor, SUM(d.total_linea) AS valor_vendido FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id JOIN proveedores pv ON pv.id = p.proveedor_id JOIN ciudades ci ON ci.id = pv.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY r.nombre"
+
+- id: jer-es-clientes-region
+  lang: es
+  question: "¿Cuántos clientes activos tuvimos por región el trimestre pasado?"
+  tags: [join-profundo, jerarquia, geografia, periodo:trimestre-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, COUNT(DISTINCT f.cliente_id) AS clientes_activos FROM facturas f JOIN clientes c ON c.id = f.cliente_id JOIN ciudades ci ON ci.id = c.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY r.nombre"
+
+- id: jer-es-salidas-categoria-region
+  lang: es
+  question: "Salidas de inventario del mes pasado por categoría principal y región de la ciudad de la bodega"
+  tags: [join-profundo, jerarquia, logistica, catalogo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, c1.nombre AS categoria, SUM(m.cantidad) AS salidas_inventario FROM movimientos_inventario m JOIN bodegas b ON b.id = m.bodega_id JOIN ciudades ci ON ci.id = b.ciudad_id JOIN regiones r ON r.id = ci.region_id JOIN productos p ON p.id = m.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE m.tipo = 'SALIDA' AND m.fecha >= '2026-10-01' AND m.fecha < '2026-11-01' GROUP BY r.nombre, c1.nombre"
+
+- id: jer-es-ticket-promocion-region
+  lang: es
+  question: "Ticket promedio por campaña y región el año pasado"
+  tags: [join-profundo, jerarquia, geografia, periodo:anio-pasado]
+  expect:
+    sql: "SELECT pr.nombre AS campana, r.nombre AS region, SUM(f.total) / NULLIF(COUNT(*), 0) AS ticket_promedio FROM facturas f JOIN promociones pr ON pr.id = f.promocion_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY pr.nombre, r.nombre"
+
+- id: jer-es-subordinados-director
+  lang: es
+  question: "¿Cuántos empleados dependen, directa o indirectamente, del director comercial?"
+  tags: [jerarquia, organizacion, sql_libre, recursivo]
+  expect:
+    sql: "WITH RECURSIVE equipo(id) AS (SELECT e.id FROM empleados e WHERE e.jefe_id = (SELECT d.id FROM empleados d WHERE d.cargo = 'Director comercial') UNION ALL SELECT e.id FROM empleados e JOIN equipo q ON e.jefe_id = q.id) SELECT COUNT(*) AS empleados_a_cargo FROM equipo"
+
+- id: jer-en-sales-by-region
+  lang: en
+  question: "Sales by region last year"
+  tags: [join-profundo, jerarquia, geografia, periodo:anio-pasado]
+  expect:
+    sql: "SELECT r.nombre AS region, SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY r.nombre"
+
+- id: jer-en-margin-top-category
+  lang: en
+  question: "Gross margin by top-level category last month"
+  tags: [join-profundo, jerarquia, catalogo, periodo:mes-pasado]
+  expect:
+    sql: "SELECT c1.nombre AS categoria, SUM(d.total_linea - d.cantidad * p.costo) AS margen_bruto FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id JOIN categorias c4 ON c4.id = p.categoria_id JOIN categorias c3 ON c3.id = c4.padre_id JOIN categorias c2 ON c2.id = c3.padre_id JOIN categorias c1 ON c1.id = c2.padre_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY c1.nombre"
