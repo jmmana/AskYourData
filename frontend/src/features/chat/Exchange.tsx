@@ -26,7 +26,7 @@ interface ExchangeProps {
   thinkingLabel?: string;
 }
 
-/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, SQL, resultado y texto. */
+/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (tabla y gráfico a la vez) y, al final, el SQL. */
 export function Exchange({
   question,
   turn,
@@ -55,9 +55,8 @@ export function Exchange({
           {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
-      {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
-      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
       {text && <p className="whitespace-pre-wrap">{text}</p>}
+      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
       {live && turn.status === "clarifying" && turn.clarification && (
         <Clarification
           question={turn.clarification.question}
@@ -65,6 +64,7 @@ export function Exchange({
           onSelect={(option) => onOption?.(option)}
         />
       )}
+      {showSql && turn.sql && <SqlBlock sql={turn.sql} streaming={turn.status === "streaming"} />}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert variant="error" className="text-sm">
