@@ -244,6 +244,11 @@
           },
           "type": "array",
           "default": []
+        },
+        "can_view_sql": {
+          "title": "can_view_sql",
+          "type": "boolean",
+          "default": true
         }
       },
       "required": [

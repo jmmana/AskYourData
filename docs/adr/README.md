@@ -15,5 +15,6 @@ Cada decisión importante se registra aquí con su contexto, la decisión, las c
 | [0009](0009-diagramas-notas-y-comentarios.md) | Diagramas, notas y comentarios del modelo | Aceptada |
 | [0010](0010-analisis-del-resultado.md) | El análisis del resultado es una segunda llamada, con hechos calculados en código | Aceptada |
 | [0011](0011-demo-ampliada-con-semilla.md) | Demo ampliada: generador con semilla, sin red y activada por el usuario | Aceptada |
+| [0012](0012-quien-puede-ver-el-sql.md) | Quién puede ver el SQL se decide por rol y lo impone el backend | Aceptada |
 
 Plantilla: copia cualquiera de los anteriores y usa el siguiente número.

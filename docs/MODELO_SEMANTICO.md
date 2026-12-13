@@ -173,8 +173,10 @@ security:
         - { table: ventas_diarias, condition: "sucursal_id IN ({user.sucursales})" }
     - name: mercadeo
       hidden_tables: [clientes]
+      can_view_sql: false   # opcional (por defecto true): el backend no envía el evento `sql`
 ```
 
+- `can_view_sql: false` impide que los turnos de ese rol reciban o guarden el SQL ([ADR 0012](adr/0012-quien-puede-ver-el-sql.md)); el resultado y la respuesta no cambian.
 - Los filtros se inyectan en **todo** SQL que se ejecute, del catálogo o de la IA, en cada aparición de la tabla (joins, subconsultas, CTE). Cómo: [SEGURIDAD.md](SEGURIDAD.md#filtro-por-rol).
 - `{user.x}` toma el atributo `x` del usuario autenticado y se inserta como **literal escapado** (una lista se vuelve `1, 2, 3`).
 - **Falla cerrado:** si al usuario le falta un atributo que su rol necesita, la consulta se rechaza; nunca se ejecuta sin filtro.

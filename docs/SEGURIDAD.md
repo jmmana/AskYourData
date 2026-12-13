@@ -106,6 +106,10 @@ Con un modelo **local** (Ollama, vLLM) nada sale de tu red, en cualquier nivel.
 
 El nivel de la fuente es el **máximo** que fija el administrador. Un interceptor en la pasarela (`backend/app/llm/privacy.py`) revisa cada llamada a la IA —`planner`, `sql`, `answer` y `suggest`— antes de que salga: clasifica lo que lleva (`schema`, `result_rows`, `sample_values`), registra las categorías y el contenido exacto enviado, y si alguna excede el nivel rechaza la llamada (`PrivacyViolation`) sin que el proveedor reciba nada. La barra superior del chat muestra el nivel de la fuente activa.
 
+## Quién ve el SQL
+
+Decisión en el [ADR 0012](adr/0012-quien-puede-ver-el-sql.md): cada rol del modelo declara `can_view_sql` (por defecto `true`). Con `false`, el backend **no emite ni guarda** el evento `sql` de sus turnos (stream, `POST /chat` e historial); la auditoría conserva `sql_final` para quien administra. `showSql` del chat embebido es solo presentación y no cuenta como control de acceso.
+
 ## Límites de uso y presupuesto
 
 Implementados en `backend/app/security/limits.py`.
