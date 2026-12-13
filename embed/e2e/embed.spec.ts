@@ -116,3 +116,50 @@ test("pide otro token cuando el servidor lo rechaza, sin perder la conversación
   await expect(page.locator("askyourdata-chat").getByText("Vendiste 10.")).toBeVisible();
   expect(tokens.length).toBeGreaterThanOrEqual(2);
 });
+
+test("con show-sql el modal SQL abre dentro del Shadow DOM, con estilos y foco, y se cierra", async ({
+  page,
+}) => {
+  await page.goto("/sql");
+  const chat = page.locator("askyourdata-chat");
+  const textarea = chat.locator("textarea");
+  await textarea.fill("ventas de hoy");
+  await textarea.press("Enter");
+  const open = chat.getByRole("button", { name: "Ver la consulta SQL" });
+  await open.click();
+
+  const dialog = chat.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  // Centrado y dentro de la ventana (antes quedaba desplazado: las variables --tw-* ganaban a las utilidades).
+  const box = (await dialog.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  await expect(dialog).toContainText(/SELECT\s+total\s+FROM\s+ventas/);
+  // Vive en el Shadow DOM del widget, no en el body de la página anfitriona.
+  expect(await page.evaluate(() => document.body.querySelector('[role="dialog"]'))).toBeNull();
+  // Conserva sus estilos (fondo opaco, no el de la página) y el foco queda dentro.
+  const background = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(background).not.toBe("rgba(0, 0, 0, 0)");
+  expect(background).not.toBe("rgb(255, 255, 0)");
+  expect(await dialog.evaluate((el) => el.contains((el.getRootNode() as ShadowRoot).activeElement))).toBe(true);
+
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).toBeHidden();
+  await open.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("con show-sql=false no hay icono ni forma de ver el SQL", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator("askyourdata-chat");
+  const textarea = chat.locator("textarea");
+  await textarea.fill("ventas de hoy");
+  await textarea.press("Enter");
+  await expect(chat.getByText("Vendiste 10.")).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Ver la consulta SQL" })).toHaveCount(0);
+  await expect(chat.getByRole("dialog")).toHaveCount(0);
+  expect(await chat.evaluate((el) => el.shadowRoot?.textContent ?? "")).not.toContain("total");
+});

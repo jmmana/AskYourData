@@ -114,29 +114,33 @@
 /*
  * Tailwind declara sus variables internas con `@property`, que el navegador ignora dentro de un
  * Shadow DOM: sin valores iniciales, bordes, sombras y anillos no se dibujan.
+ * Va en `@layer base`: sin capa ganaría a las utilidades (`-translate-x-1/2`, `shadow-lg`…) y
+ * las dejaría sin efecto, p. ej. el modal SQL quedaba fuera de su sitio.
  */
-*,
-::before,
-::after {
-  --tw-border-style: solid;
-  --tw-shadow: 0 0 #0000;
-  --tw-shadow-color: initial;
-  --tw-inset-shadow: 0 0 #0000;
-  --tw-ring-shadow: 0 0 #0000;
-  --tw-inset-ring-shadow: 0 0 #0000;
-  --tw-ring-offset-shadow: 0 0 #0000;
-  --tw-ring-offset-width: 0px;
-  --tw-ring-offset-color: #fff;
-  --tw-ring-color: initial;
-  --tw-outline-style: solid;
-  --tw-font-weight: initial;
-  --tw-leading: initial;
-  --tw-tracking: initial;
-  --tw-space-y-reverse: 0;
-  --tw-space-x-reverse: 0;
-  --tw-translate-x: 0;
-  --tw-translate-y: 0;
-  --tw-translate-z: 0;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    --tw-border-style: solid;
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-color: initial;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-inset-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-color: initial;
+    --tw-outline-style: solid;
+    --tw-font-weight: initial;
+    --tw-leading: initial;
+    --tw-tracking: initial;
+    --tw-space-y-reverse: 0;
+    --tw-space-x-reverse: 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-translate-z: 0;
+  }
 }
 
 @layer base {
