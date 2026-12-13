@@ -587,7 +587,13 @@ def cargar(engine: Engine, seed: int = 42, hasta: date | None = None) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Genera la base de demostración «Ventas».")
+    parser = argparse.ArgumentParser(description="Genera una base de demostración.")
+    parser.add_argument(
+        "--dataset",
+        choices=["ventas", "omnicanal"],
+        default="ventas",
+        help="«ventas» (7 tablas, por defecto) o «omnicanal» (18 tablas, ADR 0011)",
+    )
     parser.add_argument("--out", type=Path, required=True, help="Ruta del archivo SQLite")
     parser.add_argument("--seed", type=int, default=42, help="Semilla (por defecto 42)")
     parser.add_argument(
@@ -597,7 +603,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Fecha final AAAA-MM-DD (por defecto, hoy)",
     )
     args = parser.parse_args(argv)
-    generar(args.out, args.seed, args.hasta)
+    if args.dataset == "omnicanal":
+        from app.demo.omnicanal_seed import generar as generar_omnicanal
+
+        generar_omnicanal(args.out, args.seed, args.hasta)
+    else:
+        generar(args.out, args.seed, args.hasta)
     print(f"Base generada en {args.out}")
     return 0
 
