@@ -84,7 +84,7 @@ uv run python -m app.demo.seed --dataset omnicanal --out demo/omnicanal.db --see
 
 ## Modelo semántico
 
-[`examples/omnicanal/semantic-model.yaml`](../examples/omnicanal/semantic-model.yaml) describe las 18 tablas (dialecto `sqlite`): descripciones y sinónimos en español, roles de columna (`id`, `dimension`, `measure`, `time`), valores de muestra, las 25 relaciones (una por llave foránea), 15 métricas (ventas netas, margen bruto y porcentual, ticket promedio, unidades, devoluciones, recaudo, salidas/entradas de inventario, meta de ventas) y tres roles: `gerencia_general`, `gerente_sucursal` (filtros por `{user.sucursales}`) y `analista_logistica` (tablas ocultas). `clientes.documento` y `clientes.email` están ocultas.
+[`examples/omnicanal/semantic-model.yaml`](../examples/omnicanal/semantic-model.yaml) describe las 18 tablas (dialecto `sqlite`): descripciones y sinónimos en español, roles de columna (`id`, `dimension`, `measure`, `time`), valores de muestra, las 25 relaciones (una por llave foránea), 15 métricas (ventas netas, margen bruto y porcentual, ticket promedio, unidades, devoluciones, recaudo, salidas/entradas de inventario, meta de ventas) y tres roles: `gerencia_general`, `gerente_sucursal` (filtros por `{user.sucursales}`; `factura_detalle`, `pagos` y `devoluciones` llevan una copia de `facturas.sucursal_id` porque el guardián no admite subconsultas en el filtro) y `analista_logistica` (tablas ocultas). `clientes.documento` y `clientes.email` están ocultas.
 
 - Las jerarquías de más de 3 niveles se describen en `business_context`; el esquema del modelo no tiene un campo de jerarquías.
 - Los valores de muestra **no** se repiten en descripciones ni sinónimos: solo salen con privacidad `samples`.
