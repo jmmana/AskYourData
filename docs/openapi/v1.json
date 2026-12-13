@@ -2806,7 +2806,8 @@
                 "planner",
                 "sql",
                 "answer",
-                "suggest"
+                "suggest",
+                "analysis"
               ],
               "type": "string"
             },
@@ -3143,7 +3144,8 @@
                     "planner",
                     "sql",
                     "answer",
-                    "suggest"
+                    "suggest",
+                    "analysis"
                   ],
                   "type": "string"
                 },
@@ -3237,7 +3239,8 @@
                 "planner",
                 "sql",
                 "answer",
-                "suggest"
+                "suggest",
+                "analysis"
               ]
             },
             "title": "Tasks",

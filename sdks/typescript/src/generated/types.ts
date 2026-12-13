@@ -438,7 +438,7 @@ export interface ProviderCreate {
   name: string;
   params?: Record<string, unknown>;
   secrets?: Record<string, string>;
-  tasks?: Array<"planner" | "sql" | "answer" | "suggest">;
+  tasks?: Array<"planner" | "sql" | "answer" | "suggest" | "analysis">;
 }
 
 export interface ProviderField {
@@ -491,7 +491,7 @@ export interface ProviderUpdate {
   name?: string | null;
   params?: Record<string, unknown> | null;
   secrets?: Record<string, string> | null;
-  tasks?: Array<"planner" | "sql" | "answer" | "suggest"> | null;
+  tasks?: Array<"planner" | "sql" | "answer" | "suggest" | "analysis"> | null;
 }
 
 export interface PublishRequest {

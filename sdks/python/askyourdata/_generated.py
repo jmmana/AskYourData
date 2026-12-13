@@ -616,7 +616,7 @@ class ProviderCreate(BaseModel):
     name: str
     params: dict[str, Any] | None = None
     secrets: dict[str, str] | None = None
-    tasks: list[Literal["planner", "sql", "answer", "suggest"]] | None = None
+    tasks: list[Literal["planner", "sql", "answer", "suggest", "analysis"]] | None = None
 
 
 class ProviderField(BaseModel):
@@ -680,7 +680,7 @@ class ProviderUpdate(BaseModel):
     name: str | None = None
     params: dict[str, Any] | None = None
     secrets: dict[str, str] | None = None
-    tasks: list[Literal["planner", "sql", "answer", "suggest"]] | None = None
+    tasks: list[Literal["planner", "sql", "answer", "suggest", "analysis"]] | None = None
 
 
 class PublishRequest(BaseModel):
