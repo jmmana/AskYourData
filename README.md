@@ -72,7 +72,7 @@ curl -s http://localhost:8080/api/v1/health
 {"status":"ok","version":"0.1.0"}
 ```
 
-Open <http://localhost:8080> and sign in with that email and password. Load a sample dataset with `POST /api/v1/demos/ventas` (or set `ASKYOURDATA_DEMO=true` to load **Ventas (demo)** at startup), with its semantic model and roles. To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*.
+Open <http://localhost:8080> and sign in with that email and password. On first use, as the administrator, you will see **"Load sample data?"**: pick **Ventas (demo)** (7 tables) or **Comercio omnicanal (demo)** (18 tables) and press load. It takes a few seconds, uses no internet (the fictional data is generated on your server) and creates the data source with its semantic model and roles. Prefer scripts or an unattended deploy? Run `POST /api/v1/demos/omnicanal` or set `ASKYOURDATA_DEMO=true|ventas|omnicanal` in `.env` (empty = no demo). To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*. The SDKs do not include the demo: it lives in the server image. More: [demo guide](docs/DEMO.md) (in Spanish).
 
 ![AskYourData answering "How much did I sell?" on the demo, in the Spanish interface](docs/assets/demo.gif)
 
@@ -334,7 +334,7 @@ The Python package needs `"httpx<1"` for now: pip's `--pre` also accepts `httpx 
 
 ## Project status
 
-AskYourData is in **active development**. [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) is released, and the main flow works end to end: start with the "Ventas (demo)" data source, sign in, connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
+AskYourData is in **active development**. [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 18-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
 
 | Milestone | Delivers | State |
 |---|---|---|
@@ -377,6 +377,7 @@ The documents in [`docs/`](docs/README.md) are in Spanish.
 | [Observability](docs/OBSERVABILIDAD.md) | Metrics, traces and logs |
 | [Releasing the SDKs](docs/RELEASING-SDKS.md) | Trusted Publishing setup and how to cut an `sdk-v*` release |
 | [Decisions (ADR)](docs/adr/README.md) | Why LiteLLM, sqlglot, SSE, a derived table for roles... |
+| [Demo guide](docs/DEMO.md) | Loading, regenerating and turning off the sample datasets; the omnichannel schema is in [DEMO_OMNICANAL.md](docs/DEMO_OMNICANAL.md) |
 | [Roadmap](docs/ROADMAP.md) | Milestones, epics and tasks |
 
 ## Contributing
