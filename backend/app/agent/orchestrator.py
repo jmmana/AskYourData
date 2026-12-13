@@ -307,6 +307,8 @@ class Orchestrator:
         persisted = False
         try:
             for event in self._guarded(t):
+                if event.type == "sql" and not self._can_view_sql():
+                    continue  # el SQL no sale del backend: ni al stream ni al historial
                 t.events.append(event)
                 self._observe(observer, t, event)
                 yield event
@@ -330,6 +332,11 @@ class Orchestrator:
             if not persisted:  # el consumidor cerró el generador: se guarda lo que haya
                 self._persist(t)
                 observer.finish(_totals(t.usage), t.tables, completed=False)
+
+    def _can_view_sql(self) -> bool:
+        """Si el rol del turno puede ver el SQL; sin rol o rol sin declarar, sí (ver ADR 0012)."""
+        role = next((r for r in self.model.security.roles if r.name == self.role), None)
+        return role is None or role.can_view_sql
 
     def _observer(self, t: _Turn, scope: LogScope) -> TurnObserver:
         provider = self._audit_provider()
