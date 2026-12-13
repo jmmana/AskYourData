@@ -130,6 +130,8 @@ The demo data and the model's wording are Spanish, so the answer is too. The exa
 | 🌐 | **REST API** `/api/v1` with a published OpenAPI contract and breaking-change control in CI | [API](docs/API.md), [`docs/openapi/v1.json`](docs/openapi/v1.json) | stable |
 | 🧩 | **Embeddable chat** `<askyourdata-chat>` and React package, with short-lived session tokens | [`embed/`](embed), [integration](docs/INTEGRACION.md) | stable |
 | 📦 | **One container** with SQLite, plus Compose profiles and a Helm chart (tested on `kind`) | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`deploy/helm`](deploy/helm) | stable |
+| 📝 | **Rich answers**: a written analysis with facts checked against the data (off by default, `datasource.analysis`), a downloadable table (CSV, XLSX) and a SQL viewer | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (analysis switch off by default) |
+| 👁️ | **Who can see the SQL** is decided per role and enforced in the backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | stable (editing UI pending, [#298](https://github.com/jmmana/AskYourData/issues/298)) |
 | 🧰 | **Client SDKs** for Python, TypeScript and .NET: chat, typed SSE streaming, embed session tokens | [`sdks/`](sdks/README.md) | experimental (beta) |
 | 🗺️ | **Model diagrams, notes and comments** on the semantic model | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API merged, interface in progress) |
 
@@ -344,11 +346,11 @@ AskYourData is in **active development**. [v0.1.0](https://github.com/jmmana/Ask
 | [**M3 · Enterprise ready**](https://github.com/jmmana/AskYourData/milestone/4) | Login and roles, audit, privacy levels, API keys, embeddable chat, SDKs | 3 open: the integration epic [#82](https://github.com/jmmana/AskYourData/issues/82), the SDKs [#90](https://github.com/jmmana/AskYourData/issues/90), the host-app guide [#91](https://github.com/jmmana/AskYourData/issues/91) |
 | [**M4 · Measurable quality**](https://github.com/jmmana/AskYourData/milestone/5) | Evaluation set, observability, multi-engine tests, v1.0 | 2 open: [#9](https://github.com/jmmana/AskYourData/issues/9), the v1.0.0 checklist [#81](https://github.com/jmmana/AskYourData/issues/81) |
 
-**What is next:** the v1.0.0 checklist ([#81](https://github.com/jmmana/AskYourData/issues/81)), publishing the container image under the new name with the next `v*` release, upgrading sqlguardllm to 1.1.x ([#236](https://github.com/jmmana/AskYourData/issues/236)), the model diagrams interface ([#227](https://github.com/jmmana/AskYourData/issues/227)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
+**What is next:** the v1.0.0 checklist ([#81](https://github.com/jmmana/AskYourData/issues/81)), publishing the container image under the new name with the next `v*` release, editing `can_view_sql` from the interface ([#298](https://github.com/jmmana/AskYourData/issues/298)), the model diagrams interface ([#227](https://github.com/jmmana/AskYourData/issues/227)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
 
 ### Tests
 
-Run locally on 2026-12-10 against this commit:
+Last full local run on 2026-12-10 (counts have grown since; CI runs everything on every PR):
 
 | Suite | Result |
 |---|---|
