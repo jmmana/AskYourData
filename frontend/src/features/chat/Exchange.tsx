@@ -1,6 +1,7 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { AnalysisCard } from "./AnalysisCard";
 import { Clarification } from "./Clarification";
 import { Reasoning } from "./Reasoning";
 import { ResultView } from "./results/ResultView";
@@ -57,6 +58,7 @@ export function Exchange({
       )}
       {text && <p className="whitespace-pre-wrap">{text}</p>}
       {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
+      <AnalysisCard turn={turn} />
       {live && turn.status === "clarifying" && turn.clarification && (
         <Clarification
           question={turn.clarification.question}
