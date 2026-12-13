@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listDatasources } from "@/features/datasources/api";
+import { DemoOnboarding } from "@/features/demos/DemoOnboarding";
 import { PRIVACY_LEVELS, privacyLabel } from "@/features/datasources/catalog";
 import { listProviders } from "@/features/providers/api";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
@@ -239,6 +240,10 @@ export function ChatPage() {
       ? t(privacyKey)
       : privacyLabel(currentSource.privacy)
     : "";
+
+  if (isAdmin && datasources.isSuccess && sources.length === 0) {
+    return <DemoOnboarding onLoaded={setDatasourceId} />;
+  }
 
   return (
     <div className="-m-4 flex h-[calc(100dvh-4rem)] min-h-0 md:-m-6 md:h-dvh">
