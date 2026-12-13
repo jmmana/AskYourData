@@ -1,0 +1,458 @@
+# =============================================================================
+# AskYourData · Modelo semántico de ejemplo: «Comercio omnicanal»
+#
+# Describe las 18 tablas del dataset ampliado (docs/DEMO_OMNICANAL.md, ADR 0011).
+# Es un modelo aparte de «Ventas» (examples/ventas/): no lo reemplaza.
+# Se valida contra el esquema real que genera la semilla en
+# backend/tests/semantic/test_omnicanal_modelo.py.
+#
+# Referencia de campos: docs/MODELO_SEMANTICO.md
+# =============================================================================
+version: 1
+name: Comercio omnicanal (demo)
+dialect: sqlite
+
+business_context: |
+  Cadena colombiana de comercio omnicanal con tiendas físicas, outlets y una
+  sucursal virtual. Vende tecnología, hogar y moda por tres canales: tienda,
+  en línea y mayorista.
+  - «Vender» significa facturas en estado PAGADA. Las ANULADAS nunca cuentan y
+    las PENDIENTES solo cuando el usuario las pide explícitamente.
+  - Los montos son pesos colombianos (COP) enteros. `total` incluye IVA;
+    `subtotal` es el valor sin IVA y ya descuenta la promoción.
+  - «Ventas», sin más, significa ventas netas: total de facturas pagadas.
+  - Margen bruto = valor de las líneas vendidas menos cantidad por costo del producto.
+  - Jerarquías (más de 3 niveles):
+    * Geografía y venta: regiones → ciudades → sucursales → facturas →
+      factura_detalle → productos → categorias → categorias (padre).
+    * Catálogo: categorias se autorreferencia con padre_id y tiene 4 niveles
+      (columna `nivel`: 1 = raíz, 4 = línea).
+    * Organización: empleados se autorreferencia con jefe_id (4 niveles).
+    * Logística: ciudades → sucursales → bodegas → inventario.
+  - Cuando digan «la tienda de una ciudad» puede haber varias: pregunta cuál.
+
+settings:
+  timezone: America/Bogota
+  currency: COP
+  locale: es-CO
+  fiscal_year_start_month: 1
+  week_starts_on: monday
+  default_row_limit: 1000
+
+tables:
+  - name: regiones
+    description: Regiones naturales de Colombia donde opera la cadena. Primer nivel de la geografía.
+    synonyms: [zonas, regiones del país]
+    primary_key: [id]
+    columns:
+      - { name: id,     type: integer,     role: id }
+      - { name: nombre, type: varchar(40), role: dimension, description: "Nombre de la región.", synonyms: [región, zona], sample_values: [Andina, Caribe, Pacífica, Orinoquía] }
+
+  - name: ciudades
+    description: Ciudades con presencia de la cadena. Pertenecen a una región.
+    synonyms: [municipios, plazas]
+    primary_key: [id]
+    columns:
+      - { name: id,        type: integer,     role: id }
+      - { name: region_id, type: integer,     role: id }
+      - { name: nombre,    type: varchar(60), role: dimension, description: "Nombre de la ciudad.", synonyms: [ciudad, municipio], sample_values: [Bogotá, Medellín, Cali, Barranquilla, Cartagena] }
+
+  - name: sucursales
+    description: Puntos de venta de la cadena, físicos y en línea.
+    synonyms: [tiendas, sedes, puntos de venta, locales]
+    primary_key: [id]
+    time_column: abierta_desde
+    columns:
+      - { name: id,            type: integer,     role: id }
+      - { name: ciudad_id,     type: integer,     role: id }
+      - { name: nombre,        type: varchar(80), role: dimension, description: "Nombre comercial del punto de venta.", synonyms: [local, sede, sucursal] }
+      - { name: tipo,          type: varchar(12), role: dimension, description: "Formato del punto de venta.", synonyms: [formato], sample_values: [tienda, outlet, virtual] }
+      - { name: abierta_desde, type: date,        role: time, description: "Fecha de apertura." }
+
+  - name: bodegas
+    description: Bodegas donde se guarda el inventario, de punto de venta o centrales.
+    synonyms: [almacenes, centros de distribución]
+    primary_key: [id]
+    columns:
+      - { name: id,          type: integer,     role: id }
+      - { name: sucursal_id, type: integer,     role: id, description: "Sucursal que opera la bodega; vacío en las bodegas centrales." }
+      - { name: ciudad_id,   type: integer,     role: id }
+      - { name: nombre,      type: varchar(80), role: dimension, synonyms: [bodega] }
+      - { name: tipo,        type: varchar(12), role: dimension, description: "Si la bodega es de un punto de venta o central.", sample_values: [TIENDA, CENTRAL] }
+
+  - name: categorias
+    description: Árbol de categorías del catálogo con 4 niveles; padre_id apunta a la categoría superior.
+    synonyms: [líneas de producto, familias, rubros]
+    primary_key: [id]
+    columns:
+      - { name: id,       type: integer,     role: id }
+      - { name: padre_id, type: integer,     role: id, description: "Categoría superior; vacío en las raíces." }
+      - { name: nombre,   type: varchar(60), role: dimension, synonyms: [categoría, línea, familia] }
+      - { name: nivel,    type: integer,     role: dimension, description: "Profundidad en el árbol (1 raíz, 4 línea).", sample_values: [1, 2, 3, 4] }
+
+  - name: proveedores
+    description: Empresas que surten los productos.
+    synonyms: [fabricantes, surtidores]
+    primary_key: [id]
+    columns:
+      - { name: id,        type: integer,      role: id }
+      - { name: ciudad_id, type: integer,      role: id }
+      - { name: nombre,    type: varchar(120), role: dimension, synonyms: [proveedor] }
+      - { name: nit,       type: varchar(20),  role: id, description: "Identificación tributaria de la empresa." }
+
+  - name: productos
+    description: Catálogo de productos con precio de lista y costo.
+    synonyms: [artículos, referencias, items]
+    primary_key: [id]
+    columns:
+      - { name: id,           type: integer,      role: id }
+      - { name: categoria_id, type: integer,      role: id }
+      - { name: proveedor_id, type: integer,      role: id }
+      - { name: sku,          type: varchar(20),  role: id, description: "Código interno del producto." }
+      - { name: nombre,       type: varchar(120), role: dimension, synonyms: [producto, referencia] }
+      - { name: marca,        type: varchar(40),  role: dimension, sample_values: [Andina, Nevado, Costeña, Altamira, Quimbaya] }
+      - { name: precio_lista, type: integer,      role: measure, description: "Precio de venta sin promoción, en COP." }
+      - { name: costo,        type: integer,      role: measure, description: "Costo de adquisición por unidad, en COP.", synonyms: [costo unitario] }
+
+  - name: clientes
+    description: Compradores, personas o empresas.
+    synonyms: [compradores, consumidores]
+    primary_key: [id]
+    time_column: creado_en
+    columns:
+      - { name: id,        type: integer,      role: id }
+      - { name: ciudad_id, type: integer,      role: id }
+      - { name: nombre,    type: varchar(120), role: dimension, synonyms: [cliente] }
+      - { name: documento, type: varchar(20),  role: id, hidden: true, description: "Cédula o NIT. Dato personal." }
+      - { name: email,     type: varchar(160), role: other, hidden: true, description: "Correo electrónico. Dato personal." }
+      - { name: segmento,  type: varchar(20),  role: dimension, description: "Tipo de comprador.", sample_values: [PERSONA, EMPRESA] }
+      - { name: creado_en, type: date,         role: time, description: "Fecha de registro del cliente." }
+
+  - name: empleados
+    description: Personal de las sucursales. jefe_id apunta al jefe directo (4 niveles).
+    synonyms: [colaboradores, vendedores, personal]
+    primary_key: [id]
+    time_column: fecha_ingreso
+    columns:
+      - { name: id,            type: integer,      role: id }
+      - { name: sucursal_id,   type: integer,      role: id }
+      - { name: jefe_id,       type: integer,      role: id, description: "Jefe directo; vacío en la cabeza de la organización." }
+      - { name: nombre,        type: varchar(120), role: dimension, synonyms: [empleado, vendedor, asesor] }
+      - { name: cargo,         type: varchar(40),  role: dimension, synonyms: [puesto, rol laboral], sample_values: [Director comercial, Gerente regional, Gerente de sucursal, Asesor de ventas] }
+      - { name: fecha_ingreso, type: date,         role: time, description: "Fecha de vinculación." }
+
+  - name: medios_pago
+    description: Catálogo de formas de pago aceptadas.
+    synonyms: [formas de pago, métodos de pago]
+    primary_key: [id]
+    columns:
+      - { name: id,     type: integer,     role: id }
+      - { name: nombre, type: varchar(40), role: dimension, synonyms: [medio de pago, forma de pago], sample_values: [Efectivo, PSE, Billetera digital] }
+      - { name: tipo,   type: varchar(20), role: dimension, description: "Familia del medio de pago.", sample_values: [EFECTIVO, TARJETA, TRANSFERENCIA, DIGITAL] }
+
+  - name: promociones
+    description: Campañas con descuento porcentual en una ventana de fechas.
+    synonyms: [campañas, ofertas, descuentos]
+    primary_key: [id]
+    time_column: fecha_inicio
+    columns:
+      - { name: id,           type: integer,     role: id }
+      - { name: nombre,       type: varchar(80), role: dimension, synonyms: [campaña, promoción], sample_values: ["Black Friday 2025", "Navidad 2025", "Día sin IVA 2026"] }
+      - { name: tipo,         type: varchar(20), role: dimension, sample_values: [TEMPORADA, FECHA_ESPECIAL, LIQUIDACION] }
+      - { name: porcentaje,   type: integer,     role: measure, description: "Descuento aplicado, en puntos porcentuales." }
+      - { name: fecha_inicio, type: date,        role: time, description: "Primer día de la campaña." }
+      - { name: fecha_fin,    type: date,        role: time, description: "Último día de la campaña." }
+
+  - name: facturas
+    description: Encabezado de cada factura de venta. Una fila por factura.
+    synonyms: [ventas, facturación, comprobantes]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id,           type: integer,     role: id }
+      - { name: numero,       type: varchar(20), role: id, description: "Número legal de la factura." }
+      - { name: fecha,        type: date,        role: time, description: "Fecha de emisión en hora de Colombia." }
+      - { name: cliente_id,   type: integer,     role: id }
+      - { name: sucursal_id,  type: integer,     role: id }
+      - { name: empleado_id,  type: integer,     role: id, description: "Asesor que atendió; puede estar vacío." }
+      - { name: promocion_id, type: integer,     role: id, description: "Campaña aplicada; vacío si no hubo." }
+      - { name: canal,        type: varchar(12), role: dimension, description: "Canal por el que se vendió.", synonyms: [canal de venta], sample_values: [TIENDA, ONLINE, MAYORISTA] }
+      - { name: subtotal,     type: integer,     role: measure, description: "Valor antes de IVA, con descuento aplicado.", synonyms: [ventas sin IVA] }
+      - { name: descuento,    type: integer,     role: measure, description: "Valor descontado por promociones." }
+      - { name: impuesto,     type: integer,     role: measure, description: "IVA facturado." }
+      - { name: total,        type: integer,     role: measure, description: "Valor final cobrado (subtotal más impuesto)." }
+      - { name: estado,       type: varchar(12), role: dimension, description: "Estado de cobro de la factura.", sample_values: [PAGADA, PENDIENTE, ANULADA] }
+
+  - name: factura_detalle
+    description: Líneas de cada factura. Un producto por fila.
+    synonyms: [líneas de factura, ítems vendidos]
+    primary_key: [id]
+    columns:
+      - { name: id,              type: integer, role: id }
+      - { name: factura_id,      type: integer, role: id }
+      - { name: producto_id,     type: integer, role: id }
+      - { name: cantidad,        type: integer, role: measure, synonyms: [unidades] }
+      - { name: precio_unitario, type: integer, role: measure, description: "Precio por unidad en la línea, en COP." }
+      - { name: total_linea,     type: integer, role: measure, description: "Valor de la línea, en COP." }
+
+  - name: pagos
+    description: Pagos recibidos por factura. Una factura puede pagarse en varios pagos.
+    synonyms: [recaudos, cobros]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id,            type: integer, role: id }
+      - { name: factura_id,    type: integer, role: id }
+      - { name: medio_pago_id, type: integer, role: id }
+      - { name: fecha,         type: date,    role: time, description: "Fecha del pago." }
+      - { name: valor,         type: integer, role: measure, description: "Monto del pago, en COP." }
+
+  - name: devoluciones
+    description: Devoluciones de mercancía, por línea de factura.
+    synonyms: [reembolsos, retornos]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id,                 type: integer,     role: id }
+      - { name: factura_detalle_id, type: integer,     role: id }
+      - { name: fecha,              type: date,        role: time, description: "Fecha de la devolución." }
+      - { name: cantidad,           type: integer,     role: measure, description: "Unidades devueltas." }
+      - { name: motivo,             type: varchar(40), role: dimension, synonyms: [razón de devolución], sample_values: [Producto defectuoso, Retracto, Talla o tamaño] }
+      - { name: valor,              type: integer,     role: measure, description: "Valor devuelto al cliente, en COP." }
+
+  - name: inventario
+    description: Existencias actuales de cada producto en cada bodega.
+    synonyms: [stock, existencias]
+    primary_key: [bodega_id, producto_id]
+    columns:
+      - { name: bodega_id,   type: integer, role: id }
+      - { name: producto_id, type: integer, role: id }
+      - { name: existencias, type: integer, role: measure, description: "Unidades disponibles hoy.", synonyms: [stock, unidades en bodega] }
+      - { name: minimo,      type: integer, role: measure, description: "Nivel mínimo antes de reponer.", synonyms: [stock mínimo] }
+
+  - name: movimientos_inventario
+    description: Historial de entradas, salidas y devoluciones de inventario por bodega.
+    synonyms: [kardex, movimientos de stock]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id,          type: integer,     role: id }
+      - { name: bodega_id,   type: integer,     role: id }
+      - { name: producto_id, type: integer,     role: id }
+      - { name: fecha,       type: date,        role: time, description: "Fecha del movimiento." }
+      - { name: tipo,        type: varchar(12), role: dimension, description: "Sentido del movimiento.", sample_values: [ENTRADA, SALIDA, DEVOLUCION] }
+      - { name: cantidad,    type: integer,     role: measure, description: "Unidades movidas." }
+
+  - name: metas_ventas
+    description: Meta mensual de ventas por sucursal, en COP.
+    synonyms: [presupuesto de ventas, objetivos, cuotas]
+    primary_key: [sucursal_id, mes]
+    time_column: mes
+    columns:
+      - { name: sucursal_id, type: integer, role: id }
+      - { name: mes,         type: date,    role: time, description: "Primer día del mes de la meta." }
+      - { name: meta,        type: integer, role: measure, description: "Valor que la sucursal debe vender en el mes." }
+
+relationships:
+  - { from: ciudades.region_id,                  to: regiones.id }
+  - { from: sucursales.ciudad_id,                to: ciudades.id }
+  - { from: bodegas.sucursal_id,                 to: sucursales.id }
+  - { from: bodegas.ciudad_id,                   to: ciudades.id }
+  - { from: categorias.padre_id,                 to: categorias.id }
+  - { from: proveedores.ciudad_id,               to: ciudades.id }
+  - { from: productos.categoria_id,              to: categorias.id }
+  - { from: productos.proveedor_id,              to: proveedores.id }
+  - { from: clientes.ciudad_id,                  to: ciudades.id }
+  - { from: empleados.sucursal_id,               to: sucursales.id }
+  - { from: empleados.jefe_id,                   to: empleados.id }
+  - { from: facturas.cliente_id,                 to: clientes.id }
+  - { from: facturas.sucursal_id,                to: sucursales.id }
+  - { from: facturas.empleado_id,                to: empleados.id }
+  - { from: facturas.promocion_id,               to: promociones.id }
+  - { from: factura_detalle.factura_id,          to: facturas.id }
+  - { from: factura_detalle.producto_id,         to: productos.id }
+  - { from: pagos.factura_id,                    to: facturas.id }
+  - { from: pagos.medio_pago_id,                 to: medios_pago.id }
+  - { from: devoluciones.factura_detalle_id,     to: factura_detalle.id }
+  - { from: inventario.bodega_id,                to: bodegas.id }
+  - { from: inventario.producto_id,              to: productos.id }
+  - { from: movimientos_inventario.bodega_id,    to: bodegas.id }
+  - { from: movimientos_inventario.producto_id,  to: productos.id }
+  - { from: metas_ventas.sucursal_id,            to: sucursales.id }
+
+metrics:
+  - name: ventas_netas
+    label: Ventas netas
+    description: Total cobrado en facturas pagadas, con IVA.
+    synonyms: [ventas, cuánto vendí, facturación, ingresos]
+    table: facturas
+    expression: SUM(total)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: currency
+    dimensions: [sucursales.nombre, sucursales.tipo, facturas.canal, clientes.segmento, promociones.nombre, empleados.nombre]
+
+  - name: ventas_sin_iva
+    label: Ventas sin IVA
+    synonyms: [base gravable, ventas antes de impuestos]
+    table: facturas
+    expression: SUM(subtotal)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: currency
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+
+  - name: num_facturas
+    label: Número de facturas
+    synonyms: [transacciones, cantidad de ventas, tickets]
+    table: facturas
+    expression: COUNT(*)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: integer
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+
+  - name: ticket_promedio
+    label: Ticket promedio
+    description: Valor promedio por factura pagada. No es aditiva.
+    synonyms: [venta promedio, valor promedio por compra]
+    table: facturas
+    expression: SUM(total) / NULLIF(COUNT(*), 0)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: currency
+    additive: false
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+
+  - name: descuentos_otorgados
+    label: Descuentos otorgados
+    description: Valor descontado por promociones en facturas pagadas.
+    synonyms: [descuentos, valor en promociones]
+    table: facturas
+    expression: SUM(descuento)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: currency
+    dimensions: [sucursales.nombre, facturas.canal, promociones.nombre, promociones.tipo]
+
+  - name: clientes_activos
+    label: Clientes activos
+    description: Clientes distintos con al menos una factura pagada en el período.
+    table: facturas
+    expression: COUNT(DISTINCT cliente_id)
+    time_column: fecha
+    filters: ["estado = 'PAGADA'"]
+    format: integer
+    additive: false
+    dimensions: [sucursales.nombre, clientes.segmento]
+
+  - name: unidades_vendidas
+    label: Unidades vendidas
+    synonyms: [unidades, cantidad vendida, piezas]
+    table: factura_detalle
+    expression: SUM(cantidad)
+    time_column: facturas.fecha
+    filters: ["facturas.estado = 'PAGADA'"]
+    format: integer
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+
+  - name: margen_bruto
+    label: Margen bruto
+    description: Valor vendido en las líneas menos la cantidad por el costo del producto, en facturas pagadas.
+    synonyms: [utilidad bruta, ganancia, margen]
+    table: factura_detalle
+    expression: SUM(total_linea - cantidad * productos.costo)
+    time_column: facturas.fecha
+    filters: ["facturas.estado = 'PAGADA'"]
+    format: currency
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+
+  - name: margen_porcentual
+    label: Margen bruto porcentual
+    description: Margen bruto sobre el valor vendido en las líneas. No es aditiva.
+    synonyms: [porcentaje de margen, rentabilidad]
+    table: factura_detalle
+    expression: SUM(total_linea - cantidad * productos.costo) * 1.0 / NULLIF(SUM(total_linea), 0)
+    time_column: facturas.fecha
+    filters: ["facturas.estado = 'PAGADA'"]
+    format: percent
+    additive: false
+    dimensions: [productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+
+  - name: valor_devuelto
+    label: Valor devuelto
+    description: Monto devuelto a los clientes.
+    synonyms: [devoluciones, reembolsos]
+    table: devoluciones
+    expression: SUM(valor)
+    time_column: fecha
+    format: currency
+    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, facturas.canal]
+
+  - name: unidades_devueltas
+    label: Unidades devueltas
+    synonyms: [piezas devueltas]
+    table: devoluciones
+    expression: SUM(cantidad)
+    time_column: fecha
+    format: integer
+    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre]
+
+  - name: recaudo
+    label: Recaudo
+    description: Total recibido en pagos, por medio de pago.
+    synonyms: [pagos recibidos, cobros]
+    table: pagos
+    expression: SUM(valor)
+    time_column: fecha
+    format: currency
+    dimensions: [medios_pago.nombre, medios_pago.tipo, sucursales.nombre]
+
+  - name: salidas_inventario
+    label: Salidas de inventario
+    description: Unidades que salieron de las bodegas (ventas y traslados). Base de la rotación.
+    synonyms: [rotación, rotación de inventario, unidades despachadas]
+    table: movimientos_inventario
+    expression: SUM(cantidad)
+    time_column: fecha
+    filters: ["tipo = 'SALIDA'"]
+    format: integer
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre]
+
+  - name: entradas_inventario
+    label: Entradas de inventario
+    description: Unidades que ingresaron a las bodegas por compras a proveedores.
+    synonyms: [reposición, abastecimiento]
+    table: movimientos_inventario
+    expression: SUM(cantidad)
+    time_column: fecha
+    filters: ["tipo = 'ENTRADA'"]
+    format: integer
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre]
+
+  - name: meta_ventas
+    label: Meta de ventas
+    description: Suma de las metas mensuales de ventas.
+    synonyms: [presupuesto, objetivo de ventas, cuota]
+    table: metas_ventas
+    expression: SUM(meta)
+    time_column: mes
+    format: currency
+    dimensions: [sucursales.nombre, sucursales.tipo]
+
+security:
+  default_role: gerencia_general
+  roles:
+    - name: gerencia_general
+      description: Ve todas las sucursales y todos los datos.
+    - name: gerente_sucursal
+      description: Solo ve las sucursales que tiene asignadas y no ve datos de metas ajenas.
+      filters:
+        - { table: facturas,     condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: metas_ventas, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: empleados,    condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: sucursales,   condition: "id IN ({user.sucursales})" }
+      hidden_tables: [proveedores]
+    - name: analista_logistica
+      description: Ve inventario, productos y bodegas, pero ni ventas por cliente ni pagos ni metas.
+      hidden_tables: [clientes, facturas, factura_detalle, pagos, devoluciones, metas_ventas, empleados]

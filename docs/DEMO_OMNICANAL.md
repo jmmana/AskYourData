@@ -81,3 +81,11 @@ uv run python -m app.demo.seed --dataset omnicanal --out demo/omnicanal.db --see
 | Resto (geografía, bodegas, proveedores, medios de pago, promociones, metas) | < 500 | | |
 
 **Costo medido** (SQLite en un portátil, `--hasta 2026-12-01`): unos 0,6 s de generación y ~9 MB de archivo.
+
+## Modelo semántico
+
+[`examples/omnicanal/semantic-model.yaml`](../examples/omnicanal/semantic-model.yaml) describe las 18 tablas (dialecto `sqlite`): descripciones y sinónimos en español, roles de columna (`id`, `dimension`, `measure`, `time`), valores de muestra, las 25 relaciones (una por llave foránea), 15 métricas (ventas netas, margen bruto y porcentual, ticket promedio, unidades, devoluciones, recaudo, salidas/entradas de inventario, meta de ventas) y tres roles: `gerencia_general`, `gerente_sucursal` (filtros por `{user.sucursales}`) y `analista_logistica` (tablas ocultas). `clientes.documento` y `clientes.email` están ocultas.
+
+- Las jerarquías de más de 3 niveles se describen en `business_context`; el esquema del modelo no tiene un campo de jerarquías.
+- Los valores de muestra **no** se repiten en descripciones ni sinónimos: solo salen con privacidad `samples`.
+- `backend/tests/semantic/test_omnicanal_modelo.py` valida el YAML contra el esquema real generado por la semilla (tablas, columnas, tipos, llaves primarias y foráneas ↔ relaciones, valores de muestra existentes).
