@@ -14,6 +14,7 @@
 | Consultar los endpoints | [API.md](API.md) y el contrato [`openapi/v1.json`](openapi/v1.json) |
 | Medir, vigilar y trazar el servicio | [OBSERVABILIDAD.md](OBSERVABILIDAD.md) |
 | Publicar una versión de los SDKs (PyPI, npm, NuGet) | [RELEASING-SDKS.md](RELEASING-SDKS.md) (en inglés) |
+| Desplegar en producción (TLS, respaldo, rotación de llaves, solo lectura, réplica) | [DESPLIEGUE.md](DESPLIEGUE.md) |
 | Saber qué viene y cuándo | [ROADMAP.md](ROADMAP.md) |
 | Cargar, regenerar o apagar la demo | [DEMO.md](DEMO.md) (esquema omnicanal en [DEMO_OMNICANAL.md](DEMO_OMNICANAL.md)) |
 | Entender por qué se decidió algo | [adr/](adr/) |
