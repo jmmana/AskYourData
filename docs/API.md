@@ -159,7 +159,7 @@ event: turn.completed
 data: {"usage":{"tokens_in":1830,"tokens_out":142,"cost_usd":0.0031},"elapsed_ms":1240}
 ```
 
-Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-streaming).
+Tras `answer` puede llegar un análisis breve (`analysis.delta` `{text}` y `analysis` `{text, source}`). Es opcional y los clientes ignoran los eventos que no conocen. Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-streaming).
 
 - Credenciales: la sesión del usuario, un token de sesión del chat embebido o una **API key con alcance `chat`**. Con key, `user` es obligatorio y se validan fuente, roles permitidos, atributos y presupuesto igual que en `POST /api/v1/chat` (`end_user_required`, `datasource_not_allowed`, `role_required`, `role_not_allowed`, `missing_attributes`); la conversación queda ligada a la key y al `user.id`. Una key no puede cancelar turnos: cierra la conexión para cortarlo.
 - La respuesta lleva `Cache-Control: no-cache` y `X-Accel-Buffering: no`, y cada 15 s sin eventos envía un comentario `: keep-alive`.
@@ -175,7 +175,7 @@ Todos los eventos: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#eventos-de-
 Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 
 - `GET /api/v1/conversations` → `[{id, title, datasource_id, created_at}]`, las más recientes primero.
-- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta`) para reconstruir la conversación.
+- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta` ni `analysis.delta`; el evento `analysis` sí se guarda) para reconstruir la conversación.
 - `PATCH /api/v1/conversations/{id}` con `{"title"}` renombra; `DELETE` responde `204` y borra también sus mensajes.
 
 ## Administración (M3)

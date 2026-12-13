@@ -41,7 +41,7 @@ if turn.needs_clarification:
 
 ## Streaming
 
-`chat_stream` yields typed events as the agent reasons: `turn.started`, `step`, `reasoning`, `clarification`, `sql`, `result`, `answer.delta`, `answer`, `error` and `turn.completed`.
+`chat_stream` yields typed events as the agent reasons: `turn.started`, `step`, `reasoning`, `clarification`, `sql`, `result`, `answer.delta`, `answer`, `analysis.delta`, `analysis`, `error` and `turn.completed`.
 
 ```python
 for event in client.chat_stream(

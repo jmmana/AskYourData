@@ -56,6 +56,11 @@ export type SqlEvent = { type: "sql"; data: SqlData };
 export type ResultEvent = { type: "result"; data: ResultData };
 export type AnswerDeltaEvent = { type: "answer.delta"; data: { text: string } };
 export type AnswerEvent = { type: "answer"; data: { text: string } };
+export type AnalysisDeltaEvent = { type: "analysis.delta"; data: { text: string } };
+export type AnalysisEvent = {
+  type: "analysis";
+  data: { text: string; source: "llm" | "template" };
+};
 export type ErrorEvent = { type: "error"; data: ErrorData };
 export type TurnCompletedEvent = {
   type: "turn.completed";
@@ -71,6 +76,8 @@ export type StreamEvent =
   | ResultEvent
   | AnswerDeltaEvent
   | AnswerEvent
+  | AnalysisDeltaEvent
+  | AnalysisEvent
   | ErrorEvent
   | TurnCompletedEvent;
 
@@ -83,6 +90,8 @@ const KNOWN = new Set<string>([
   "result",
   "answer.delta",
   "answer",
+  "analysis.delta",
+  "analysis",
   "error",
   "turn.completed",
 ]);

@@ -39,7 +39,7 @@ if (turn.NeedsClarification)
 
 ## Streaming
 
-`ChatStreamAsync` is an `IAsyncEnumerable<TurnEvent>`. The events are records: `TurnStartedEvent`, `StepEvent`, `ReasoningEvent`, `ClarificationEvent`, `SqlEvent`, `ResultEvent`, `AnswerDeltaEvent`, `AnswerEvent`, `ErrorEvent` and `TurnCompletedEvent`.
+`ChatStreamAsync` is an `IAsyncEnumerable<TurnEvent>`. The events are records: `TurnStartedEvent`, `StepEvent`, `ReasoningEvent`, `ClarificationEvent`, `SqlEvent`, `ResultEvent`, `AnswerDeltaEvent`, `AnswerEvent`, `AnalysisDeltaEvent`, `AnalysisEvent`, `ErrorEvent` and `TurnCompletedEvent`.
 
 ```csharp
 await foreach (TurnEvent ev in client.ChatStreamAsync(new ChatRequest("How much did I sell this month?", user)))
