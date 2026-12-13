@@ -252,4 +252,21 @@ describe("panel «Ver como»", () => {
       view_as: { role: "mercadeo", attributes: {} },
     });
   });
+
+  it("edita can_view_sql por rol y explica que es seguridad", async () => {
+    setup();
+    await userEvent.click(await screen.findByRole("tab", { name: "Seguridad" }));
+
+    const toggle = screen.getByRole("switch", { name: "Puede ver el SQL" });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(/restricción de seguridad/);
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText("v3 · cambios sin publicar")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /mercadeo/ }));
+    expect(screen.getByRole("switch", { name: "Puede ver el SQL" })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: /gerente_sucursal/ }));
+    expect(screen.getByRole("switch", { name: "Puede ver el SQL" })).not.toBeChecked();
+  });
 });
