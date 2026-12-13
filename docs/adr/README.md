@@ -14,5 +14,6 @@ Cada decisión importante se registra aquí con su contexto, la decisión, las c
 | [0008](0008-imagen-unica-con-sqlite.md) | Una sola imagen con SQLite por defecto | Aceptada |
 | [0009](0009-diagramas-notas-y-comentarios.md) | Diagramas, notas y comentarios del modelo | Aceptada |
 | [0010](0010-analisis-del-resultado.md) | El análisis del resultado es una segunda llamada, con hechos calculados en código | Aceptada |
+| [0011](0011-demo-ampliada-con-semilla.md) | Demo ampliada: generador con semilla, sin red y activada por el usuario | Aceptada |
 
 Plantilla: copia cualquiera de los anteriores y usa el siguiente número.
