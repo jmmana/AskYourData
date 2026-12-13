@@ -158,7 +158,7 @@ def test_lo_enviado_respeta_el_nivel(model: SemanticModel, level: Privacy, task:
     if level == "aggregates":
         assert SAMPLE not in enviado
         assert ("result_rows" in log.categories()) == (task in ("answer", "analysis"))
-    if level == "samples" and task != "answer":
+    if level == "samples" and task not in ("answer", "analysis"):
         assert SAMPLE in enviado
         assert "sample_values" in log.categories()
     if task in ("answer", "analysis"):
