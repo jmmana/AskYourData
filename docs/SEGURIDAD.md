@@ -45,6 +45,16 @@ Los dos casos marcados con **con** son la razón de recorrer el árbol completo:
 
 El guardián se implementa con **[sqlguardllm](https://github.com/jmmana/sqlguardllm)** (`pip install sqlguardllm`), la librería independiente que nació de este diseño: AskYourData arma su política desde el modelo semántico y comparte sus reglas, los códigos de violación y la [galería de ataques](https://github.com/jmmana/sqlguardllm/blob/main/docs/ATTACK_GALLERY.md).
 
+**Versión usada:** sqlguardllm **1.1.x** (`sqlguardllm>=1.1,<2` en `backend/pyproject.toml`, fijada en `backend/uv.lock`). Desde 1.0 la API del guardián y los códigos de violación siguen SemVer ([política de estabilidad](https://github.com/jmmana/sqlguardllm/blob/main/docs/STABILITY.md)). Solo usamos el núcleo estable: no activamos las funciones experimentales de 1.1 (consejos de consulta, clases de datos sensibles, modo sombra, catálogo de consultas verificadas, comprobación de plan ni enmascarado).
+
+**Qué garantiza** (cada punto tiene pruebas permanentes en `backend/tests/engine/test_guard_attacks.py`):
+
+- **Una sola sentencia de solo lectura**: sin escrituras ni `SELECT … INTO`, tampoco escondidas en un CTE.
+- **Solo tablas y columnas permitidas** por el modelo semántico y el rol; las columnas ocultas se rechazan también con `SELECT *`.
+- **Filtros por rol** siempre aplicados por el guardián, aunque la consulta intente `OR 1 = 1`.
+- **Límite de filas** de la fuente en el SQL que se ejecuta.
+- **Falla cerrado**: ante un error, un atributo de usuario ausente (`missing_context`) o una función prohibida, no se ejecuta nada.
+
 Reglas:
 
 1. **Una sola sentencia**, y su raíz debe ser una consulta (`SELECT`, `UNION`, `WITH … SELECT`).
