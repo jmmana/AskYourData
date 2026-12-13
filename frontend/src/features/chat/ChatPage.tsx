@@ -385,7 +385,6 @@ export function ChatPage() {
                     <li key={text}>
                       <button
                         type="button"
-                        aria-label={text}
                         disabled={!selectedSource || busy}
                         onClick={() => ask(text)}
                         className="flex w-full items-center gap-3 rounded-xl border bg-card p-3.5 text-left shadow-2xs transition-all hover:border-indigo-300 hover:shadow-sm disabled:opacity-50 dark:hover:border-indigo-700"
