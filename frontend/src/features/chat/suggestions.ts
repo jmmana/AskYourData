@@ -37,6 +37,13 @@ export interface QuestionBankItem {
   description: string;
 }
 
+/**
+ * Id (en `GET /demos`) de la demo para la que está escrito el banco de preguntas. Sus preguntas
+ * nombran tablas de esa base («ventas», «facturas», sucursales…): con cualquier otra fuente,
+ * propia de la empresa u otra demo, el banco no se ofrece.
+ */
+export const QUESTION_BANK_DEMO_ID = "ventas";
+
 export function buildQuestionBank(locale: Locale = "es"): QuestionBankItem[] {
   if (locale === "en") {
     return [

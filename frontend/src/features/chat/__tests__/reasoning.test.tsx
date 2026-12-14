@@ -52,15 +52,19 @@ describe("Reasoning", () => {
     );
   });
 
-  it("se pliega al terminar con un resumen de una línea y se puede reabrir", async () => {
+  it("sigue visible al terminar, con un resumen de una línea, y la persona puede plegarlo", async () => {
     const s = play(finished);
     render(<Reasoning steps={s.steps} reasoning={s.reasoning} streaming={false} />);
-    expect(screen.getByRole("button", { name: /Razonamiento: 3 pasos · 1 advertencia · 1 error/ }))
-      .toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Resolviendo el período")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button"));
+    const header = screen.getByRole("button", {
+      name: /Razonamiento: 3 pasos · 1 advertencia · 1 error/,
+    });
+    expect(header).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Resolviendo el período")).toBeInTheDocument();
+    expect(screen.getByText("Métrica: ventas_netas, período: este mes")).toBeInTheDocument();
+
+    await userEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Resolviendo el período")).not.toBeInTheDocument();
   });
 
   it("no pinta nada sin pasos ni razonamiento", () => {
@@ -73,11 +77,11 @@ describe("Reasoning", () => {
     expect(screen.getByRole("button")).toHaveTextContent("Razonamiento: 1 paso");
   });
 
-  it("renderiza los pasos como línea de tiempo horizontal animada con conectores", () => {
+  it("pinta los pasos en vertical, en orden, con conector entre ellos y el activo animado", () => {
     const { container } = render(
       <Reasoning
         steps={[
-          { id: "understand", label: "Entendiendo", status: "done" },
+          { id: "understand", label: "Entendiendo", status: "done", detail: "ventas por sucursal" },
           { id: "run", label: "Ejecutando", status: "running" },
         ]}
         reasoning={null}
@@ -85,8 +89,17 @@ describe("Reasoning", () => {
       />,
     );
     const list = container.querySelector("ol");
-    expect(list).toHaveClass("sm:flex-row");
-    expect(container.querySelectorAll("ol > li")).toHaveLength(2);
+    expect(list).toHaveClass("flex-col");
+    expect(list).not.toHaveClass("sm:flex-row");
+    const items = container.querySelectorAll("ol > li");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Entendiendo");
+    expect(items[1]).toHaveTextContent("Ejecutando");
+    // El detalle va en su propia línea, sin guion delante.
+    expect(screen.getByText("ventas por sucursal").textContent).toBe("ventas por sucursal");
+    // Solo el primer paso tiene tramo hacia el siguiente.
+    expect(items[0].querySelector(".w-0\\.5")).toBeInTheDocument();
+    expect(items[1].querySelector(".w-0\\.5")).not.toBeInTheDocument();
     expect(container.querySelector(".animate-spin")).toBeInTheDocument();
     expect(container.querySelector(".animate-ping")).toBeInTheDocument();
   });
