@@ -36,9 +36,15 @@ function sse(events: [string, unknown][], keepOpen: boolean) {
 }
 
 function stubApi(
-  options: { keepOpen?: boolean; isAdmin?: boolean; firstTurn?: "network" | "fatal" } = {},
+  options: {
+    keepOpen?: boolean;
+    isAdmin?: boolean;
+    firstTurn?: "network" | "fatal";
+    /** Eventos de cada turno, en orden. */
+    turns?: [string, unknown][][];
+  } = {},
 ) {
-  const { keepOpen = false, isAdmin = true, firstTurn } = options;
+  const { keepOpen = false, isAdmin = true, firstTurn, turns } = options;
   let chatCalls = 0;
   const calls: { url: string; method: string; body?: string }[] = [];
   vi.stubGlobal(
@@ -54,6 +60,7 @@ function stubApi(
           user: { id: "1", email: "ana@example.com", is_admin: isAdmin },
         });
       if (url.endsWith("/chat/stream")) chatCalls += 1;
+      if (url.endsWith("/chat/stream") && turns) return sse(turns[chatCalls - 1] ?? [], false);
       if (url.endsWith("/chat/stream") && chatCalls === 1 && firstTurn === "network")
         throw new TypeError("Fallo de red");
       if (url.endsWith("/chat/stream") && chatCalls === 1 && firstTurn === "fatal")
@@ -169,6 +176,53 @@ describe("ChatPage", () => {
     expect(await screen.findByText("Vendiste 10.")).toBeInTheDocument();
     expect(chatBody(calls).message).toBe("¿Cuánto vendí?\nhoy");
     expect(box).toHaveValue("");
+  });
+
+  it("la tabla pedida antes de dos aclaraciones se respeta en el resultado", async () => {
+    const started = ["turn.started", { turn_id: "t1", conversation_id: "c1" }] as [string, unknown];
+    const done = [
+      "turn.completed",
+      { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 5 },
+    ] as [string, unknown];
+    const clarify = (question: string, option: string, slot: string): [string, unknown][] => [
+      started,
+      ["clarification", { question, options: [option], slot }],
+      done,
+    ];
+    stubApi({
+      turns: [
+        clarify("¿Qué métrica?", "Ventas netas (con IVA)", "metric"),
+        clarify("¿De qué periodo?", "Este año", "period"),
+        [
+          started,
+          [
+            "result",
+            {
+              columns: ["sucursal", "ventas"],
+              rows: [["Norte", 5], ["Sur", 20]],
+              row_count: 2,
+              truncated: false,
+              elapsed_ms: 3,
+            },
+          ],
+          ["answer", { text: "Vendiste 25." }],
+          done,
+        ],
+      ],
+    });
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Fuente de datos" })).toHaveValue("ds1"),
+    );
+    await userEvent.type(
+      screen.getByLabelText("Pregunta"),
+      "Muéstrame la tabla de ventas por sucursal{Enter}",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Ventas netas (con IVA)" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Este año" }));
+    expect(await screen.findByText("Vendiste 25.")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("Esc cancela el turno en curso y vuelve a habilitar el compositor", async () => {

@@ -11,7 +11,7 @@ import {
   Receipt,
   TrendingUp,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UIEvent } from "react";
 import { SchemaFlowDiagram } from "@/components/SchemaFlowDiagram";
 import { Alert } from "@/components/ui/alert";
@@ -48,7 +48,7 @@ import { Composer } from "./Composer";
 import { Exchange } from "./Exchange";
 import type { ResultFormat } from "./Exchange";
 import { CONVERSATIONS_KEY } from "./queryKeys";
-import { messagesFromStored } from "./rebuild";
+import { messagesFromStored, requestedViews } from "./rebuild";
 import type { Message } from "./rebuild";
 import { Sidebar } from "./Sidebar";
 import { buildQuestionBank, buildSuggestions } from "./suggestions";
@@ -231,6 +231,12 @@ export function ChatPage() {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [state, history, question]);
+
+  // La vista pedida se resuelve con toda la conversación: puede venir de antes de las aclaraciones.
+  const views = useMemo(
+    () => requestedViews(question === null ? history : [...history, { question, turn: state }]),
+    [history, question, state],
+  );
 
   const empty = question === null && history.length === 0;
   const privacyKey = currentSource?.privacy
@@ -471,6 +477,7 @@ export function ChatPage() {
                   question={message.question}
                   turn={message.turn}
                   format={format}
+                  requestedView={views[index]}
                 />
               ))}
               {question !== null && (
@@ -481,6 +488,7 @@ export function ChatPage() {
                   onRetry={retry}
                   format={format}
                   thinkingLabel={t("chat.thinking")}
+                  requestedView={views[history.length]}
                   live
                 />
               )}

@@ -65,6 +65,16 @@ describe("Exchange", () => {
     expect(screen.queryByRole("img", { name: /barras/ })).not.toBeInTheDocument();
   });
 
+  it("la vista ya resuelta (p. ej. desde las aclaraciones previas) se impone a la pregunta", () => {
+    const turn = events.reduce(turnReducer, initialTurnState);
+    render(
+      <I18nProvider>
+        <Exchange question="Este año" turn={turn} format={{ metricLabels: {} }} requestedView="table" />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
   it("pinta el Markdown de la respuesta sin mostrar los asteriscos", () => {
     const answered: TurnAction[] = [
       ...events.slice(0, 1),
