@@ -79,8 +79,21 @@ def get_spec(demo_id: str) -> DemoSpec:
         raise UnknownDemoError(demo_id) from None
 
 
+DEFAULT_DATA_DIR = Path("/data")
+
+
 def demo_dir() -> Path:
-    return Path(os.environ.get("ASKYOURDATA_DATA_DIR") or "/data") / "demo"
+    """Carpeta donde se generan las bases de las demos.
+
+    `ASKYOURDATA_DATA_DIR` manda. Sin ella, `/data` (el volumen de la imagen) si existe;
+    fuera de la imagen (desarrollo con `uv run uvicorn`) no existe y no se puede crear sin
+    permisos, así que se usa `./data` junto a la base de la app.
+    """
+    configured = os.environ.get("ASKYOURDATA_DATA_DIR")
+    if configured:
+        return Path(configured) / "demo"
+    base = DEFAULT_DATA_DIR if DEFAULT_DATA_DIR.is_dir() else Path("data")
+    return base / "demo"
 
 
 def model_file(spec: DemoSpec) -> Path:
