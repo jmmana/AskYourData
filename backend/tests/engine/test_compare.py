@@ -347,3 +347,45 @@ def test_rechaza_consultas_que_no_devuelven_un_solo_valor(
         compare_previous(
             model, _plan(catalog, "ventas_netas"), "sqlite", _period("mes pasado"), rows, now=NOW
         )
+
+
+# ---------------------------------------------------------------------- explicación de negocio
+
+
+def test_explica_en_lenguaje_de_negocio_que_resumida_usa(
+    model: SemanticModel, catalog: Catalog, conn: sqlite3.Connection
+) -> None:
+    result = _compare(model, catalog, conn, "ventas_netas", "este mes")
+
+    assert result.summary_explanation == "Usa el resumen diario en los dos períodos"
+    assert "ventas_mensuales no incluye el mes en curso (regla 5)" in result.summary_reason
+
+
+def test_explica_cuando_la_resumida_no_sirve_para_el_periodo_anterior(
+    model: SemanticModel, catalog: Catalog
+) -> None:
+    # Solo la mensual: octubre califica, pero su anterior equivalente no está alineado a meses.
+    solo_mensual = model.model_copy(
+        update={"summary_tables": [s for s in model.summary_tables if s.grain == "month"]}
+    )
+    octubre = PeriodRange(date(2026, 10, 1), date(2026, 11, 1), "1 al 31 oct", "range", False)
+
+    result = compare_previous(
+        solo_mensual, _plan(catalog, "ventas_netas"), "sqlite", octubre, _constant(10), now=NOW
+    )
+
+    assert result.summary_table is None
+    assert result.summary_explanation.startswith(
+        "Consulta las tablas de origen: el resumen mensual no sirve para «"
+    )
+    assert "ventas_mensuales sirve para «1 al 31 oct»" in result.summary_reason
+
+
+def test_explica_las_tablas_de_origen_sin_resumida(
+    model: SemanticModel, catalog: Catalog, conn: sqlite3.Connection
+) -> None:
+    result = _compare(model, catalog, conn, "clientes_activos", "mes pasado")
+
+    assert result.summary_explanation == (
+        "Consulta las tablas de origen: ningún resumen permite calcular clientes activos"
+    )

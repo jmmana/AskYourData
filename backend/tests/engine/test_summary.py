@@ -296,3 +296,133 @@ def test_suma_desde_resumida_no_lleva_coalesce(model: SemanticModel, catalog: Ca
     plan = catalog.verify("ventas_netas", role="gerencia_general")
     routed = plan_for_summary(model, plan, "ventas_mensuales")
     assert not routed.metric.expression.startswith("COALESCE(")
+
+
+# ---------------------------------------------------------------------- explicación de negocio
+# `explanation` es lo que ve quien pregunta: sin nombres de tablas, reglas ni granularidades.
+
+JERGA = ("_", "regla", "granularidad", "ventas_diarias", "ventas_mensuales")
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_la_explicacion_no_tiene_jerga(model: SemanticModel, catalog: Catalog, name: str) -> None:
+    decision = _route(model, catalog, CASES[name])
+
+    assert decision.explanation and len(decision.explanation) <= 90
+    for word in JERGA:
+        assert word not in decision.explanation
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("este mes", "Usa el resumen diario: el mensual no incluye el mes en curso"),
+        ("mes pasado", "Usa el resumen mensual"),
+        ("3 al 17 de marzo", "Usa el resumen diario: el mensual no sirve para ese rango de fechas"),
+        ("octubre por canal", "Usa el resumen diario: el mensual no tiene datos de canal"),
+        (
+            "unidades por categoría",
+            "Consulta las tablas de origen: ningún resumen tiene datos de categoria",
+        ),
+        (
+            "clientes activos",
+            "Consulta las tablas de origen: ningún resumen permite calcular clientes activos",
+        ),
+    ],
+)
+def test_explicacion_de_las_preguntas_de_la_demo(
+    model: SemanticModel, catalog: Catalog, name: str, expected: str
+) -> None:
+    assert _route(model, catalog, CASES[name]).explanation == expected
+
+
+def test_explicacion_de_detalle_mas_fino_que_la_resumida(
+    model: SemanticModel, catalog: Catalog
+) -> None:
+    plan = catalog.verify("ventas_netas", role="gerencia_general")
+
+    decision = route_summary(model, plan, period=MES_PASADO, time_grain="day")
+
+    assert decision.explanation == "Usa el resumen diario: el mensual no tiene detalle por día"
+
+
+def test_explicacion_de_metrica_no_declarada_conserva_las_siglas(
+    model: SemanticModel, catalog: Catalog
+) -> None:
+    plan = catalog.verify("ventas_sin_iva", role="gerencia_general")
+
+    decision = route_summary(model, plan, period=MES_PASADO)
+
+    assert decision.explanation == (
+        "Consulta las tablas de origen: ningún resumen incluye ventas sin IVA"
+    )
+
+
+def test_explicacion_de_columna_repetida_nombra_su_tabla(
+    model: SemanticModel, catalog: Catalog
+) -> None:
+    # «nombre» existe en sucursales, productos y clientes: solo «nombre» no diría cuál.
+    plan = catalog.verify("unidades_vendidas", ["productos.nombre"], role="gerencia_general")
+
+    decision = route_summary(model, plan, period=MES_PASADO)
+
+    assert decision.explanation == (
+        "Consulta las tablas de origen: ningún resumen tiene datos de nombre de productos"
+    )
+
+
+def test_explicacion_sin_resumidas(model: SemanticModel, catalog: Catalog) -> None:
+    plan = catalog.verify("ventas_netas", role="gerencia_general")
+    sin_resumidas = model.model_copy(update={"summary_tables": []})
+
+    decision = route_summary(sin_resumidas, plan, period=MES_PASADO)
+
+    assert decision.explanation == "Consulta las tablas de origen"
+
+
+def test_explicacion_con_una_sola_resumida_descartada(
+    model: SemanticModel, catalog: Catalog
+) -> None:
+    solo_mensual = model.model_copy(
+        update={"summary_tables": [s for s in model.summary_tables if s.grain == "month"]}
+    )
+    plan = catalog.verify("ventas_netas", role="gerencia_general")
+
+    decision = route_summary(solo_mensual, plan, period=ESTE_MES)
+
+    assert decision.explanation == (
+        "Consulta las tablas de origen: el resumen mensual no incluye el mes en curso"
+    )
+
+
+def test_explicacion_con_motivos_distintos(model: SemanticModel, catalog: Catalog) -> None:
+    sin_dia_en_curso = [
+        s.model_copy(update={"includes_current_period": False}) for s in model.summary_tables
+    ]
+    modelo = model.model_copy(update={"summary_tables": sin_dia_en_curso})
+    plan = catalog.verify("ventas_netas", role="gerencia_general")
+
+    decision = route_summary(modelo, plan, period=ESTE_MES)
+
+    assert decision.table is None
+    assert decision.explanation == (
+        "Consulta las tablas de origen: ningún resumen sirve para esta pregunta"
+    )
+
+
+def test_explicacion_del_filtro_por_rol(model: SemanticModel, catalog: Catalog) -> None:
+    sin_filtro = _sin_filtro_en(model, "ventas_mensuales")
+    plan = catalog.verify("ventas_netas", role="gerente_sucursal")
+
+    decision = route_summary(sin_filtro, plan, period=MES_PASADO, role="gerente_sucursal")
+
+    assert decision.explanation == (
+        "Usa el resumen diario: el mensual no aplica los permisos de tu rol"
+    )
+
+
+def test_el_motivo_tecnico_se_conserva(model: SemanticModel, catalog: Catalog) -> None:
+    decision = _route(model, catalog, CASES["octubre por canal"])
+
+    assert decision.reason.startswith("Se usa ventas_diarias (granularidad diaria)")
+    assert "ventas_mensuales no tiene «facturas.canal» (regla 2)" in decision.reason
