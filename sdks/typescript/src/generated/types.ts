@@ -166,10 +166,10 @@ export interface ConversationUpdate {
 /** Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base. */
 export interface DatasourceCreate {
   analysis?: boolean;
-  dialect?: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery" | null;
+  dialect?: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery";
   execute?: boolean;
   max_rows?: number;
-  name?: string | null;
+  name?: string;
   privacy?: "schema" | "aggregates" | "samples";
   timeout_seconds?: number;
   url: string;

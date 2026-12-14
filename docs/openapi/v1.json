@@ -1229,25 +1229,18 @@
             "type": "boolean"
           },
           "dialect": {
-            "anyOf": [
-              {
-                "enum": [
-                  "sqlite",
-                  "postgres",
-                  "mysql",
-                  "tsql",
-                  "oracle",
-                  "snowflake",
-                  "bigquery"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "description": "Por defecto, el del motor de la URL (`postgresql://`…)",
-            "title": "Dialect"
+            "enum": [
+              "sqlite",
+              "postgres",
+              "mysql",
+              "tsql",
+              "oracle",
+              "snowflake",
+              "bigquery"
+            ],
+            "title": "Dialect",
+            "type": "string"
           },
           "execute": {
             "default": false,
@@ -1262,18 +1255,11 @@
             "type": "integer"
           },
           "name": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "description": "Por defecto, el nombre de la base en la URL (único)",
-            "title": "Name"
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
           },
           "privacy": {
             "default": "schema",

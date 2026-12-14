@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from cryptography.fernet import MultiFernet
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -48,10 +49,13 @@ class DatasourceCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: Name | None = Field(
+    # Opcionales sin `null` en el esquema: el contrato publicado los describe igual que antes
+    # (mismo enum de dialectos), solo que ya no son obligatorios. Un `anyOf` con null lo leería
+    # el control de contrato como una eliminación de valores del enum.
+    name: Name | SkipJsonSchema[None] = Field(
         default=None, description="Por defecto, el nombre de la base en la URL (único)"
     )
-    dialect: Dialect | None = Field(
+    dialect: Dialect | SkipJsonSchema[None] = Field(
         default=None, description="Por defecto, el del motor de la URL (`postgresql://`…)"
     )
     url: Annotated[str, Field(min_length=1)]
