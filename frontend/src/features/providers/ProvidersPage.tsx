@@ -1,10 +1,10 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bot, Pencil, Plug, Star } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useI18n } from "@/lib/i18n";
 import {
+  deleteProvider,
   getCatalog,
   listProviders,
   testSavedProvider,
@@ -12,33 +12,26 @@ import {
   type ProbeResult,
   type Provider,
 } from "./api";
-import { CATEGORIES, formatLatency, taskLabel } from "./catalog";
-import { Alert } from "@/components/ui/alert";
-import { useI18n } from "@/lib/i18n";
+import { ConnectedProvidersTable } from "./ConnectedProvidersTable";
 import { ProviderSheet } from "./ProviderSheet";
-import { RoutingPanel } from "./RoutingPanel";
-import { TestResultView } from "./TestResultView";
+import { ProviderWizard } from "./ProviderWizard";
 
 type Editing = { spec: CatalogEntry; provider?: Provider } | null;
-
-function statusText(
-  result: ProbeResult | undefined,
-  t: ReturnType<typeof useI18n>["t"],
-): string {
-  if (!result) return t("providers.untested");
-  return result.ok
-    ? t("providers.connected", { latency: formatLatency(result.latency_ms) })
-    : t("providers.withError");
-}
 
 export function ProvidersPage() {
   const { user } = useAuth();
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const isAdmin = user?.is_admin ?? false;
+
   const [editing, setEditing] = useState<Editing>(null);
+  const [wizardStep, setWizardStep] = useState(1);
+  const [selectedSpec, setSelectedSpec] = useState<CatalogEntry | null>(null);
   // La API no guarda el resultado de la última prueba: se conserva mientras la página está abierta.
   const [results, setResults] = useState<Record<string, ProbeResult>>({});
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const wizardRef = useRef<HTMLDivElement | null>(null);
 
   const catalogQuery = useQuery({ queryKey: ["providers", "catalog"], queryFn: getCatalog });
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: listProviders });
@@ -55,17 +48,40 @@ export function ProvidersPage() {
     onSettled: () => setTestingId(null),
   });
 
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteProvider(id),
+    onMutate: (id) => setDeletingId(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["providers"] });
+    },
+    onSettled: () => setDeletingId(null),
+  });
+
   const catalog = catalogQuery.data ?? [];
   const providers = providersQuery.data ?? [];
   const specOf = (kind: string) => catalog.find((c) => c.kind === kind);
 
-  function edit(provider: Provider) {
+  function handleEdit(provider: Provider) {
     const spec = specOf(provider.kind);
     if (spec) setEditing({ spec, provider });
   }
 
+  function handleStartWizard() {
+    setWizardStep(1);
+    setSelectedSpec(null);
+    wizardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }
+
+  async function handleTestProvider(id: string): Promise<ProbeResult | undefined> {
+    try {
+      return await test.mutateAsync(id);
+    } catch {
+      return undefined;
+    }
+  }
+
   return (
-    <section className="mx-auto grid max-w-5xl gap-6">
+    <section className="mx-auto grid max-w-6xl gap-6">
       <header className="grid gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{t("providers.title")}</h1>
         <p className="text-muted-foreground">{t("providers.subtitle")}</p>
@@ -78,117 +94,35 @@ export function ProvidersPage() {
         <Alert variant="error">{t("providers.loadError")}</Alert>
       )}
 
-      {providersQuery.isSuccess && (
-        <section aria-labelledby="configured-title" className="grid gap-3">
-          <h2 id="configured-title" className="text-sm font-medium text-muted-foreground">
-            {t("providers.configured")}
-          </h2>
-          {providers.length === 0 && (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-12 text-center">
-              <Bot className="size-6 text-muted-foreground" aria-hidden />
-              <p className="text-muted-foreground">{t("providers.empty")}</p>
-            </div>
-          )}
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {providers.map((p) => {
-              const result = results[p.id];
-              return (
-                <li
-                  key={p.id}
-                  aria-label={p.name}
-                  className="grid content-start gap-3 rounded-xl border bg-card p-4 text-card-foreground"
-                >
-                  <div className="grid gap-1">
-                    <h3 className="flex items-center gap-1.5 font-medium">
-                      {p.is_default && (
-                        <Star
-                          className="size-4 fill-current text-amber-500"
-                          role="img"
-                          aria-label={t("providers.default")}
-                        />
-                      )}
-                      {p.name}
-                    </h3>
-                    <p className="break-all font-mono text-xs text-muted-foreground">{p.model}</p>
-                    <p className="text-sm">
-                      <span aria-hidden>● </span>
-                      {statusText(result, t)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {p.tasks.map((task) => (
-                      <Badge key={task} variant="accent">
-                        {taskLabel(task)}
-                      </Badge>
-                    ))}
-                    {typeof p.params.fallback === "number" && (
-                      <Badge variant="outline">
-                        {t("providers.fallback", { index: p.params.fallback + 1 })}
-                      </Badge>
-                    )}
-                    {p.managed_by === "config" && (
-                      <Badge variant="secondary">{t("providers.managedByConfig")}</Badge>
-                    )}
-                  </div>
-                  {result && <TestResultView result={result} />}
-                  {isAdmin && (
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={testingId === p.id}
-                        onClick={() => test.mutate(p.id)}
-                        aria-label={`Probar conexión de ${p.name}`}
-                      >
-                        <Plug aria-hidden />{" "}
-                        {testingId === p.id ? t("providers.testing") : t("providers.testConnection")}
-                      </Button>
-                      {p.managed_by !== "config" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => edit(p)}
-                          aria-label={`Editar ${p.name}`}
-                        >
-                          <Pencil aria-hidden /> {t("providers.edit")}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {isAdmin && providersQuery.isSuccess && catalogQuery.isSuccess && (
+        <div ref={wizardRef}>
+          <ProviderWizard
+            catalog={catalog}
+            providers={providers}
+            results={results}
+            testingId={testingId}
+            selectedSpec={selectedSpec}
+            activeStep={wizardStep}
+            onStepChange={setWizardStep}
+            onSelectSpec={setSelectedSpec}
+            onTestProvider={handleTestProvider}
+          />
+        </div>
       )}
 
-      {isAdmin && providersQuery.isSuccess && <RoutingPanel providers={providers} />}
-
-      {isAdmin && catalogQuery.isSuccess && (
-        <section aria-labelledby="gallery-title" className="grid gap-3">
-          <h2 id="gallery-title" className="text-sm font-medium text-muted-foreground">
-            {t("providers.add")}
-          </h2>
-          {CATEGORIES.map((category) => (
-            <div key={category.value} role="group" aria-label={category.label} className="grid gap-2">
-              <h3 className="text-sm font-medium">{category.label}</h3>
-              <div className="flex flex-wrap gap-2">
-                {catalog
-                  .filter((c) => c.category === category.value)
-                  .map((spec) => (
-                    <Button
-                      key={spec.kind}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditing({ spec })}
-                    >
-                      {spec.label}
-                    </Button>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </section>
+      {providersQuery.isSuccess && (
+        <ConnectedProvidersTable
+          providers={providers}
+          catalog={catalog}
+          results={results}
+          testingId={testingId}
+          deletingId={deletingId}
+          isAdmin={isAdmin}
+          onTest={(id) => test.mutate(id)}
+          onEdit={handleEdit}
+          onDelete={(id) => remove.mutate(id)}
+          onStartWizard={handleStartWizard}
+        />
       )}
 
       {editing && (

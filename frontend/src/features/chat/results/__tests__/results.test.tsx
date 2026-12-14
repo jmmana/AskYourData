@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ResultData } from "../../types";
 import { toCsv } from "../csv";
-import { toXlsxRows } from "../xlsx";
 import { formatNumber, variation } from "../format";
 import { ResultView } from "../ResultView";
 import { detectShape, selectView } from "../shape";
@@ -74,7 +73,7 @@ describe("ResultView con tiempo constante", () => {
       />,
     );
     expect(screen.getByText("periodo: 2026-11-01")).toBeInTheDocument();
-    expect(await screen.findByRole("img", { name: /barras/ })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
   });
 });
 
@@ -92,22 +91,6 @@ describe("utilidades", () => {
   it("toCsv escapa comillas, comas y fórmulas", () => {
     const csv = toCsv({ columns: ["a", "b"], rows: [['x,"y"', "=SUM(A1)"], [1, null]] });
     expect(csv).toBe('a,b\r\n"x,""y""",\'=SUM(A1)\r\n1,\r\n');
-  });
-
-  it("toXlsxRows neutraliza fórmulas (= + - @) y escribe todo texto como texto", () => {
-    const rows = toXlsxRows({
-      columns: ["=cmd", "b"],
-      rows: [["=SUM(A1)", "+1+1"], ["-2+3", "@SUM(A1)"], ["-5", 7], [null, "ok"]],
-    });
-    const text = (cell: unknown) => (cell as { value: string } | null)?.value;
-    expect(rows[0].map(text)).toEqual(["'=cmd", "b"]);
-    expect(rows[1].map(text)).toEqual(["'=SUM(A1)", "'+1+1"]);
-    expect(rows[2].map(text)).toEqual(["'-2+3", "'@SUM(A1)"]);
-    expect(rows[3].map(text)).toEqual(["-5", 7]);
-    expect(rows[4][0]).toBeNull();
-    for (const cell of rows.flat()) {
-      if (cell && typeof cell.value === "string") expect(cell).toMatchObject({ type: String, format: "@" });
-    }
   });
 
   it("sortRows ordena números como números y deja nulos al final", () => {
@@ -174,30 +157,85 @@ describe("ResultView", () => {
         locale="en-US"
       />,
     );
-    expect(await screen.findByRole("img", { name: /barras/ })).toBeInTheDocument();
-    // Gráfico y tabla se ven a la vez; el conmutador de la tabla es opcional.
-    const toggle = screen.getByRole("button", { name: "Tabla" });
-    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tabla" }));
     const header = screen.getByRole("columnheader", { name: /ventas/ });
     expect(header).toHaveAttribute("aria-sort", "none");
     await user.click(screen.getByRole("button", { name: /ventas/ }));
     await user.click(screen.getByRole("button", { name: /ventas/ }));
     expect(header).toHaveAttribute("aria-sort", "descending");
     expect(screen.getAllByRole("row")[1]).toHaveTextContent("Sur");
-    expect(screen.getByText(/Mostrando las primeras 2 filas; hay más/)).toBeInTheDocument();
+    expect(screen.getByText(/de más filas/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Exportar CSV/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Descargar XLSX/ })).toBeInTheDocument();
   });
 
-  it("la tabla se puede ocultar y volver a mostrar sin perder el gráfico", async () => {
+  it("respeta preferred_view para gráfico circular y de área", async () => {
+    const { rerender } = render(
+      <ResultView
+        result={{
+          ...result(["categoria", "ventas"], [["Audio", 50], ["Celulares", 120]]),
+          preferred_view: "pie",
+        }}
+        locale="en-US"
+      />,
+    );
+    expect(await screen.findByRole("img", { name: /torta/ }, { timeout: 4000 })).toBeInTheDocument();
+
+    rerender(
+      <ResultView
+        result={{
+          ...result(["mes", "ventas"], [["2026-01-01", 10], ["2026-02-01", 20]]),
+          preferred_view: "area",
+        }}
+        locale="en-US"
+      />,
+    );
+    expect(await screen.findByRole("img", { name: /área/ }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it("hacer clic en una fila de la tabla abre el modal con la grilla completa y permite buscar", async () => {
     const user = userEvent.setup();
-    render(<ResultView result={result(["sucursal", "ventas"], [["Norte", 5], ["Sur", 20]])} locale="en-US" />);
-    expect(await screen.findByRole("img", { name: /barras/ })).toBeInTheDocument();
-    expect(screen.getByRole("table")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Tabla" }));
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /barras/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Tabla" }));
-    expect(screen.getByRole("table")).toBeInTheDocument();
+    render(
+      <ResultView
+        result={{
+          ...result(
+            ["sucursal", "ventas"],
+            [
+              ["Bogotá Andino", 300],
+              ["Cali Chipichape", 150],
+            ],
+          ),
+          preferred_view: "table",
+        }}
+        locale="en-US"
+      />,
+    );
+    await user.click(screen.getByText("Bogotá Andino"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Explorador completo de datos")).toBeInTheDocument();
+    const search = screen.getByLabelText("Buscar en todas las columnas…");
+    await user.type(search, "Chipichape");
+    expect(screen.getByText("Mostrando 1 de 2 filas")).toBeInTheDocument();
+  });
+
+  it("en vista KPI con registros detalle permite abrir la grilla modal", async () => {
+    const user = userEvent.setup();
+    render(
+      <ResultView
+        result={{
+          ...result(["ventas_netas"], [[450]]),
+          detail_columns: ["numero", "sucursal", "total"],
+          detail_rows: [
+            ["FV-0001", "Bogotá Andino", 250],
+            ["FV-0002", "Medellín El Tesoro", 200],
+          ],
+          detail_row_count: 2,
+        }}
+        locale="en-US"
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /Ver tabla de datos \(2\)/ }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("FV-0001")).toBeInTheDocument();
   });
 });

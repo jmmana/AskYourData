@@ -3,9 +3,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
+  applyEdgeEndpointSlotOffset,
   buildCustomWaypointEdgePath,
+  projectPointToNodePerimeter,
   resolveAutoEdgeSides,
   resolveClearEdgeLabelPosition,
+  resolvePerimeterAnchorPoint,
 } from "@/lib/diagramExport";
 import {
   findTableColorConflicts,
@@ -449,7 +452,7 @@ describe("SchemaFlowDiagram", () => {
       }),
     );
 
-    expect(screen.getByText("Arrastra la línea o el punto para moverla")).toBeInTheDocument();
+    expect(screen.getByText("Arrastra los extremos o la línea para moverla")).toBeInTheDocument();
     const resetEdgeBtn = screen.getByRole("button", { name: "Centrar línea" });
     await userEvent.click(resetEdgeBtn);
 
@@ -458,5 +461,83 @@ describe("SchemaFlowDiagram", () => {
       window.localStorage.getItem("askyourdata.diagramLayout.ventas-ruta") ?? "{}",
     ) as { edgeWaypoints?: Record<string, unknown> };
     expect(storedAfter.edgeWaypoints?.["facturas.sucursal_id->sucursales.id"]).toBeUndefined();
+  });
+
+  it("proyecta la salida o entrada de una línea en cualquier borde de la tabla y separa puertos compartidos", async () => {
+    const rect = { id: "sucursales", x: 100, y: 100, width: 288, height: 200 };
+
+    // Arrastrar hacia arriba proyecta sobre el borde superior
+    const topProj = projectPointToNodePerimeter({ x: 244, y: 92 }, rect);
+    expect(topProj.side).toBe("top");
+    expect(topProj.ratio).toBeCloseTo(0.5, 2);
+    expect(resolvePerimeterAnchorPoint(rect, topProj.side, topProj.ratio)).toEqual({
+      x: 244,
+      y: 100,
+      position: Position.Top,
+    });
+
+    // Arrastrar hacia el borde derecho inferior cambia de altura sobre el mismo lado
+    const rightLowProj = projectPointToNodePerimeter({ x: 396, y: 260 }, rect);
+    expect(rightLowProj.side).toBe("right");
+    expect(rightLowProj.ratio).toBeCloseTo(0.8, 2);
+    expect(resolvePerimeterAnchorPoint(rect, rightLowProj.side, rightLowProj.ratio)).toEqual({
+      x: 388,
+      y: 260,
+      position: Position.Right,
+    });
+
+    // Dos líneas en el mismo puerto se desplazan en direcciones opuestas dentro de la tabla
+    const p1 = applyEdgeEndpointSlotOffset({ x: 388, y: 160 }, Position.Right, rect, -7);
+    const p2 = applyEdgeEndpointSlotOffset({ x: 388, y: 160 }, Position.Right, rect, 7);
+    expect(p1.y).toBe(153);
+    expect(p2.y).toBe(167);
+    expect(p2.y - p1.y).toBe(14);
+
+    // Ratios guardados en localStorage también habilitan "Centrar línea" y se limpian al pulsarla
+    window.localStorage.setItem(
+      "askyourdata.diagramLayout.ventas-extremos",
+      JSON.stringify({
+        layoutMode: "flow",
+        edgeSides: {
+          "facturas.sucursal_id->sucursales.id": {
+            sourceSide: "bottom",
+            sourceRatio: 0.72,
+            targetSide: "top",
+            targetRatio: 0.35,
+          },
+        },
+      }),
+    );
+
+    render(
+      <div style={{ width: 1200, height: 700 }}>
+        <SchemaFlowDiagram
+          tables={sampleTables}
+          relationships={sampleRelationships}
+          storageKey="ventas-extremos"
+        />
+      </div>,
+    );
+
+    fireEvent.click(await screen.findByTestId("rf__node-facturas"));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "facturas.sucursal_id → sucursales.id",
+      }),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Centrar línea" }));
+    const storedAfter = JSON.parse(
+      window.localStorage.getItem("askyourdata.diagramLayout.ventas-extremos") ?? "{}",
+    ) as {
+      edgeSides?: Record<
+        string,
+        { sourceSide?: string; targetSide?: string; sourceRatio?: number; targetRatio?: number }
+      >;
+    };
+    expect(storedAfter.edgeSides?.["facturas.sucursal_id->sucursales.id"]).toEqual({
+      sourceSide: "bottom",
+      targetSide: "top",
+    });
   });
 });

@@ -401,6 +401,15 @@ export function buildMetricPreview(
       }
       selectCols.push(`clientes.${col} AS "${d}"`);
       groupByCols.push(`clientes.${col}`);
+    } else if (d === "facturas.fecha_mes") {
+      if (baseTable === "ventas_mensuales") {
+        selectCols.push(`${baseTable}.mes AS "${d}"`);
+        groupByCols.push(`${baseTable}.mes`);
+      } else {
+        const dateExpr = baseTable === "factura_detalle" ? "facturas.fecha" : `${baseTable}.fecha`;
+        selectCols.push(`strftime('%Y-%m-01', ${dateExpr}) AS "${d}"`);
+        groupByCols.push(`strftime('%Y-%m-01', ${dateExpr})`);
+      }
     } else {
       const mapped = summary?.dimensions?.[d] ?? col;
       selectCols.push(`${baseTable}.${mapped} AS "${d}"`);
@@ -462,9 +471,12 @@ export function buildMetricPreview(
   };
 }
 
+type ChartViewPreference = "kpi" | "line" | "bar" | "pie" | "area" | "table";
+
 interface ParsedIntent {
-  kind: "help" | "clarify" | "metric" | "rejected";
+  kind: "help" | "clarify" | "metric" | "table_preview" | "rejected";
   clarification?: { question: string; options: string[]; slot: string };
+  clarifyReason?: string;
   rejectCode?: string;
   rejectMessage?: string;
   metricName?: string;
@@ -476,10 +488,53 @@ interface ParsedIntent {
   categoryFilter?: string | null;
   estadoFilter?: string | null;
   limit?: number | null;
+  preferredView?: ChartViewPreference;
+  previewTable?: string;
 }
 
-function parseQuestionIntent(question: string, model: SemanticModel, roleName: string | null): ParsedIntent {
-  const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function detectExplicitView(q: string): ChartViewPreference | null {
+  if (
+    q.includes("torta") ||
+    q.includes("pastel") ||
+    q.includes("circular") ||
+    q.includes("pie") ||
+    q.includes("dona")
+  ) {
+    return "pie";
+  }
+  if (q.includes("area")) {
+    return "area";
+  }
+  if (q.includes("linea") || q.includes("tendencia") || q.includes("evolucion")) {
+    return "line";
+  }
+  if (q.includes("barra") || q.includes("columna")) {
+    return "bar";
+  }
+  if (
+    q.includes("tabla") ||
+    q.includes("listado") ||
+    q.includes("detalle") ||
+    q.includes("registros")
+  ) {
+    return "table";
+  }
+  return null;
+}
+
+function parseChartOptionReply(reply: string): ChartViewPreference | null {
+  const q = reply.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return detectExplicitView(q);
+}
+
+function parseQuestionIntent(
+  question: string,
+  model: SemanticModel,
+  roleName: string | null,
+  options?: { overrideView?: ChartViewPreference | null; skipChartClarify?: boolean; extraBranchText?: string },
+): ParsedIntent {
+  const rawCombined = options?.extraBranchText ? `${question} ${options.extraBranchText}` : question;
+  const q = rawCombined.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
   if (q.includes("documento") || q.includes("cedula") || q.includes("correo") || q.includes("email")) {
     return {
@@ -513,10 +568,13 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
     (q.includes("tienda de bogota") || q.includes("sucursal de bogota") || q.includes("sede de bogota")) &&
     !q.includes("andino") &&
     !q.includes("unicentro") &&
-    !q.includes("titan")
+    !q.includes("titan") &&
+    !q.includes("todas")
   ) {
     return {
       kind: "clarify",
+      clarifyReason:
+        "La pregunta menciona «la tienda de Bogotá», pero existen tres sucursales registradas en esa ciudad.",
       clarification: {
         question: "Hay 3 tiendas en Bogotá. ¿A cuál te refieres?",
         options: ["Bogotá Andino", "Bogotá Unicentro", "Bogotá Titán", "Todas las de Bogotá"],
@@ -525,23 +583,102 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
     };
   }
 
+  const explicitView = options?.overrideView ?? detectExplicitView(q);
+  const wantsGenericChart =
+    /\bgrafic|\bchart\b|\bvisualiz|\bplot\b/.test(q) && explicitView === null;
+
+  if (wantsGenericChart && !options?.skipChartClarify) {
+    return {
+      kind: "clarify",
+      clarifyReason:
+        "Pediste visualizar los datos gráficamente sin indicar el tipo de gráfico. Elige cómo prefieres verlos.",
+      clarification: {
+        question: "¿Qué tipo de gráfico prefieres para ver estos datos?",
+        options: [
+          "Gráfico de barras",
+          "Gráfico de líneas",
+          "Gráfico circular (torta)",
+          "Gráfico de área",
+        ],
+        slot: "chart_type",
+      },
+    };
+  }
+
+  // Consultas de exploración de tabla (desde el diagrama ER o peticiones de listado/detalle)
+  const isDetailListing =
+    (q.includes("listado") || q.includes("detalle") || q.includes("recientes") || q.includes("registros") || q.includes("resumen de los datos principales")) &&
+    !q.includes("por sucursal") &&
+    !q.includes("por canal") &&
+    !q.includes("por categoria") &&
+    !q.includes("por ciudad") &&
+    !q.includes("por mes");
+
+  if (isDetailListing) {
+    let previewTable = "facturas";
+    if (q.includes("factura_detalle") || q.includes("detalle de factura")) previewTable = "factura_detalle";
+    else if (q.includes("sucursales")) previewTable = "sucursales";
+    else if (q.includes("productos")) previewTable = "productos";
+    else if (q.includes("clientes")) previewTable = "clientes";
+    else if (q.includes("ventas_diarias")) previewTable = "ventas_diarias";
+    else if (q.includes("ventas_mensuales")) previewTable = "ventas_mensuales";
+
+    if (hiddenTables.has(previewTable)) {
+      return {
+        kind: "rejected",
+        rejectCode: "sql_rejected",
+        rejectMessage: `El rol «${roleName}» no tiene acceso a la tabla «${previewTable}» (tabla oculta por seguridad).`,
+      };
+    }
+
+    return {
+      kind: "table_preview",
+      previewTable,
+      period: resolvePeriodText(rawCombined),
+      preferredView: "table",
+      limit: 200,
+    };
+  }
+
   let metricName = "ventas_netas";
   if (q.includes("sin iva") || q.includes("subtotal") || q.includes("antes de impuestos")) {
     metricName = "ventas_sin_iva";
   } else if (q.includes("ticket promedio") || q.includes("venta promedio") || q.includes("average ticket")) {
     metricName = "ticket_promedio";
-  } else if (q.includes("factura") || q.includes("transaccion") || q.includes("invoice")) {
+  } else if ((q.includes("numero de factura") || q.includes("cuantas factura") || q.includes("transaccion") || q.includes("invoice")) && !q.includes("venta")) {
     metricName = "num_facturas";
-  } else if (q.includes("unidad") || q.includes("producto") || q.includes("categoria") || q.includes("marca") || q.includes("piezas") || q.includes("vendid")) {
-    metricName = q.includes("vendid") || q.includes("unidad") || q.includes("categoria") || q.includes("marca")
-      ? "unidades_vendidas"
-      : "ventas_netas";
+  } else if (
+    (q.includes("unidad") || q.includes("producto") || q.includes("categoria") || q.includes("marca") || q.includes("piezas") || q.includes("mas vendid")) &&
+    !q.includes("ventas netas")
+  ) {
+    metricName =
+      q.includes("mas vendid") || q.includes("unidad") || q.includes("categoria") || q.includes("marca")
+        ? "unidades_vendidas"
+        : "ventas_netas";
   } else if (q.includes("cliente") && !q.includes("segmento")) {
     metricName = "clientes_activos";
   }
 
   const dimensions: string[] = [];
-  if (q.includes("por sucursal") || q.includes("por tienda") || q.includes("por sede") || q.includes("cada sucursal") || q.includes("cada tienda")) {
+  if (
+    q.includes("por mes") ||
+    q.includes("mensual") ||
+    q.includes("ultimos meses") ||
+    q.includes("evolucion") ||
+    q.includes("tendencia")
+  ) {
+    dimensions.push("facturas.fecha_mes");
+  } else if (q.includes("por dia") || q.includes("diario") || q.includes("cada dia")) {
+    dimensions.push("facturas.fecha");
+  }
+  if (
+    q.includes("por sucursal") ||
+    q.includes("por tienda") ||
+    q.includes("por sede") ||
+    q.includes("cada sucursal") ||
+    q.includes("cada tienda") ||
+    q.includes("todas las de bogota")
+  ) {
     dimensions.push("sucursales.nombre");
   } else if (q.includes("por ciudad") || q.includes("ciudades")) {
     dimensions.push("sucursales.ciudad");
@@ -555,12 +692,14 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
     dimensions.push("clientes.segmento");
   }
   if (q.includes("por categoria") || q.includes("categorias") || q.includes("linea")) {
-    dimensions.push("productos.categoria");
-    if (metricName === "ventas_netas") metricName = "unidades_vendidas";
+    if (!q.includes("en linea") && !q.includes("de linea") && !q.includes("grafico de linea") && !q.includes("graficos de linea")) {
+      dimensions.push("productos.categoria");
+      if (metricName === "ventas_netas" && !q.includes("ventas")) metricName = "unidades_vendidas";
+    }
   }
   if (q.includes("por marca") || q.includes("marcas")) {
     dimensions.push("productos.marca");
-    if (metricName === "ventas_netas") metricName = "unidades_vendidas";
+    if (metricName === "ventas_netas" && !q.includes("ventas")) metricName = "unidades_vendidas";
   }
   if ((q.includes("top") || q.includes("mas vendid")) && dimensions.length === 0) {
     if (q.includes("producto")) {
@@ -571,6 +710,23 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
     } else {
       dimensions.push("productos.categoria");
       metricName = "unidades_vendidas";
+    }
+  }
+
+  const period = resolvePeriodText(rawCombined);
+
+  // Si se pidió explícitamente un gráfico o tabla sin indicar dimensiones, elegimos ejes útiles.
+  if (dimensions.length === 0) {
+    if (explicitView === "line" || explicitView === "area") {
+      dimensions.push(
+        period && (period.grain === "month" || period.grain === "day")
+          ? "facturas.fecha"
+          : "facturas.fecha_mes",
+      );
+    } else if (explicitView === "bar" || explicitView === "pie") {
+      dimensions.push("sucursales.nombre");
+    } else if (explicitView === "table") {
+      dimensions.push("sucursales.nombre", "facturas.canal");
     }
   }
 
@@ -591,14 +747,20 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
   }
 
   let channelFilter: string | null = null;
-  if (q.includes("online") || q.includes("en linea") || q.includes("web")) channelFilter = "ONLINE";
-  else if (q.includes("mayorista")) channelFilter = "MAYORISTA";
+  if (
+    (q.includes("online") || q.includes("en linea") || q.includes("web")) &&
+    !q.includes("grafico de linea") &&
+    !q.includes("graficos de linea")
+  ) {
+    channelFilter = "ONLINE";
+  } else if (q.includes("mayorista")) {
+    channelFilter = "MAYORISTA";
+  }
 
   let estadoFilter: string | null = null;
   if (q.includes("pendiente")) estadoFilter = "PENDIENTE";
   else if (q.includes("anulada")) estadoFilter = "ANULADA";
 
-  const period = resolvePeriodText(question);
   const topMatch = q.match(/\btop\s+(\d+)\b/);
   const limit = topMatch ? Math.min(Number(topMatch[1]), 50) : null;
 
@@ -612,13 +774,187 @@ function parseQuestionIntent(question: string, model: SemanticModel, roleName: s
     channelFilter,
     estadoFilter,
     limit,
+    preferredView: explicitView ?? undefined,
+  };
+}
+
+function buildDetailRecords(
+  facturas: typeof db.dataset.facturas,
+  hideClientes: boolean,
+  maxRows = 200,
+): { detail_columns: string[]; detail_rows: unknown[][]; detail_row_count: number } {
+  const sucursalesById = new Map(db.dataset.sucursales.map((s) => [s.id, s]));
+  const clientesById = new Map(db.dataset.clientes.map((c) => [c.id, c]));
+  const sorted = [...facturas].sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
+  const sliced = sorted.slice(0, maxRows);
+  const detail_columns = hideClientes
+    ? ["numero", "fecha", "sucursal", "ciudad", "canal", "subtotal", "descuento", "impuesto", "total", "estado"]
+    : ["numero", "fecha", "sucursal", "ciudad", "canal", "cliente", "subtotal", "descuento", "impuesto", "total", "estado"];
+
+  const detail_rows = sliced.map((f) => {
+    const suc = sucursalesById.get(f.sucursal_id);
+    const cli = clientesById.get(f.cliente_id);
+    if (hideClientes) {
+      return [
+        f.numero,
+        f.fecha,
+        suc?.nombre ?? "—",
+        suc?.ciudad ?? "—",
+        f.canal,
+        f.subtotal,
+        f.descuento,
+        f.impuesto,
+        f.total,
+        f.estado,
+      ];
+    }
+    return [
+      f.numero,
+      f.fecha,
+      suc?.nombre ?? "—",
+      suc?.ciudad ?? "—",
+      f.canal,
+      cli?.nombre ?? "—",
+      f.subtotal,
+      f.descuento,
+      f.impuesto,
+      f.total,
+      f.estado,
+    ];
+  });
+  return {
+    detail_columns,
+    detail_rows,
+    detail_row_count: facturas.length,
+  };
+}
+
+function executeTablePreview(
+  table: string,
+  period: ResolvedPeriod | null | undefined,
+  allowedSucursales: number[] | null,
+  hideClientes: boolean,
+  limit = 200,
+): { columns: string[]; rows: unknown[][]; sql: string } {
+  const sucursalesById = new Map(db.dataset.sucursales.map((s) => [s.id, s]));
+  const clientesById = new Map(db.dataset.clientes.map((c) => [c.id, c]));
+  const productosById = new Map(db.dataset.productos.map((p) => [p.id, p]));
+
+  if (table === "sucursales") {
+    const filtered = db.dataset.sucursales.filter(
+      (s) => !allowedSucursales || allowedSucursales.includes(s.id),
+    );
+    return {
+      columns: ["id", "nombre", "ciudad", "region", "abierta_desde"],
+      rows: filtered.map((s) => [s.id, s.nombre, s.ciudad, s.region, s.abierta_desde]),
+      sql: `SELECT id, nombre, ciudad, region, abierta_desde FROM sucursales LIMIT ${limit}`,
+    };
+  }
+  if (table === "productos") {
+    return {
+      columns: ["sku", "nombre", "categoria", "marca", "precio_lista"],
+      rows: db.dataset.productos
+        .slice(0, limit)
+        .map((p) => [p.sku, p.nombre, p.categoria, p.marca, p.precio_lista]),
+      sql: `SELECT sku, nombre, categoria, marca, precio_lista FROM productos ORDER BY id LIMIT ${limit}`,
+    };
+  }
+  if (table === "clientes") {
+    return {
+      columns: ["id", "nombre", "segmento", "ciudad", "creado_en"],
+      rows: db.dataset.clientes
+        .slice(0, limit)
+        .map((c) => [c.id, c.nombre, c.segmento, c.ciudad, c.creado_en]),
+      sql: `SELECT id, nombre, segmento, ciudad, creado_en FROM clientes ORDER BY id LIMIT ${limit}`,
+    };
+  }
+  if (table === "factura_detalle") {
+    const allowedFactIds = new Set(
+      db.dataset.facturas
+        .filter((f) => !allowedSucursales || allowedSucursales.includes(f.sucursal_id))
+        .map((f) => f.id),
+    );
+    const items = db.dataset.factura_detalle
+      .filter((d) => allowedFactIds.has(d.factura_id))
+      .slice(-limit)
+      .reverse();
+    return {
+      columns: ["factura_id", "producto", "categoria", "cantidad", "precio_unitario", "total_linea"],
+      rows: items.map((d) => {
+        const p = productosById.get(d.producto_id);
+        return [
+          d.factura_id,
+          p?.nombre ?? `Prod #${d.producto_id}`,
+          p?.categoria ?? "—",
+          d.cantidad,
+          d.precio_unitario,
+          d.total_linea,
+        ];
+      }),
+      sql: `SELECT d.factura_id, p.nombre AS producto, p.categoria, d.cantidad, d.precio_unitario, d.total_linea FROM factura_detalle d JOIN productos p ON p.id = d.producto_id ORDER BY d.id DESC LIMIT ${limit}`,
+    };
+  }
+  if (table === "ventas_diarias") {
+    const items = db.dataset.ventas_diarias
+      .filter((v) => !allowedSucursales || allowedSucursales.includes(v.sucursal_id))
+      .filter((v) => !period || (v.fecha >= period.start && v.fecha < period.end_exclusive))
+      .sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
+      .slice(0, limit);
+    return {
+      columns: ["fecha", "sucursal", "canal", "total_ventas", "num_facturas", "unidades"],
+      rows: items.map((v) => [
+        v.fecha,
+        sucursalesById.get(v.sucursal_id)?.nombre ?? String(v.sucursal_id),
+        v.canal,
+        v.total_ventas,
+        v.num_facturas,
+        v.unidades,
+      ]),
+      sql: `SELECT v.fecha, s.nombre AS sucursal, v.canal, v.total_ventas, v.num_facturas, v.unidades FROM ventas_diarias v JOIN sucursales s ON s.id = v.sucursal_id ORDER BY v.fecha DESC LIMIT ${limit}`,
+    };
+  }
+  if (table === "ventas_mensuales") {
+    const items = db.dataset.ventas_mensuales
+      .filter((v) => !allowedSucursales || allowedSucursales.includes(v.sucursal_id))
+      .sort((a, b) => (a.mes < b.mes ? 1 : -1))
+      .slice(0, limit);
+    return {
+      columns: ["mes", "sucursal", "total_ventas", "num_facturas", "unidades"],
+      rows: items.map((v) => [
+        v.mes,
+        sucursalesById.get(v.sucursal_id)?.nombre ?? String(v.sucursal_id),
+        v.total_ventas,
+        v.num_facturas,
+        v.unidades,
+      ]),
+      sql: `SELECT v.mes, s.nombre AS sucursal, v.total_ventas, v.num_facturas, v.unidades FROM ventas_mensuales v JOIN sucursales s ON s.id = v.sucursal_id ORDER BY v.mes DESC LIMIT ${limit}`,
+    };
+  }
+
+  // Default: facturas
+  const filtered = db.dataset.facturas
+    .filter((f) => !allowedSucursales || allowedSucursales.includes(f.sucursal_id))
+    .filter((f) => !period || (f.fecha >= period.start && f.fecha < period.end_exclusive));
+  const detail = buildDetailRecords(filtered, hideClientes, limit);
+  void clientesById;
+  return {
+    columns: detail.detail_columns,
+    rows: detail.detail_rows,
+    sql: `SELECT f.numero, f.fecha, s.nombre AS sucursal, s.ciudad, f.canal${hideClientes ? "" : ", c.nombre AS cliente"}, f.subtotal, f.descuento, f.impuesto, f.total, f.estado FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id${hideClientes ? "" : " JOIN clientes c ON c.id = f.cliente_id"} ORDER BY f.fecha DESC, f.id DESC LIMIT ${limit}`,
   };
 }
 
 function executeInMemoryMetric(
   intent: ParsedIntent,
   allowedSucursales: number[] | null,
-): { columns: string[]; rows: unknown[][] } {
+  hideClientes: boolean,
+): {
+  columns: string[];
+  rows: unknown[][];
+  detail_columns: string[];
+  detail_rows: unknown[][];
+  detail_row_count: number;
+} {
   const metric = intent.metricName ?? "ventas_netas";
   const dims = intent.dimensions ?? [];
   const estadoTarget = intent.estadoFilter ?? "PAGADA";
@@ -640,6 +976,9 @@ function executeInMemoryMetric(
     return true;
   });
 
+  const detail = buildDetailRecords(filteredFacturas, hideClientes, 200);
+  const isTimeSeries = dims.some((d) => d === "facturas.fecha" || d === "facturas.fecha_mes");
+
   const getDimValue = (
     dim: string,
     f: (typeof filteredFacturas)[number],
@@ -649,6 +988,10 @@ function executeInMemoryMetric(
     const cli = clientesById.get(f.cliente_id);
     const prod = prodId ? productosById.get(prodId) : undefined;
     switch (dim) {
+      case "facturas.fecha":
+        return f.fecha;
+      case "facturas.fecha_mes":
+        return `${f.fecha.slice(0, 7)}-01`;
       case "sucursales.nombre":
         return suc?.nombre ?? "Desconocida";
       case "sucursales.ciudad":
@@ -683,12 +1026,14 @@ function executeInMemoryMetric(
       else agg.set(keyStr, { keys, val: det.cantidad });
     }
     const cols = [...dims, metric];
-    const rows = [...agg.values()]
-      .sort((a, b) => b.val - a.val)
-      .slice(0, intent.limit ?? 1000)
-      .map((e) => [...e.keys, e.val]);
-    if (rows.length === 0 && dims.length === 0) return { columns: [metric], rows: [[0]] };
-    return { columns: cols, rows };
+    const sorted = [...agg.values()].sort((a, b) =>
+      isTimeSeries
+        ? String(a.keys[0] ?? "").localeCompare(String(b.keys[0] ?? ""))
+        : b.val - a.val,
+    );
+    const rows = sorted.slice(0, intent.limit ?? 1000).map((e) => [...e.keys, e.val]);
+    if (rows.length === 0 && dims.length === 0) return { columns: [metric], rows: [[0]], ...detail };
+    return { columns: cols, rows, ...detail };
   }
 
   const agg = new Map<
@@ -710,22 +1055,24 @@ function executeInMemoryMetric(
   }
 
   const cols = [...dims, metric];
-  const rows = [...agg.values()]
-    .map((e) => {
-      let val = 0;
-      if (metric === "ventas_netas") val = e.total;
-      else if (metric === "ventas_sin_iva") val = e.subtotal;
-      else if (metric === "num_facturas") val = e.count;
-      else if (metric === "ticket_promedio") val = e.count > 0 ? Math.round(e.total / e.count) : 0;
-      else if (metric === "clientes_activos") val = e.clientes.size;
-      return { keys: e.keys, val };
-    })
-    .sort((a, b) => b.val - a.val)
-    .slice(0, intent.limit ?? 1000)
-    .map((e) => [...e.keys, e.val]);
+  const computed = [...agg.values()].map((e) => {
+    let val = 0;
+    if (metric === "ventas_netas") val = e.total;
+    else if (metric === "ventas_sin_iva") val = e.subtotal;
+    else if (metric === "num_facturas") val = e.count;
+    else if (metric === "ticket_promedio") val = e.count > 0 ? Math.round(e.total / e.count) : 0;
+    else if (metric === "clientes_activos") val = e.clientes.size;
+    return { keys: e.keys, val };
+  });
+  computed.sort((a, b) =>
+    isTimeSeries
+      ? String(a.keys[0] ?? "").localeCompare(String(b.keys[0] ?? ""))
+      : b.val - a.val,
+  );
+  const rows = computed.slice(0, intent.limit ?? 1000).map((e) => [...e.keys, e.val]);
 
-  if (rows.length === 0 && dims.length === 0) return { columns: [metric], rows: [[0]] };
-  return { columns: cols, rows };
+  if (rows.length === 0 && dims.length === 0) return { columns: [metric], rows: [[0]], ...detail };
+  return { columns: cols, rows, ...detail };
 }
 
 function formatCop(val: number): string {
@@ -741,6 +1088,7 @@ function buildDeterministicAnswer(
   cols: string[],
   rows: unknown[][],
   period: ResolvedPeriod | null,
+  preferredView?: ChartViewPreference,
 ): string {
   if (rows.length === 0) {
     return "No se encontraron registros para los filtros seleccionados.";
@@ -756,12 +1104,27 @@ function buildDeterministicAnswer(
       : String(v ?? "");
 
   if (rows.length === 1 && cols.length === 1) {
-    return `${label}${periodTxt}: **${fmt(rows[0]![0])}**.`;
+    return `${label}${periodTxt}: **${fmt(rows[0]![0])}**. Puedes abrir la vista en tabla o hacer clic para inspeccionar las facturas en la grilla completa.`;
   }
-  const top = rows[0]!;
+  const sortedByMetric = [...rows].sort((a, b) => {
+    const va = typeof a[a.length - 1] === "number" ? (a[a.length - 1] as number) : -Infinity;
+    const vb = typeof b[b.length - 1] === "number" ? (b[b.length - 1] as number) : -Infinity;
+    return vb - va;
+  });
+  const top = sortedByMetric[0]!;
   const dimVal = top.slice(0, -1).join(" · ");
   const metricVal = fmt(top[top.length - 1]);
-  return `Se encontraron ${rows.length} filas para **${label}**${periodTxt}. El valor más alto corresponde a **${dimVal}** con **${metricVal}**.`;
+  const chartHint =
+    preferredView === "pie"
+      ? " (gráfico circular)"
+      : preferredView === "line"
+        ? " (gráfico de líneas)"
+        : preferredView === "area"
+          ? " (gráfico de área)"
+          : preferredView === "bar"
+            ? " (gráfico de barras)"
+            : "";
+  return `Se encontraron ${rows.length} filas para **${label}**${periodTxt}${chartHint}. El valor más alto corresponde a **${dimVal}** con **${metricVal}**.`;
 }
 
 function buildSemanticContextForAi(model: SemanticModel, sql: string): string {
@@ -823,6 +1186,55 @@ async function maybeGeminiAnswer(
   }
 }
 
+function resolveFollowUpFromHistory(
+  message: string,
+  history: { role: string; content: string; events: { type: string; data: unknown }[] | null }[],
+  model: SemanticModel,
+  role: string | null,
+): { intent: ParsedIntent; effectiveQuestion: string } {
+  if (history.length >= 2) {
+    const last = history[history.length - 1];
+    const prevUser = [...history]
+      .slice(0, -1)
+      .reverse()
+      .find((m) => m.role === "user");
+    const clarificationEvent =
+      last?.role === "assistant"
+        ? last.events?.find((ev) => ev.type === "clarification")?.data as
+            | { slot?: string; options?: string[] }
+            | undefined
+        : undefined;
+
+    if (clarificationEvent && prevUser) {
+      if (clarificationEvent.slot === "chart_type") {
+        const chosenView = parseChartOptionReply(message);
+        if (chosenView) {
+          const combined = prevUser.content;
+          return {
+            intent: parseQuestionIntent(combined, model, role, {
+              overrideView: chosenView,
+              skipChartClarify: true,
+            }),
+            effectiveQuestion: `${combined} (${message})`,
+          };
+        }
+      }
+      if (clarificationEvent.slot === "sucursal") {
+        return {
+          intent: parseQuestionIntent(prevUser.content, model, role, {
+            extraBranchText: message,
+          }),
+          effectiveQuestion: `${prevUser.content} · ${message}`,
+        };
+      }
+    }
+  }
+  return {
+    intent: parseQuestionIntent(message, model, role),
+    effectiveQuestion: message,
+  };
+}
+
 export async function runChatTurn(params: {
   turnId: string;
   conversationId: string;
@@ -833,6 +1245,7 @@ export async function runChatTurn(params: {
   role: string | null;
   attributes: Record<string, unknown>;
   message: string;
+  history?: { role: string; content: string; events: { type: string; data: unknown }[] | null }[];
   emit: (event: string, data: unknown) => void;
   isCancelled: () => boolean;
 }): Promise<{
@@ -855,16 +1268,13 @@ export async function runChatTurn(params: {
     params.emit(type, data);
   };
 
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-  push("turn.started", { turn_id: params.turnId, conversation_id: params.conversationId });
-  push("step", { id: "plan", label: "Analizando pregunta y modelo semántico", status: "running" });
-  await sleep(60);
-  if (params.isCancelled()) {
+  const cancelledOutcome = () => {
+    const msg = "El turno fue cancelado.";
+    push("error", { code: "cancelled", message: msg, recoverable: true });
     return {
-      status: "error",
+      status: "error" as const,
       errorCode: "cancelled",
-      assistantContent: "El turno fue cancelado.",
+      assistantContent: msg,
       events: recorded,
       sqlCandidate: null,
       sqlFinal: null,
@@ -874,14 +1284,28 @@ export async function runChatTurn(params: {
       tokensOut: 0,
       elapsedMs: Date.now() - t0,
     };
+  };
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  push("turn.started", { turn_id: params.turnId, conversation_id: params.conversationId });
+  push("step", { id: "plan", label: "Analizando pregunta y modelo semántico", status: "running" });
+  await sleep(60);
+  if (params.isCancelled()) {
+    return cancelledOutcome();
   }
 
-  const intent = parseQuestionIntent(params.message, params.model, params.role);
+  const { intent, effectiveQuestion } = resolveFollowUpFromHistory(
+    params.message,
+    params.history ?? [],
+    params.model,
+    params.role,
+  );
 
   if (intent.kind === "help") {
     push("step", { id: "plan", label: "Analizando pregunta y modelo semántico", status: "done" });
     const metricLabels = (params.model.metrics ?? []).map((m) => `«${m.label}»`).join(", ");
-    const answer = `Puedes preguntarme por métricas como ${metricLabels}. Por ejemplo: «¿Cuánto vendí este mes por canal?», «Muéstrame el ticket promedio por sucursal» o «Top productos por unidades vendidas».`;
+    const answer = `Puedes preguntarme por métricas como ${metricLabels}. Por ejemplo: «¿Cuánto vendí este mes por canal?», «Muéstrame gráficamente las ventas» o «Listado de facturas recientes con detalle».`;
     push("answer.delta", { text: answer });
     push("answer", { text: answer });
     const elapsedMs = Date.now() - t0;
@@ -904,7 +1328,7 @@ export async function runChatTurn(params: {
   if (intent.kind === "clarify" && intent.clarification) {
     push("step", { id: "plan", label: "Analizando pregunta y modelo semántico", status: "warning", detail: "Se requiere aclaración" });
     push("reasoning", {
-      text: "La pregunta menciona «la tienda de Bogotá», pero existen tres sucursales registradas en esa ciudad.",
+      text: intent.clarifyReason ?? "Se requiere aclarar un detalle antes de construir la consulta.",
     });
     push("clarification", intent.clarification);
     const elapsedMs = Date.now() - t0;
@@ -944,6 +1368,72 @@ export async function runChatTurn(params: {
       rowCount: 0,
       tokensIn: 55,
       tokensOut: 18,
+      elapsedMs,
+    };
+  }
+
+  let allowedSucursales: number[] | null = null;
+  if (params.role === "gerente_sucursal") {
+    const raw = params.attributes.sucursales;
+    allowedSucursales = Array.isArray(raw) ? raw.map(Number) : [1, 2, 3];
+  }
+  const roleDef = (params.model.security?.roles ?? []).find((r) => r.name === params.role);
+  const hideClientes = new Set((roleDef?.hidden_tables ?? []).map((t) => t.toLowerCase())).has("clientes");
+
+  if (intent.kind === "table_preview") {
+    const tbl = intent.previewTable ?? "facturas";
+    const execStart = Date.now();
+    const previewRes = executeTablePreview(
+      tbl,
+      intent.period,
+      allowedSucursales,
+      hideClientes,
+      intent.limit ?? 200,
+    );
+    const guard = checkSql(previewRes.sql, params.model, params.role, params.attributes);
+    const finalSql = guard.sql ?? previewRes.sql;
+    push("step", { id: "plan", label: "Analizando pregunta y modelo semántico", status: "done" });
+    push("reasoning", {
+      text: `Se consultan los registros detallados de la tabla «${tbl}»${intent.period ? ` en el período «${intent.period.label}»` : ""}.`,
+    });
+    push("step", { id: "sql", label: "Construyendo y validando SQL", status: "done" });
+    push("sql", {
+      sql: finalSql,
+      dialect: params.datasource.dialect,
+      origin: "catalog",
+      summary_table: null,
+      filters_applied: [],
+      period: intent.period
+        ? { label: intent.period.label, start: intent.period.start, end_exclusive: intent.period.end_exclusive }
+        : null,
+      metric: null,
+    });
+    push("step", { id: "exec", label: "Ejecutando consulta en la fuente", status: "done" });
+    const execMs = Math.max(4, Date.now() - execStart);
+    push("result", {
+      columns: previewRes.columns,
+      rows: previewRes.rows,
+      row_count: previewRes.rows.length,
+      truncated: false,
+      elapsed_ms: execMs,
+      preferred_view: "table",
+    });
+    const finalAnswer = `Aquí tienes ${previewRes.rows.length} registros recientes de **${tbl}**. Haz clic en cualquier fila de la tabla para abrir la grilla completa con búsqueda y ordenamiento.`;
+    push("answer.delta", { text: finalAnswer });
+    push("answer", { text: finalAnswer });
+    const elapsedMs = Date.now() - t0;
+    push("turn.completed", { usage: { tokens_in: 110, tokens_out: 44, cost_usd: 0 }, elapsed_ms: elapsedMs });
+    return {
+      status: "ok",
+      errorCode: null,
+      assistantContent: finalAnswer,
+      events: recorded,
+      sqlCandidate: previewRes.sql,
+      sqlFinal: finalSql,
+      summaryTable: null,
+      rowCount: previewRes.rows.length,
+      tokensIn: 110,
+      tokensOut: 44,
       elapsedMs,
     };
   }
@@ -1006,15 +1496,16 @@ export async function runChatTurn(params: {
 
   push("step", { id: "exec", label: "Ejecutando consulta en la fuente", status: "running" });
   await sleep(60);
-
-  let allowedSucursales: number[] | null = null;
-  if (params.role === "gerente_sucursal") {
-    const raw = params.attributes.sucursales;
-    allowedSucursales = Array.isArray(raw) ? raw.map(Number) : [1, 2, 3];
+  if (params.isCancelled()) {
+    return cancelledOutcome();
   }
 
   const execStart = Date.now();
-  const { columns, rows } = executeInMemoryMetric(intent, allowedSucursales);
+  const { columns, rows, detail_columns, detail_rows, detail_row_count } = executeInMemoryMetric(
+    intent,
+    allowedSucursales,
+    hideClientes,
+  );
   const execMs = Math.max(4, Date.now() - execStart);
 
   push("step", { id: "exec", label: "Ejecutando consulta en la fuente", status: "done" });
@@ -1024,14 +1515,24 @@ export async function runChatTurn(params: {
     row_count: rows.length,
     truncated: false,
     elapsed_ms: execMs,
+    ...(intent.preferredView ? { preferred_view: intent.preferredView } : {}),
+    detail_columns,
+    detail_rows,
+    detail_row_count,
   });
 
   push("step", { id: "answer", label: "Redactando respuesta", status: "running" });
-  const fallbackText = buildDeterministicAnswer(metric, columns, rows, intent.period ?? null);
+  const fallbackText = buildDeterministicAnswer(
+    metric,
+    columns,
+    rows,
+    intent.period ?? null,
+    intent.preferredView,
+  );
   const semanticContext = buildSemanticContextForAi(params.model, sqlText);
   const geminiRes = await maybeGeminiAnswer(
     params.provider,
-    params.message,
+    effectiveQuestion,
     sqlText,
     columns,
     rows,
@@ -1041,7 +1542,7 @@ export async function runChatTurn(params: {
   const finalAnswer = geminiRes?.text ?? fallbackText;
   const words = finalAnswer.split(" ");
   for (let i = 0; i < words.length; i++) {
-    if (params.isCancelled()) break;
+    if (params.isCancelled()) return cancelledOutcome();
     const chunk = i === words.length - 1 ? words[i]! : `${words[i]!} `;
     push("answer.delta", { text: chunk });
     await sleep(12);
@@ -1049,7 +1550,7 @@ export async function runChatTurn(params: {
   push("step", { id: "answer", label: "Redactando respuesta", status: "done" });
   push("answer", { text: finalAnswer });
 
-  const tokensIn = geminiRes?.tokensIn ?? 140 + params.message.split(/\s+/).length * 4;
+  const tokensIn = geminiRes?.tokensIn ?? 140 + effectiveQuestion.split(/\s+/).length * 4;
   const tokensOut = geminiRes?.tokensOut ?? 35 + words.length * 2;
   const elapsedMs = Date.now() - t0;
   push("turn.completed", {

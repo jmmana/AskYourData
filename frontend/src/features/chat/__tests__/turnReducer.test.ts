@@ -167,6 +167,13 @@ describe("turnReducer por secuencias", () => {
     expect(s).toEqual({ ...initialTurnState, status: "streaming" });
   });
 
+  it("client.stream_incomplete cierra el estado de carga con error recuperable", () => {
+    const s = run([started, { type: "client.stream_incomplete" }]);
+    expect(s.status).toBe("error");
+    expect(s.error?.code).toBe("stream_incomplete");
+    expect(s.error?.recoverable).toBe(true);
+  });
+
   it("client.reset vuelve al estado inicial", () => {
     expect(run([started, { type: "client.reset" }])).toEqual(initialTurnState);
   });

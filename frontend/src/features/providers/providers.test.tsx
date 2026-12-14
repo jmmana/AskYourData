@@ -82,6 +82,7 @@ function mockApi(options: { admin?: boolean; test?: unknown } = {}) {
     if (url.endsWith("/routing")) return json([claude, nova]);
     if (init?.method === "POST") return json(claude, 201);
     if (init?.method === "PATCH") return json(claude);
+    if (init?.method === "DELETE") return new Response(null, { status: 204 });
     return json([claude, nova]);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -128,51 +129,64 @@ afterEach(() => {
   setAccessToken(null);
 });
 
-describe("hub de proveedores", () => {
-  it("muestra las tarjetas configuradas y la galería por categoría", async () => {
+describe("tabla de proveedores conectados y wizard", () => {
+  it("muestra la tabla de conectados, las categorías del wizard y oculta acciones a no administradores", async () => {
     mockApi();
     renderPage();
 
-    const card = await screen.findByRole("listitem", { name: "Claude" });
-    expect(within(card).getByText("claude-sonnet-5-5")).toBeInTheDocument();
-    expect(within(card).getByText("Sin probar")).toBeInTheDocument();
-    expect(within(card).getByRole("img", { name: "Predeterminado" })).toBeInTheDocument();
-    expect(within(card).getByText("Planificador")).toBeInTheDocument();
-    expect(within(card).getByText("SQL")).toBeInTheDocument();
-    expect(within(card).getByText("Respaldo 1")).toBeInTheDocument();
+    const row = await screen.findByRole("row", { name: "Claude" });
+    expect(within(row).getByText("claude-sonnet-5-5")).toBeInTheDocument();
+    expect(within(row).getByText("Sin probar")).toBeInTheDocument();
+    expect(within(row).getByRole("img", { name: "Predeterminado" })).toBeInTheDocument();
+    expect(within(row).getByText("Planificador · SQL · Respaldo 1")).toBeInTheDocument();
 
-    const platforms = await screen.findByRole("group", { name: "Plataformas" });
-    expect(within(platforms).getByRole("button", { name: "AWS Bedrock" })).toBeInTheDocument();
-    const direct = screen.getByRole("group", { name: "API directa" });
-    expect(within(direct).getByRole("button", { name: "Claude (Anthropic)" })).toBeInTheDocument();
+    const tabs = await screen.findByRole("tablist", { name: "Categorías de proveedores" });
+    expect(within(tabs).getByRole("tab", { name: "API directa" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Plataformas" })).toBeInTheDocument();
+
+    await userEvent.click(within(tabs).getByRole("tab", { name: "Plataformas" }));
+    expect(screen.getByRole("button", { name: /AWS Bedrock/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Claude \(Anthropic\)/ })).not.toBeInTheDocument();
   });
 
-  it("muestra latencia y estado tras probar la conexión de una tarjeta", async () => {
+  it("muestra latencia y estado en la tabla tras probar la conexión", async () => {
     mockApi();
     renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: "Probar conexión de Claude" }));
 
-    const card = screen.getByRole("listitem", { name: "Claude" });
-    expect(await within(card).findByText("Conectado · 840 ms")).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: "Claude" });
+    expect(await within(row).findByText("Conectado · 840 ms")).toBeInTheDocument();
   });
 
-  it("oculta las acciones de administración a quien no es administrador", async () => {
+  it("permite eliminar un proveedor conectado tras confirmar en el diálogo", async () => {
+    const fetchMock = mockApi();
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar Nova" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Nova");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+    await vi.waitFor(() => expect(callTo(fetchMock, "DELETE", nova.id)).toBeDefined());
+  });
+
+  it("oculta el wizard y acciones de administración a quien no es administrador", async () => {
     mockApi({ admin: false });
     renderPage();
 
-    await screen.findByRole("listitem", { name: "Claude" });
-    expect(screen.queryByRole("button", { name: "AWS Bedrock" })).not.toBeInTheDocument();
+    await screen.findByRole("row", { name: "Claude" });
+    expect(screen.queryByRole("navigation", { name: "Pasos de configuración" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Probar conexión/ })).not.toBeInTheDocument();
   });
 });
 
-describe("formulario dinámico", () => {
-  it("Anthropic: solo pide la API key, en un campo de contraseña", async () => {
+describe("wizard paso 1: conectar proveedor", () => {
+  it("Anthropic: solo pide la API key en contraseña, guarda y avanza al paso 2", async () => {
     const fetchMock = mockApi();
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Claude (Anthropic)" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Claude \(Anthropic\)/ }));
     const key = await screen.findByLabelText("API key");
     expect(key).toHaveAttribute("type", "password");
     expect(screen.queryByLabelText("Región de AWS")).not.toBeInTheDocument();
@@ -194,13 +208,14 @@ describe("formulario dinámico", () => {
       secrets: { api_key: "clave-de-prueba-1234" },
       is_default: false,
     });
+    expect(await screen.findByText(/Paso 2: Tareas y asignación/)).toBeInTheDocument();
   });
 
   it("Bedrock: genera región y credenciales opcionales, sin API key", async () => {
     const fetchMock = mockApi();
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "AWS Bedrock" }));
+    await userEvent.click(await screen.findByRole("button", { name: /AWS Bedrock/ }));
     expect(await screen.findByLabelText("Región de AWS")).toHaveValue("us-east-1");
     expect(screen.getByLabelText("Access key ID")).toHaveAttribute("type", "text");
     expect(screen.getByLabelText("Secret access key")).toHaveAttribute("type", "password");
@@ -209,7 +224,6 @@ describe("formulario dinámico", () => {
 
     await userEvent.clear(screen.getByLabelText("Región de AWS"));
     await userEvent.type(screen.getByLabelText("Región de AWS"), "eu-west-1");
-    // Sin credenciales: se permite (rol IAM de la máquina).
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     await vi.waitFor(() => expect(callTo(fetchMock, "POST", "/providers")).toBeDefined());
@@ -227,7 +241,7 @@ describe("formulario dinámico", () => {
     });
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Claude (Anthropic)" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Claude \(Anthropic\)/ }));
     await userEvent.type(await screen.findByLabelText("API key"), "clave-de-prueba-1234");
     await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
 
@@ -241,8 +255,10 @@ describe("formulario dinámico", () => {
     });
     expect(callTo(fetchMock, "POST", "/providers")).toBeUndefined();
   });
+});
 
-  it("al editar muestra la máscara, no la reenvía y permite reemplazarla", async () => {
+describe("edición desde la tabla", () => {
+  it("al editar muestra la máscara y no la reenvía si no se reemplaza", async () => {
     const fetchMock = mockApi();
     renderPage();
 
@@ -268,7 +284,7 @@ describe("formulario dinámico", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cargar modelos" }));
     expect(await screen.findByText(/1 modelos disponibles/)).toBeInTheDocument();
     expect(document.querySelector('option[value="claude-live-1"]')).not.toBeNull();
-    // Texto libre siempre.
+
     await userEvent.clear(screen.getByLabelText("Modelo"));
     await userEvent.type(screen.getByLabelText("Modelo"), "modelo-propio");
 
@@ -281,13 +297,24 @@ describe("formulario dinámico", () => {
   });
 });
 
-describe("tareas y respaldo", () => {
-  it("guarda la asignación de tareas y la cadena de respaldo", async () => {
+describe("wizard pasos 2, 3 y 4: tareas, respaldo y revisión", () => {
+  it("permite asignar tareas, configurar la cadena de respaldo y guardar en la revisión final", async () => {
     const fetchMock = mockApi();
     renderPage();
 
+    const nav = await screen.findByRole("navigation", { name: "Pasos de configuración" });
+
+    // Paso 2: Asignar tareas
+    await userEvent.click(within(nav).getByRole("button", { name: /Asignar tareas/i }));
     await userEvent.selectOptions(await screen.findByLabelText("Sugerencias"), nova.id);
-    await userEvent.selectOptions(screen.getByLabelText("Agregar al respaldo"), nova.id);
+
+    // Paso 3: Configurar respaldo
+    await userEvent.click(within(nav).getByRole("button", { name: /Configurar respaldo/i }));
+    await userEvent.selectOptions(await screen.findByLabelText("Agregar al respaldo"), nova.id);
+
+    // Paso 4: Revisión y prueba
+    await userEvent.click(within(nav).getByRole("button", { name: /Revisión y prueba/i }));
+    expect(await screen.findByText("Paso 4: Revisión y prueba final")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Guardar asignación" }));
 
     await vi.waitFor(() => expect(callTo(fetchMock, "PUT", "/routing")).toBeDefined());

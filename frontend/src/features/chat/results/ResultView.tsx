@@ -1,4 +1,4 @@
-import { BarChart3, Download, Table2, TrendingUp } from "lucide-react";
+import { AreaChart as AreaIcon, BarChart3, Download, Maximize2, PieChart as PieIcon, Table2, TrendingUp } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResultData, SqlData } from "../types";
 import { downloadCsv } from "./csv";
+import { DataGridModal } from "./DataGridModal";
 import { DEFAULT_LOCALE } from "./format";
-import { downloadXlsx } from "./xlsx";
 import { KpiCard } from "./KpiCard";
 import { ResultTable } from "./ResultTable";
 import { detectShape } from "./shape";
@@ -31,6 +31,8 @@ const VIEW_LABEL: Record<ViewKind, { key: TranslationKey; icon: ReactNode }> = {
   kpi: { key: "chat.view.kpi", icon: <TrendingUp aria-hidden className="size-4" /> },
   line: { key: "chat.view.line", icon: <TrendingUp aria-hidden className="size-4" /> },
   bar: { key: "chat.view.bar", icon: <BarChart3 aria-hidden className="size-4" /> },
+  pie: { key: "chat.view.pie", icon: <PieIcon aria-hidden className="size-4" /> },
+  area: { key: "chat.view.area", icon: <AreaIcon aria-hidden className="size-4" /> },
   table: { key: "chat.view.table", icon: <Table2 aria-hidden className="size-4" /> },
 };
 
@@ -44,18 +46,14 @@ export function ResultView({
   const { t } = useI18n();
   const shape = detectShape(result);
   const [chosen, setChosen] = useState<ViewKind | null>(null);
-  const [tableChoice, setTableChoice] = useState<boolean | null>(null);
-  const primaries = shape.available.filter(
-    (kind): kind is Exclude<ViewKind, "table"> => kind !== "table",
-  );
-  const hasPrimary = primaries.length > 0;
-  const view: ViewKind = hasPrimary
-    ? chosen && (primaries as ViewKind[]).includes(chosen)
-      ? chosen
-      : shape.auto
-    : "table";
-  // La tabla acompaña al gráfico por defecto; con la tarjeta (una sola fila) es opcional.
-  const showTable = !hasPrimary || (tableChoice ?? view !== "kpi");
+  const [gridOpen, setGridOpen] = useState(false);
+  const [gridTab, setGridTab] = useState<"summary" | "detail">("summary");
+
+  const preferred =
+    result.preferred_view && shape.available.includes(result.preferred_view)
+      ? result.preferred_view
+      : null;
+  const view = chosen && shape.available.includes(chosen) ? chosen : preferred ?? shape.auto;
   const options = { locale, currency };
 
   if (result.rows.length === 0) {
@@ -64,13 +62,20 @@ export function ResultView({
 
   const current = shape.comparison?.current ?? shape.measureIndexes[0] ?? 0;
   const metricName = result.columns[current];
+  const hasDetail = Boolean(result.detail_rows && result.detail_rows.length > 0);
+  const detailCount = result.detail_row_count ?? result.detail_rows?.length ?? result.rows.length;
+
+  const openModal = (initial: "summary" | "detail") => {
+    setGridTab(initial);
+    setGridOpen(true);
+  };
 
   return (
     <section aria-label={t("chat.resultAria")} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {primaries.length > 1 && (
-          <div role="group" aria-label={t("chat.resultViewAria")} className="flex gap-1">
-            {primaries.map((kind) => (
+        {shape.available.length > 1 && (
+          <div role="group" aria-label={t("chat.resultViewAria")} className="flex flex-wrap gap-1">
+            {shape.available.map((kind) => (
               <Button
                 key={kind}
                 size="sm"
@@ -84,25 +89,23 @@ export function ResultView({
             ))}
           </div>
         )}
-        {hasPrimary && shape.available.includes("table") && (
-          <Button
-            size="sm"
-            variant={showTable ? "default" : "outline"}
-            aria-pressed={showTable}
-            onClick={() => setTableChoice(!showTable)}
-          >
-            {VIEW_LABEL.table.icon}
-            {t(VIEW_LABEL.table.key)}
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          {(view === "table" || hasDetail) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => openModal(view === "kpi" && hasDetail ? "detail" : "summary")}
+            >
+              <Maximize2 aria-hidden className="size-3.5" />
+              {t("chat.gridOpen")}
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={() => downloadCsv(result)}>
+            <Download aria-hidden className="size-4" />
+            {t("chat.exportCsv")}
           </Button>
-        )}
-        <Button size="sm" variant="outline" className="ml-auto" onClick={() => downloadCsv(result)}>
-          <Download aria-hidden className="size-4" />
-          {t("chat.exportCsv")}
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => void downloadXlsx(result)}>
-          <Download aria-hidden className="size-4" />
-          {t("chat.exportXlsx")}
-        </Button>
+        </div>
       </div>
 
       {shape.constants.length > 0 && (
@@ -112,27 +115,65 @@ export function ResultView({
       )}
 
       {view === "kpi" && (
-        <KpiCard
-          label={(sql?.metric && metricLabels[sql.metric]) || metricLabels[metricName] || metricName}
-          period={sql?.period?.label}
-          value={result.rows[0][current]}
-          previous={shape.comparison ? result.rows[0][shape.comparison.previous] : undefined}
-          {...options}
-        />
+        <div className="flex flex-col gap-2">
+          <div
+            onClick={hasDetail ? () => openModal("detail") : undefined}
+            className={hasDetail ? "cursor-pointer transition-opacity hover:opacity-95" : undefined}
+          >
+            <KpiCard
+              label={(sql?.metric && metricLabels[sql.metric]) || metricLabels[metricName] || metricName}
+              period={sql?.period?.label}
+              value={result.rows[0][current]}
+              previous={shape.comparison ? result.rows[0][shape.comparison.previous] : undefined}
+              {...options}
+            />
+          </div>
+          {hasDetail && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="self-start"
+              onClick={() => openModal("detail")}
+            >
+              <Table2 aria-hidden className="size-4" />
+              {t("chat.gridKpiButton", {
+                count: new Intl.NumberFormat(locale).format(detailCount),
+              })}
+            </Button>
+          )}
+        </div>
       )}
-      {(view === "line" || view === "bar") && (
+      {(view === "line" || view === "bar" || view === "pie" || view === "area") && (
         <Suspense
           fallback={<div role="status" aria-label={t("chat.loadingChart")} className="h-72" />}
         >
           <ResultChart result={result} shape={shape} kind={view} {...options} />
         </Suspense>
       )}
-      {showTable && <ResultTable result={result} {...options} />}
+      {view === "table" && (
+        <ResultTable
+          result={result}
+          locale={locale}
+          onOpenGrid={() => openModal("summary")}
+          rowHint={t("chat.gridRowHint")}
+        />
+      )}
 
       {result.truncated && (
         <Alert variant="warning" role="status" className="text-sm">
           {t("chat.truncated", { count: new Intl.NumberFormat(locale).format(result.row_count) })}
         </Alert>
+      )}
+
+      {gridOpen && (
+        <DataGridModal
+          open={gridOpen}
+          onOpenChange={setGridOpen}
+          result={result}
+          locale={locale}
+          initialTab={gridTab}
+        />
       )}
     </section>
   );

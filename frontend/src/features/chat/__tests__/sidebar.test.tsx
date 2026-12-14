@@ -162,7 +162,7 @@ describe("Sidebar", () => {
     await userEvent.click(within(group).getByRole("button", { name: "Ventas de hoy" }));
     expect(await screen.findByText("¿Cuánto vendí?")).toBeInTheDocument();
     expect(screen.getByText("Vendiste 10.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /SQL/ }));
+    await userEvent.click(screen.getByRole("button", { name: /SQL generado/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(document.querySelector("code")?.textContent).toMatch(/SELECT\s+1/);
   });
