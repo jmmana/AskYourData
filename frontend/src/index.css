@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@warlockcode/warui-themes/tokens.css";
 
 /* El tema sigue la preferencia del sistema o el ajuste manual data-theme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
@@ -57,6 +58,27 @@
     --destructive: #ef4444;
     --destructive-foreground: #020617; /* el blanco sobre #ef4444 no alcanza AA */
   }
+}
+
+/* Puente WarUI: los componentes WarUI viven en shadow DOM y leen `--war-color-*`;
+   aquí se apuntan a las variables de la app (claro/oscuro salen de ellas). */
+:root,
+.dark {
+  --war-color-surface: var(--card);
+  --war-color-on-surface: var(--foreground);
+  --war-color-primary: var(--primary);
+  --war-color-on-primary: var(--primary-foreground);
+  --war-color-secondary: var(--secondary);
+  --war-color-on-secondary: var(--secondary-foreground);
+  --war-color-neutral: var(--muted-foreground);
+  --war-color-on-neutral: var(--background);
+  --war-color-neutral-container: var(--muted);
+  --war-color-on-neutral-container: var(--foreground);
+  --war-color-danger: var(--destructive);
+  --war-color-on-danger: var(--destructive-foreground);
+  --war-color-border: var(--input);
+  --war-color-border-subtle: var(--border);
+  --war-color-focus-ring: var(--ring);
 }
 
 @theme inline {
