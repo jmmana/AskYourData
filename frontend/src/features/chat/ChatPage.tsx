@@ -11,7 +11,7 @@ import {
   Receipt,
   TrendingUp,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UIEvent } from "react";
 import { SchemaFlowDiagram } from "@/components/SchemaFlowDiagram";
 import { Alert } from "@/components/ui/alert";
@@ -54,6 +54,9 @@ import type { Message } from "./rebuild";
 import { Sidebar } from "./Sidebar";
 import { QUESTION_BANK_DEMO_ID, buildQuestionBank, buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
+
+// Pestañas del diagrama de la consulta: React Flow se carga al abrirlas.
+const SqlTabs = lazy(() => import("./SqlTabs").then((module) => ({ default: module.SqlTabs })));
 
 /** Distancia (px) al final desde la que se considera que la persona sigue «abajo». */
 const STICK_THRESHOLD = 48;
@@ -493,6 +496,7 @@ export function ChatPage() {
                   turn={message.turn}
                   format={format}
                   requestedView={views[index]}
+                  diagramTabs={SqlTabs}
                 />
               ))}
               {question !== null && (
@@ -504,6 +508,7 @@ export function ChatPage() {
                   format={format}
                   thinkingLabel={t("chat.thinking")}
                   requestedView={views[history.length]}
+                  diagramTabs={SqlTabs}
                   live
                 />
               )}

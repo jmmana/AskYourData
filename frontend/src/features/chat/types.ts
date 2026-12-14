@@ -33,6 +33,48 @@ export interface SqlData {
   period?: { label: string; start: string; end_exclusive: string } | null;
   /** Nombre de la métrica del plan; solo cuando el SQL sale del catálogo. */
   metric?: string | null;
+  /** La consulta en piezas para dibujarla; falta si el SQL no se pudo leer. */
+  diagram?: SqlDiagram | null;
+}
+
+export type ColumnUse = "select" | "aggregate" | "join" | "filter" | "group" | "order";
+
+export interface DiagramColumn {
+  name: string;
+  type?: string | null;
+  key?: boolean;
+  uses?: ColumnUse[];
+  aggregate?: string | null;
+  alias?: string | null;
+}
+
+export interface DiagramTable {
+  /** Alias en la consulta (o el nombre): una tabla unida dos veces son dos cajas. */
+  ref: string;
+  name: string;
+  alias?: string | null;
+  columns?: DiagramColumn[];
+  /** Columnas visibles de la tabla que la consulta no usa. */
+  other_columns?: number;
+}
+
+export interface DiagramJoin {
+  kind: string;
+  left_ref: string;
+  left_column?: string | null;
+  right_ref: string;
+  right_column?: string | null;
+  condition: string;
+}
+
+export interface SqlDiagram {
+  tables: DiagramTable[];
+  joins?: DiagramJoin[];
+  filters?: string[];
+  group_by?: string[];
+  order_by?: string[];
+  limit?: number | null;
+  outputs?: { name: string; expression: string }[];
 }
 
 export type ChartPreference = "kpi" | "line" | "bar" | "pie" | "area" | "table";

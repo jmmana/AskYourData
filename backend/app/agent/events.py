@@ -61,6 +61,54 @@ class PeriodData(_Data):
     end_exclusive: str
 
 
+ColumnUse = Literal["select", "aggregate", "join", "filter", "group", "order"]
+
+
+class DiagramColumn(_Data):
+    """Una columna que la consulta usa, con para qué la usa."""
+
+    name: str
+    type: str | None = None
+    key: bool = False
+    uses: list[ColumnUse] = []
+    aggregate: str | None = None  # SUM, COUNT…
+    alias: str | None = None  # nombre de la columna en el resultado
+
+
+class DiagramTable(_Data):
+    ref: str  # alias en la consulta (o el nombre): una tabla unida dos veces son dos cajas
+    name: str
+    alias: str | None = None
+    columns: list[DiagramColumn] = []
+    other_columns: int = 0  # columnas visibles de la tabla que la consulta no usa
+
+
+class DiagramJoin(_Data):
+    kind: str  # INNER, LEFT, RIGHT, FULL, CROSS
+    left_ref: str  # `ref` de la tabla que ya estaba en la consulta
+    left_column: str | None = None
+    right_ref: str  # `ref` de la tabla que se une
+    right_column: str | None = None
+    condition: str  # la condición ON completa
+
+
+class DiagramOutput(_Data):
+    name: str
+    expression: str
+
+
+class SqlDiagram(_Data):
+    """La consulta en piezas para dibujarla: tablas, uniones y lo que pasa después."""
+
+    tables: list[DiagramTable]
+    joins: list[DiagramJoin] = []
+    filters: list[str] = []
+    group_by: list[str] = []
+    order_by: list[str] = []
+    limit: int | None = None
+    outputs: list[DiagramOutput] = []
+
+
 class SqlData(_Data):
     sql: str
     dialect: str
@@ -69,6 +117,7 @@ class SqlData(_Data):
     filters_applied: list[str] = []
     period: PeriodData | None = None
     metric: str | None = None
+    diagram: SqlDiagram | None = None
 
 
 class ResultData(_Data):
