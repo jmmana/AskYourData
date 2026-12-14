@@ -2,6 +2,32 @@ import type { Page, Route } from "@playwright/test";
 
 const DATASOURCE = { id: "ds1", name: "Ventas", dialect: "sqlite" };
 
+/** `GET /demos`: la fuente `ds1` es la demo de ventas, así el chat ofrece su banco de preguntas. */
+const DEMOS = [
+  {
+    id: "ventas",
+    name: "Ventas (demo)",
+    description: "Tienda pequeña.",
+    tables: 7,
+    approx_size_mb: 2,
+    approx_seconds: 5,
+    uses_internet: false,
+    status: "loaded",
+    datasource_id: DATASOURCE.id,
+  },
+  {
+    id: "omnicanal",
+    name: "Comercio omnicanal (demo)",
+    description: "Comercio con varios canales.",
+    tables: 12,
+    approx_size_mb: 5,
+    approx_seconds: 10,
+    uses_internet: false,
+    status: "available",
+    datasource_id: null,
+  },
+];
+
 const PROVIDER = {
   id: "p1",
   name: "Simulado",
@@ -126,6 +152,7 @@ export async function mockApi(page: Page): Promise<void> {
     if (path === "/datasources/ds1/semantic/versions") {
       return json(route, [{ version: 1, created_by: "admin@example.com", created_at: SEMANTIC.created_at }]);
     }
+    if (path === "/demos") return json(route, DEMOS);
     if (path === "/providers") return json(route, [PROVIDER]);
     if (path === "/providers/catalog") return json(route, CATALOG);
     if (path === "/conversations") return json(route, []);

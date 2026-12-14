@@ -35,10 +35,42 @@ function sse(events: [string, unknown][], keepOpen: boolean) {
   return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
+const SALES_DATASOURCE = { id: "ds1", name: "Ventas", dialect: "sqlite", privacy: "aggregates" };
+
+function demo(id: string, datasourceId: string | null) {
+  return {
+    id,
+    name: id,
+    description: "",
+    tables: 7,
+    approx_size_mb: 2,
+    approx_seconds: 5,
+    uses_internet: false,
+    status: datasourceId ? "loaded" : "available",
+    datasource_id: datasourceId,
+  };
+}
+
+/** `GET /demos` con la demo de ventas cargada como `ds1`. */
+const SALES_DEMO_LOADED = [demo("ventas", "ds1"), demo("omnicanal", null)];
+
 function stubApi(
-  options: { keepOpen?: boolean; isAdmin?: boolean; firstTurn?: "network" | "fatal" } = {},
+  options: {
+    keepOpen?: boolean;
+    isAdmin?: boolean;
+    firstTurn?: "network" | "fatal";
+    datasources?: object[];
+    /** Respuesta de `GET /demos`; «error» responde 500. Por defecto, ninguna demo cargada. */
+    demos?: object[] | "error";
+  } = {},
 ) {
-  const { keepOpen = false, isAdmin = true, firstTurn } = options;
+  const {
+    keepOpen = false,
+    isAdmin = true,
+    firstTurn,
+    datasources = [SALES_DATASOURCE],
+    demos = [demo("ventas", null), demo("omnicanal", null)],
+  } = options;
   let chatCalls = 0;
   const calls: { url: string; method: string; body?: string }[] = [];
   vi.stubGlobal(
@@ -83,8 +115,11 @@ function stubApi(
       if (url.includes("/cancel")) return json({ turn_id: "t1", status: "cancelled" });
       if (url.endsWith("/semantic")) return json(semantic);
       if (url.endsWith("/metrics")) return json({ metrics: semantic.model.metrics });
-      if (url.endsWith("/api/v1/datasources"))
-        return json([{ id: "ds1", name: "Ventas", dialect: "sqlite", privacy: "aggregates" }]);
+      if (url.endsWith("/api/v1/datasources")) return json(datasources);
+      if (url.endsWith("/api/v1/demos"))
+        return demos === "error"
+          ? json({ error: { code: "internal", message: "Fallo interno" } }, 500)
+          : json(demos);
       if (url.endsWith("/api/v1/providers"))
         return json([{ id: "p1", name: "Simulado", kind: "fake", model: "fake-1" }]);
       return json({});
@@ -214,16 +249,84 @@ describe("ChatPage", () => {
   });
 
   it("permite abrir el banco de preguntas desde el compositor y enviar una pregunta", async () => {
-    const calls = stubApi();
+    const calls = stubApi({ demos: SALES_DEMO_LOADED });
     renderPage();
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Fuente de datos" })).toHaveValue("ds1"),
     );
-    const bankBtn = screen.getByRole("button", { name: "Banco de preguntas" });
+    const bankBtn = await screen.findByRole("button", { name: "Banco de preguntas" });
     await userEvent.click(bankBtn);
     expect(bankBtn).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(await screen.findByText("Top 10 productos más vendidos"));
     expect(await screen.findByText("Vendiste 10.")).toBeInTheDocument();
     expect(chatBody(calls).message).toBe("Top 10 productos más vendidos");
+  });
+});
+
+describe("ChatPage: banco de preguntas de la demo de ventas", () => {
+  const OWN = { id: "own", name: "Mi empresa", dialect: "postgresql", privacy: "aggregates" };
+  const RETAIL = { id: "ds-omni", name: "Comercio omnicanal (demo)", dialect: "sqlite" };
+
+  /** Espera a que la página haya pedido `/demos` y pintado las sugerencias genéricas. */
+  async function waitForDemos(calls: { url: string }[]) {
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/v1/demos"))).toBe(true));
+    await screen.findByRole("button", { name: /Muéstrame ventas netas de este mes/ });
+  }
+
+  function expectNoBank() {
+    expect(screen.queryByText("Banco de preguntas demo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Banco de preguntas" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tabla de ventas por sucursal y canal" }),
+    ).not.toBeInTheDocument();
+  }
+
+  it("se muestra cuando la fuente elegida es la demo de ventas", async () => {
+    stubApi({ demos: SALES_DEMO_LOADED });
+    renderPage();
+    expect(await screen.findByText("Banco de preguntas demo")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tabla de ventas por sucursal y canal" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Banco de preguntas" })).toBeInTheDocument();
+  });
+
+  it("se oculta con una base propia o con otra demo, aunque la de ventas esté cargada", async () => {
+    const calls = stubApi({
+      datasources: [OWN, SALES_DATASOURCE, RETAIL],
+      demos: [demo("ventas", "ds1"), demo("omnicanal", "ds-omni")],
+    });
+    renderPage();
+    await waitForDemos(calls);
+    const select = screen.getByRole("combobox", { name: "Fuente de datos" });
+    expect(select).toHaveValue("own");
+    expectNoBank();
+
+    await userEvent.selectOptions(select, "ds1");
+    expect(await screen.findByRole("button", { name: "Banco de preguntas" })).toBeInTheDocument();
+
+    await userEvent.selectOptions(select, "ds-omni");
+    await waitFor(expectNoBank);
+    // Las sugerencias genéricas, construidas con las métricas de la fuente, siguen ahí.
+    expect(
+      screen.getByRole("button", { name: /Muéstrame ventas netas de este mes/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("se oculta sin mostrar error si falla la lista de demos", async () => {
+    const calls = stubApi({ demos: "error" });
+    renderPage();
+    await waitForDemos(calls);
+    expectNoBank();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("quien no es administrador no pide la lista de demos ni ve el banco", async () => {
+    const calls = stubApi({ isAdmin: false, demos: SALES_DEMO_LOADED });
+    renderPage();
+    await screen.findByRole("button", { name: /Muéstrame ventas netas de este mes/ });
+    expectNoBank();
+    expect(calls.some((c) => c.url.endsWith("/api/v1/demos"))).toBe(false);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
