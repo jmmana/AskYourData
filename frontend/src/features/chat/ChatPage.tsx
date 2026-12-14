@@ -493,6 +493,7 @@ export function ChatPage() {
                   turn={message.turn}
                   format={format}
                   requestedView={views[index]}
+                  showDiagram
                 />
               ))}
               {question !== null && (
@@ -504,6 +505,7 @@ export function ChatPage() {
                   format={format}
                   thinkingLabel={t("chat.thinking")}
                   requestedView={views[history.length]}
+                  showDiagram
                   live
                 />
               )}

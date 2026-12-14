@@ -62,6 +62,7 @@ from app.agent.events import (
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, plan_question
+from app.agent.sql_diagram import describe_sql
 from app.db.models import Conversation, Datasource, Message, QueryRun, User
 from app.engine.builder import BuilderError, OrderTerm, build_sql
 from app.engine.catalog import (
@@ -1016,6 +1017,7 @@ class Orchestrator:
                 filters_applied=flat,
                 period=period_data,
                 metric=metric,
+                diagram=describe_sql(sql, self.dialect, self.model),
             )
         )
 

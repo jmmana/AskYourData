@@ -26,6 +26,8 @@ interface ExchangeProps {
   live?: boolean;
   /** El chat embebido puede ocultar el detalle técnico (sigue en la auditoría). */
   showSql?: boolean;
+  /** Botón «Diagrama» junto a «SQL» (la app; el widget embebido no lo muestra). */
+  showDiagram?: boolean;
   showReasoning?: boolean;
   thinkingLabel?: string;
   /**
@@ -44,6 +46,7 @@ export function Exchange({
   format,
   live = false,
   showSql = true,
+  showDiagram = false,
   showReasoning = true,
   thinkingLabel,
   requestedView,
@@ -82,7 +85,7 @@ export function Exchange({
           onSelect={(option) => onOption?.(option)}
         />
       )}
-      {showSql && turn.sql && <SqlDialog sql={turn.sql} />}
+      {showSql && turn.sql && <SqlDialog sql={turn.sql} showDiagram={showDiagram} />}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert variant="error" className="text-sm">

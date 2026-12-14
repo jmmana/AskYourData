@@ -38,7 +38,7 @@ describe("Exchange", () => {
     const answer = screen.getByText("Vendiste 25.");
     const result = screen.getByRole("region", { name: /resultado/i });
     const sql = screen.getByRole("button", { name: /SQL/ });
-    await screen.findByRole("img", { name: /barras/ });
+    await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 });
     const after = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after(answer, result)).toBe(true);

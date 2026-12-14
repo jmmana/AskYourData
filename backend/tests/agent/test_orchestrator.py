@@ -711,6 +711,27 @@ def test_superar_el_tiempo_maximo_no_intenta_reparar_el_sql(
     assert len(calls) == 1  # solo el plan: no se pidió reparación
 
 
+def test_el_evento_sql_trae_el_diagrama_de_la_consulta(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    join = (
+        "SELECT s.ciudad, COUNT(*) AS facturas FROM facturas f "
+        "JOIN sucursales s ON s.id = f.sucursal_id GROUP BY s.ciudad"
+    )
+    gateway = _gateway({"intent": "sql", "sql": join, "reasoning": "Por ciudad."}, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas hay por ciudad?")
+
+    diagram = _of(events, "sql")[0]["diagram"]
+    assert [t["name"] for t in diagram["tables"]] == ["facturas", "sucursales"]
+    assert diagram["joins"][0]["left_column"] == "sucursal_id"
+    assert diagram["joins"][0]["right_column"] == "id"
+    assert diagram["group_by"] == ["s.ciudad"]
+
+
 def test_dos_planes_invalidos_terminan_con_invalid_plan_tras_un_reintento(
     session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
 ) -> None:

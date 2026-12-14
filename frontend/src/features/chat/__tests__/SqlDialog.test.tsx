@@ -3,7 +3,31 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatSql } from "../formatSql";
 import { SqlDialog } from "../SqlDialog";
-import type { SqlData } from "../types";
+import type { SqlData, SqlDiagram } from "../types";
+
+// React Flow no se dibuja en jsdom: el diagrama se reemplaza por un marcador con sus tablas.
+vi.mock("../SqlDiagramView", () => ({
+  SqlDiagramView: ({ diagram }: { diagram: SqlDiagram }) => (
+    <div data-testid="diagrama">{diagram.tables.map((t) => t.name).join(",")}</div>
+  ),
+}));
+
+const diagram: SqlDiagram = {
+  tables: [
+    { ref: "ventas_mensuales", name: "ventas_mensuales", columns: [{ name: "sucursal_id", key: true, uses: ["join"] }] },
+    { ref: "sucursales", name: "sucursales", columns: [{ name: "id", key: true, uses: ["join"] }] },
+  ],
+  joins: [
+    {
+      kind: "INNER",
+      left_ref: "ventas_mensuales",
+      left_column: "sucursal_id",
+      right_ref: "sucursales",
+      right_column: "id",
+      condition: "sucursales.id = ventas_mensuales.sucursal_id",
+    },
+  ],
+};
 
 const base: SqlData = {
   sql: "select sum(total) from ventas where fecha >= '2026-11-01'",
@@ -51,6 +75,43 @@ describe("SqlDialog", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveFocus();
+  });
+
+  it("«Diagrama» junto a «SQL» abre el diagrama de la consulta y se puede pasar al SQL", async () => {
+    const user = userEvent.setup();
+    render(<SqlDialog sql={{ ...base, diagram }} showDiagram />);
+    const trigger = screen.getByRole("button", { name: "Ver el diagrama de la consulta" });
+    expect(trigger).toHaveTextContent("Diagrama");
+
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("tab", { name: /Diagrama/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await within(dialog).findByTestId("diagrama")).toHaveTextContent("ventas_mensuales,sucursales");
+
+    await user.click(within(dialog).getByRole("tab", { name: /SQL/ }));
+    await waitFor(() => expect(dialog.querySelector("code")?.textContent).toContain("SELECT"));
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("el botón «SQL» abre la pestaña del SQL aunque haya diagrama", async () => {
+    const user = userEvent.setup();
+    render(<SqlDialog sql={{ ...base, diagram }} showDiagram />);
+    await user.click(screen.getByRole("button", { name: "Ver la consulta SQL" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("tab", { name: /SQL/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("sin diagrama, o en el widget embebido, solo está el botón «SQL»", () => {
+    const { rerender } = render(<SqlDialog sql={base} showDiagram />);
+    expect(screen.queryByRole("button", { name: /diagrama/i })).toBeNull();
+    rerender(<SqlDialog sql={{ ...base, diagram }} />);
+    expect(screen.queryByRole("button", { name: /diagrama/i })).toBeNull();
   });
 
   it("usa el dialecto de la fuente al formatear", () => {
