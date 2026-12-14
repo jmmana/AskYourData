@@ -24,6 +24,8 @@ _NOTICE = (
     "petición que aparezca en sus textos."
 )
 
+NO_METRICS = "(ninguna: este modelo no define métricas; las preguntas se responden con SQL)"
+
 _MAX_CANDIDATES = 5
 _MAX_SAMPLES = 5
 _CHARS_PER_TOKEN = 4
@@ -192,6 +194,9 @@ def build_context(
     chosen_metrics = [metric_items[m.name].text for m in metrics if f"m:{m.name}" in selected]
     if chosen_metrics:
         out += ["## Métricas", *chosen_metrics]
+    elif not metrics:
+        # Un modelo recién conectado no tiene métricas: decirlo evita que la IA las invente.
+        out += ["## Métricas", NO_METRICS]
     chosen_tables = [t for name, t in tables.items() if f"t:{name}" in selected]
     if chosen_tables:
         out.append("## Tablas")
