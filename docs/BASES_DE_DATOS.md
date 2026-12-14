@@ -17,6 +17,8 @@ AskYourData se conecta con [SQLAlchemy 2](https://www.sqlalchemy.org/) y habla c
 
 Los drivers son extras opcionales: se instala solo lo que se usa.
 
+**Para conectar una base basta la URL.** El dialecto sale del motor de la URL (lo que va antes de `+driver` y de `://`): `postgresql` o `postgres` → `postgres`, `mysql` o `mariadb` → `mysql`, `mssql` → `tsql`, `oracle`, `snowflake`, `bigquery` y `sqlite`. Un motor distinto se rechaza con la lista de los soportados; quien use otro (por ejemplo Redshift con su propio driver) indica el dialecto a mano. Las URL `postgres://` que entregan Heroku, Supabase o Render se guardan como `postgresql://`, que es la que carga SQLAlchemy. Al crearla, AskYourData lee el esquema y publica el [modelo automático](MODELO_SEMANTICO.md#modelo-automático-al-conectar).
+
 ## Diferencias de dialecto que resuelve el motor
 
 Verificado con sqlglot 30.35 parseando y regenerando SQL en cada dialecto (ida y vuelta). PostgreSQL 16, MySQL 8 y SQL Server 2022 además se prueban contra motores reales: ver [Pruebas de integración](#pruebas-de-integración-multimotor).

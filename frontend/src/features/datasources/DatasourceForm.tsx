@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { Datasource, DatasourceInput, Dialect, Privacy } from "./api";
-import { DIALECTS, PRIVACY_LEVELS } from "./catalog";
+import { DIALECTS, PRIVACY_LEVELS, SUPPORTED_SCHEMES, detectDialect } from "./catalog";
 import { SelectField } from "@/components/ui/select-field";
 import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   /** Si viene, el formulario edita esa fuente; si no, crea una nueva. */
@@ -19,10 +20,16 @@ interface Props {
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
 
+/**
+ * Crear pide solo la URL: el backend deduce el motor y el nombre y publica el modelo leyendo
+ * el esquema. El resto va en «Opciones avanzadas» con los valores por defecto de siempre.
+ */
 export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }: Props) {
+  const { t } = useI18n();
   const editing = datasource !== undefined;
   const [name, setName] = useState(datasource?.name ?? "");
-  const [dialect, setDialect] = useState<Dialect>(datasource?.dialect ?? "postgres");
+  // "" = detectar desde la URL (solo al crear).
+  const [dialect, setDialect] = useState<Dialect | "">(datasource?.dialect ?? "");
   const [url, setUrl] = useState("");
   const [execute, setExecute] = useState(datasource?.execute ?? false);
   const [maxRows, setMaxRows] = useState(String(datasource?.max_rows ?? 1000));
@@ -30,23 +37,43 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
   const [privacy, setPrivacy] = useState<Privacy>(datasource?.privacy ?? "schema");
   const [invalid, setInvalid] = useState<string | null>(null);
 
-  const dialectInfo = DIALECTS.find((d) => d.value === dialect) ?? DIALECTS[0];
+  const detected = detectDialect(url);
+  const engineInfo = DIALECTS.find((d) => d.value === (dialect || detected?.dialect));
   const privacyInfo = PRIVACY_LEVELS.find((p) => p.value === privacy) ?? PRIVACY_LEVELS[0];
+
+  function urlHint(): string {
+    const keep = editing ? `${t("datasources.form.urlKeep")} ` : "";
+    if (dialect && !editing) {
+      return t("datasources.form.chosen", { engine: engineInfo?.label ?? dialect });
+    }
+    if (detected?.dialect) {
+      const label = DIALECTS.find((d) => d.value === detected.dialect)?.label ?? detected.dialect;
+      return keep + t("datasources.form.detected", { engine: label });
+    }
+    if (detected) {
+      return t("datasources.form.unknownEngine", {
+        scheme: detected.scheme,
+        schemes: SUPPORTED_SCHEMES,
+      });
+    }
+    return keep + t("datasources.form.urlHelp");
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const rows = Number(maxRows);
     const seconds = Number(timeout);
-    if (!name.trim()) return setInvalid("Escribe un nombre para la fuente.");
-    if (!editing && !url.trim()) return setInvalid("Escribe la URL de conexión.");
+    if (!editing && !url.trim()) return setInvalid(t("datasources.form.errorUrl"));
+    if (editing && !name.trim()) return setInvalid(t("datasources.form.errorName"));
     if (!Number.isInteger(rows) || rows < 1 || rows > 100_000)
-      return setInvalid("El máximo de filas debe ser un entero entre 1 y 100000.");
+      return setInvalid(t("datasources.form.errorRows"));
     if (!Number.isInteger(seconds) || seconds < 1 || seconds > 600)
-      return setInvalid("El tiempo límite debe ser un entero entre 1 y 600 segundos.");
+      return setInvalid(t("datasources.form.errorTimeout"));
     setInvalid(null);
     onSubmit({
-      name: name.trim(),
-      dialect,
+      // Al crear, sin nombre ni motor el backend usa el de la base y el de la URL.
+      ...(name.trim() ? { name: name.trim() } : {}),
+      ...(dialect ? { dialect } : {}),
       // En edición la URL solo se envía si se escribió una nueva.
       ...(url.trim() ? { url: url.trim() } : {}),
       execute,
@@ -57,116 +84,142 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
   }
 
   const message = invalid ?? error;
+  const submitText = editing
+    ? saving
+      ? t("datasources.form.saving")
+      : t("datasources.form.save")
+    : saving
+      ? t("datasources.form.connecting")
+      : t("datasources.form.connect");
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
       <div className="grid gap-1.5">
-        <label htmlFor="ds-name" className="text-sm font-medium">
-          Nombre
-        </label>
-        <Input id="ds-name" value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor="ds-dialect" className="text-sm font-medium">
-          Dialecto
-        </label>
-        <SelectField
-          id="ds-dialect"
-          className={selectClass}
-          value={dialect}
-          onChange={(e) => setDialect(e.target.value as Dialect)}
-        >
-          {DIALECTS.map((d) => (
-            <option key={d.value} value={d.value}>
-              {d.label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
-      <div className="grid gap-1.5">
         <label htmlFor="ds-url" className="text-sm font-medium">
-          URL de conexión
+          {t("datasources.form.url")}
         </label>
         <Input
           id="ds-url"
           type="password"
           autoComplete="off"
+          spellCheck={false}
           value={url}
-          placeholder={editing ? datasource.url : dialectInfo.urlExample}
+          placeholder={editing ? datasource.url : t("datasources.form.urlPlaceholder")}
           onChange={(e) => setUrl(e.target.value)}
           aria-describedby="ds-url-help"
         />
-        <p id="ds-url-help" className="text-xs text-muted-foreground">
-          {editing && "Déjala vacía para conservar la actual. "}
-          Ejemplo para {dialectInfo.label}:{" "}
-          <code className="break-all font-mono">{dialectInfo.urlExample}</code>. Driver:{" "}
-          {dialectInfo.driver}. Usa un usuario de solo lectura.
+        <p id="ds-url-help" aria-live="polite" className="text-xs text-muted-foreground">
+          {urlHint()}
         </p>
       </div>
 
-      <div className="flex items-start gap-3">
-        <Switch id="ds-execute" checked={execute} onCheckedChange={setExecute} />
-        <div className="grid gap-0.5">
-          <label htmlFor="ds-execute" className="text-sm font-medium">
-            Ejecutar consultas
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {execute
-              ? "AskYourData ejecuta el SQL en esta base y muestra los resultados."
-              : "Solo genera el SQL: no se ejecuta nada en esta base."}
-          </p>
-        </div>
-      </div>
+      <details open={editing} className="rounded-md border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium">
+          {t("datasources.form.advanced")}
+        </summary>
+        <div className="mt-3 grid gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor="ds-name" className="text-sm font-medium">
+              {t("datasources.form.name")}
+            </label>
+            <Input
+              id="ds-name"
+              value={name}
+              placeholder={editing ? undefined : t("datasources.form.namePlaceholder")}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="grid gap-1.5">
-          <label htmlFor="ds-max-rows" className="text-sm font-medium">
-            Máximo de filas
-          </label>
-          <Input
-            id="ds-max-rows"
-            type="number"
-            min={1}
-            max={100000}
-            value={maxRows}
-            onChange={(e) => setMaxRows(e.target.value)}
-          />
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="ds-timeout" className="text-sm font-medium">
-            Tiempo límite (segundos)
-          </label>
-          <Input
-            id="ds-timeout"
-            type="number"
-            min={1}
-            max={600}
-            value={timeout}
-            onChange={(e) => setTimeoutSeconds(e.target.value)}
-          />
-        </div>
-      </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="ds-dialect" className="text-sm font-medium">
+              {t("datasources.form.engine")}
+            </label>
+            <SelectField
+              id="ds-dialect"
+              className={selectClass}
+              value={dialect}
+              onChange={(e) => setDialect(e.target.value as Dialect | "")}
+              aria-describedby={engineInfo ? "ds-dialect-help" : undefined}
+            >
+              {!editing && <option value="">{t("datasources.form.engineAuto")}</option>}
+              {DIALECTS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </SelectField>
+            {engineInfo && (
+              <p id="ds-dialect-help" className="text-xs text-muted-foreground">
+                {t("datasources.form.engineHelp", {
+                  engine: engineInfo.label,
+                  example: engineInfo.urlExample,
+                  driver: engineInfo.driver,
+                })}
+              </p>
+            )}
+          </div>
 
-      <div className="grid gap-1.5">
-        <label htmlFor="ds-privacy" className="text-sm font-medium">
-          Privacidad
-        </label>
-        <SelectField
-          id="ds-privacy"
-          className={selectClass}
-          value={privacy}
-          onChange={(e) => setPrivacy(e.target.value as Privacy)}
-        >
-          {PRIVACY_LEVELS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </SelectField>
-        <p className="text-xs text-muted-foreground">{privacyInfo.help}</p>
-      </div>
+          <div className="flex items-start gap-3">
+            <Switch id="ds-execute" checked={execute} onCheckedChange={setExecute} />
+            <div className="grid gap-0.5">
+              <label htmlFor="ds-execute" className="text-sm font-medium">
+                {t("datasources.form.execute")}
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {execute ? t("datasources.form.executeOn") : t("datasources.form.executeOff")}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-1.5">
+              <label htmlFor="ds-max-rows" className="text-sm font-medium">
+                {t("datasources.form.maxRows")}
+              </label>
+              <Input
+                id="ds-max-rows"
+                type="number"
+                min={1}
+                max={100000}
+                value={maxRows}
+                onChange={(e) => setMaxRows(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="ds-timeout" className="text-sm font-medium">
+                {t("datasources.form.timeout")}
+              </label>
+              <Input
+                id="ds-timeout"
+                type="number"
+                min={1}
+                max={600}
+                value={timeout}
+                onChange={(e) => setTimeoutSeconds(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <label htmlFor="ds-privacy" className="text-sm font-medium">
+              {t("datasources.form.privacy")}
+            </label>
+            <SelectField
+              id="ds-privacy"
+              className={selectClass}
+              value={privacy}
+              onChange={(e) => setPrivacy(e.target.value as Privacy)}
+            >
+              {PRIVACY_LEVELS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </SelectField>
+            <p className="text-xs text-muted-foreground">{privacyInfo.help}</p>
+          </div>
+        </div>
+      </details>
 
       {message && (
         <Alert variant="error" className="text-sm">
@@ -176,10 +229,10 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancelar
+          {t("datasources.form.cancel")}
         </Button>
         <Button type="submit" disabled={saving}>
-          {saving ? "Guardando…" : "Guardar"}
+          {submitText}
         </Button>
       </div>
     </form>

@@ -124,6 +124,8 @@ class SemanticModelVersion(Base):
         ForeignKey("user.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Generada sola desde el esquema de la base al conectarla (app/semantic/auto.py).
+    auto_generated: Mapped[bool] = mapped_column(Boolean, default=False)
 
     datasource: Mapped[Datasource] = relationship(back_populates="versions")
 

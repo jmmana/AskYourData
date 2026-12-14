@@ -18,6 +18,24 @@ flowchart TB
     T --> SEC
 ```
 
+## Modelo automático al conectar
+
+Para empezar no hace falta escribir nada: **con la URL de la base ya se puede preguntar**. Al crear una fuente (`POST /api/v1/datasources`), AskYourData lee el esquema con la misma introspección de «Base conectada» (abajo) y publica la **versión 1** del modelo, marcada en el historial como generada automáticamente (`auto_generated`). Sin IA y sin inventar nada:
+
+- Tablas y columnas con su tipo, llaves primarias y comentarios de la base como descripciones.
+- Relaciones desde las llaves foráneas.
+- Un rol `lectura`, que es el `default_role`: lee todas las tablas, sin filtros por fila ni tablas ocultas.
+- `dialect` de la fuente. Sin métricas, tablas resumidas ni contexto del negocio: el agente responde con **SQL libre** validado por el guardián (solo lectura, solo las tablas del modelo, límite de filas).
+
+Reglas:
+
+- Un modelo que ya existe (curado a mano o importado) **nunca se reemplaza**: la generación solo ocurre si la fuente no tiene ninguna versión.
+- Si la base no responde al crearla, la fuente se crea igual y la respuesta lo dice (`model_ready: false`, `model_error`). Se reintenta con `POST /semantic/auto` («Reintentar» en la interfaz) o sola, cuando un administrador pregunta en el chat. Las fuentes creadas antes de esta función también se generan así.
+- No se publica un modelo vacío: una base sin tablas visibles (o un archivo SQLite que no existe) es un error que se puede reintentar. Con más de 500 tablas también es un error: conecta con un usuario que vea solo las tablas del negocio.
+- Los usuarios que no son administradores siguen necesitando un permiso por fuente; el rol `lectura` sirve para dárselo.
+
+Para mejores respuestas, el modelo se completa después en el Estudio: descripciones, sinónimos, métricas oficiales y roles con filtros. Cada cambio publica una versión nueva sobre la automática.
+
 ## Importar la estructura
 
 En el **Estudio del modelo** puedes combinar varias fuentes. Ninguna importación se aplica sin una vista previa.

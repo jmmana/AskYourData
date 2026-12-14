@@ -101,7 +101,10 @@ export function ChatPage() {
   /** Conversación abierta desde la barra lateral (los turnos nuevos usan `state.conversationId`). */
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [datasourceId, setDatasourceId] = useState("");
+  // `?fuente=<id>`: al conectar una base se llega aquí con ella elegida.
+  const [datasourceId, setDatasourceId] = useState(
+    () => new URLSearchParams(window.location.search).get("fuente") ?? "",
+  );
   const [providerId, setProviderId] = useState("");
   const [role, setRole] = useState("");
   /** Menú de conversaciones en pantallas estrechas, donde la barra lateral no cabe. */

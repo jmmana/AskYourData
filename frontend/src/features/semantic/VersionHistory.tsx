@@ -3,6 +3,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listVersions } from "./api";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 
 const dateFormat = new Intl.DateTimeFormat("es", {
   dateStyle: "medium",
@@ -11,6 +12,7 @@ const dateFormat = new Intl.DateTimeFormat("es", {
 
 export function VersionHistory({ datasourceId }: { datasourceId: string }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const versions = useQuery({
     queryKey: ["semantic-versions", datasourceId],
     queryFn: () => listVersions(datasourceId),
@@ -55,7 +57,9 @@ export function VersionHistory({ datasourceId }: { datasourceId: string }) {
           <TableRow key={item.version} className="border-b">
             <TableCell className="py-2 pr-4 font-medium">v{item.version}</TableCell>
             <TableCell className="py-2 pr-4">{dateFormat.format(new Date(item.created_at))}</TableCell>
-            <TableCell className="py-2">{author(item.created_by)}</TableCell>
+            <TableCell className="py-2">
+              {item.auto_generated ? t("semantic.versions.auto") : author(item.created_by)}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
