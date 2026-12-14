@@ -38,7 +38,7 @@ Tres caminos equivalentes; todos son idempotentes (si ya está cargada no se dup
 
    Solo actúa si todavía no hay ninguna fuente de datos.
 
-La base se genera en `/data/demo/` (o en `$ASKYOURDATA_DATA_DIR/demo/`) la primera vez y se reutiliza después.
+La base se genera en `/data/demo/` (o en `$ASKYOURDATA_DATA_DIR/demo/`) la primera vez y se reutiliza después. Fuera de la imagen, por ejemplo con `uv run uvicorn` desde `backend/`, `/data` no existe y se usa `./data/demo/` (ignorado por git).
 
 ## Regenerar con otra semilla
 
