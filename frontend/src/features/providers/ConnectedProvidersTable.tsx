@@ -183,7 +183,7 @@ export function ConnectedProvidersTable({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-foreground">{p.name}</span>
                             {p.is_default && (
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                                 <Star
                                   className="size-3.5 fill-current"
                                   role="img"

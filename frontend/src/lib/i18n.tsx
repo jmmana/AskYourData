@@ -234,6 +234,11 @@ const es = {
   "chat.save": "Guardar",
   "chat.confirmDelete": "Eliminar",
   "chat.thinking": "Pensando…",
+  "chat.analysisTitle": "Análisis",
+  "chat.analysisTemplate": "Generado con una plantilla, sin modelo",
+  "chat.analysisLoading": "Analizando el resultado…",
+  "chat.analysisLlm": "Redactado por el modelo",
+  "chat.analysisError": "No se pudo generar el análisis.",
   "chat.retry": "Reintentar",
   "chat.clarification": "Aclaración",
   "chat.reasoningAria": "Razonamiento",
@@ -250,6 +255,8 @@ const es = {
   "chat.status.warning": "Advertencia",
   "chat.status.error": "Error",
   "chat.sqlQuery": "Consulta SQL",
+  "chat.showSql": "Ver la consulta SQL",
+  "chat.close": "Cerrar",
   "chat.sqlGenerated": "SQL generado",
   "chat.sqlViewHint": "Ver consulta",
   "chat.sqlModalDesc": "Consulta verificada de solo lectura ejecutada sobre la fuente de datos.",
@@ -318,6 +325,26 @@ const es = {
   "semantic.tab.summary": "Resumidas",
   "semantic.tab.security": "Seguridad",
   "semantic.tab.history": "Historial",
+
+  // Primer uso: demos
+  "demo.title": "¿Cargar datos de ejemplo?",
+  "demo.subtitle": "Aún no hay fuentes de datos. Prueba AskYourData con una base ficticia o conecta la tuya.",
+  "demo.loading": "Cargando demos disponibles…",
+  "demo.listError": "No se pudieron cargar las demos.",
+  "demo.retry": "Reintentar",
+  "demo.tables": "Tablas",
+  "demo.size": "Tamaño",
+  "demo.sizeValue": "≈ {mb} MB",
+  "demo.duration": "Duración",
+  "demo.durationValue": "≈ {s} s",
+  "demo.noInternet": "No usa internet. Son datos ficticios generados en tu servidor.",
+  "demo.usesInternet": "Usa internet.",
+  "demo.load": "Cargar «{name}»",
+  "demo.loadingDemo": "Cargando «{name}»…",
+  "demo.progress": "Generando los datos de ejemplo, tarda unos segundos…",
+  "demo.loadError": "No se pudo cargar la demo.",
+  "demo.own": "¿Prefieres tus datos?",
+  "demo.connect": "Conectar mi propia base",
 
   // Fuentes de datos
   "datasources.title": "Fuentes de datos",
@@ -415,6 +442,8 @@ const es = {
   "evals.maxCalls": "Tope de llamadas",
   "evals.run": "Lanzar evaluación",
   "evals.running": "Evaluando…",
+  "semantic.security.canViewSqlHelp": "Es una restricción de seguridad, no solo de presentación: si lo desactivas, el backend no emite ni guarda el evento SQL de este rol, por lo que no aparece en la red, en el historial de la conversación ni en la respuesta de POST /chat. El rol sigue viendo los datos que sus filtros permiten. La auditoría conserva el SQL para quien administra.",
+  "semantic.security.canViewSql": "Puede ver el SQL",
 } as const;
 
 export type TranslationKey = keyof typeof es;
@@ -648,6 +677,11 @@ const en: Record<TranslationKey, string> = {
   "chat.save": "Save",
   "chat.confirmDelete": "Delete",
   "chat.thinking": "Thinking…",
+  "chat.analysisTitle": "Analysis",
+  "chat.analysisTemplate": "Generated from a template, no model",
+  "chat.analysisLoading": "Analyzing the result…",
+  "chat.analysisLlm": "Written by the model",
+  "chat.analysisError": "The analysis could not be generated.",
   "chat.retry": "Retry",
   "chat.clarification": "Clarification",
   "chat.reasoningAria": "Reasoning",
@@ -664,6 +698,8 @@ const en: Record<TranslationKey, string> = {
   "chat.status.warning": "Warning",
   "chat.status.error": "Error",
   "chat.sqlQuery": "SQL Query",
+  "chat.showSql": "View the SQL query",
+  "chat.close": "Close",
   "chat.sqlGenerated": "Generated SQL",
   "chat.sqlViewHint": "View query",
   "chat.sqlModalDesc": "Verified read-only query executed against the data source.",
@@ -732,6 +768,26 @@ const en: Record<TranslationKey, string> = {
   "semantic.tab.summary": "Summary tables",
   "semantic.tab.security": "Security",
   "semantic.tab.history": "History",
+
+  // First use: demos
+  "demo.title": "Load sample data?",
+  "demo.subtitle": "There are no data sources yet. Try AskYourData with a fictional database or connect your own.",
+  "demo.loading": "Loading available demos…",
+  "demo.listError": "Could not load the demos.",
+  "demo.retry": "Retry",
+  "demo.tables": "Tables",
+  "demo.size": "Size",
+  "demo.sizeValue": "≈ {mb} MB",
+  "demo.duration": "Duration",
+  "demo.durationValue": "≈ {s} s",
+  "demo.noInternet": "Does not use the internet. Fictional data generated on your server.",
+  "demo.usesInternet": "Uses the internet.",
+  "demo.load": "Load \"{name}\"",
+  "demo.loadingDemo": "Loading \"{name}\"…",
+  "demo.progress": "Generating the sample data, this takes a few seconds…",
+  "demo.loadError": "Could not load the demo.",
+  "demo.own": "Prefer your own data?",
+  "demo.connect": "Connect my own database",
 
   // Data sources
   "datasources.title": "Data sources",
@@ -829,6 +885,8 @@ const en: Record<TranslationKey, string> = {
   "evals.maxCalls": "Max calls",
   "evals.run": "Start evaluation",
   "evals.running": "Evaluating…",
+  "semantic.security.canViewSqlHelp": "This is a security restriction, not just presentation: if you turn it off, the backend does not send or store the SQL event for this role, so it does not appear in the network, the conversation history or the POST /chat response. The role still sees the data its filters allow. Audit keeps the SQL for admins.",
+  "semantic.security.canViewSql": "Can see the SQL",
 };
 
 const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { es, en };
