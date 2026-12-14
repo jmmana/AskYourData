@@ -61,7 +61,7 @@ def _create(client: TestClient, **overrides: object) -> dict[str, object]:
 def test_crea_con_valores_por_defecto(client: TestClient) -> None:
     created = _create(client)
 
-    assert created["execute"] is False
+    assert created["execute"] is True  # conectar y usar: ejecuta con los límites de abajo
     assert created["max_rows"] == 1000
     assert created["timeout_seconds"] == 30
     assert created["privacy"] == "schema"
@@ -388,7 +388,7 @@ def test_con_solo_la_url_crea_la_fuente_y_publica_el_modelo(
     assert created["name"] == "ventas"  # el archivo, sin extensión
     assert created["dialect"] == "sqlite"
     assert created["model_ready"] is True and created["model_error"] is None
-    assert created["execute"] is False and created["privacy"] == "schema"  # mismos defaults
+    assert created["execute"] is True and created["privacy"] == "schema"  # mismos defaults
     semantic = client.get(f"/api/v1/datasources/{created['id']}/semantic").json()
     assert semantic["version"] == 1 and semantic["auto_generated"] is True
     assert len(semantic["model"]["tables"]) == 7

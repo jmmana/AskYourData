@@ -239,7 +239,7 @@ class DatasourceCreate(BaseModel):
 
     analysis: bool = False
     dialect: Literal["sqlite", "postgres", "mysql", "tsql", "oracle", "snowflake", "bigquery"] | None = None
-    execute: bool = False
+    execute: bool = True
     max_rows: int = 1000
     name: str | None = None
     privacy: Literal["schema", "aggregates", "samples"] = "schema"

@@ -181,8 +181,18 @@ describe("ResultView", () => {
     await user.click(screen.getByRole("button", { name: /ventas/ }));
     expect(header).toHaveAttribute("aria-sort", "descending");
     expect(screen.getAllByRole("row")[1]).toHaveTextContent("Sur");
-    expect(screen.getByText(/de más filas/)).toBeInTheDocument();
+    expect(screen.getByText(/el límite de esta fuente/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Exportar CSV/ })).toBeInTheDocument();
+  });
+
+  it("sin formato en el modelo (locale null) avisa el límite sin romper la vista", () => {
+    render(
+      <ResultView
+        result={result(["nombre"], [["Ana"], ["Luis"]], true)}
+        locale={null as unknown as string}
+      />,
+    );
+    expect(screen.getByText(/Se muestran 2 filas, el límite de esta fuente/)).toBeInTheDocument();
   });
 
   it("respeta preferred_view para gráfico circular y de área", async () => {

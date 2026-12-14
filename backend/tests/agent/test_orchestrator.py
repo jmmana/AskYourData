@@ -20,7 +20,7 @@ from app.agent.plan import Intent
 from app.db.models import Base, Conversation, Datasource, Message, QueryRun
 from app.db.session import make_engine
 from app.demo.seed import generar
-from app.engine.executor import QueryExecutor
+from app.engine.executor import QueryExecutor, QueryTimeoutError
 from app.engine.guard import GuardCache
 from app.llm.gateway import Gateway, GatewayError, ProviderConfig
 from app.llm.routing import Candidate, Router
@@ -656,6 +656,59 @@ def test_metrica_inventada_que_se_reintenta_como_sql_responde_con_datos(
     assert verify[-1] == "done"  # el paso no queda abierto al cambiar de ruta
     run = session.scalars(select(QueryRun)).one()
     assert run.origin == "llm" and run.status == "ok"
+
+
+def test_llegar_al_maximo_de_filas_avisa_que_es_el_limite_de_la_fuente(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    """El guardián pone `LIMIT max_rows`: llegar a ese número debe avisarse como recorte."""
+    datasource = _datasource(session)
+    datasource.max_rows = 3
+    session.commit()
+    conversation = _conversation(session, datasource)
+    sql_plan = {"intent": "sql", "sql": "SELECT id FROM facturas", "reasoning": "Listo."}
+    gateway = _gateway(sql_plan, "Estas son algunas facturas.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Lista las facturas")
+
+    result = _of(events, "result")[0]
+    assert result["row_count"] == 3 and result["truncated"] is True
+    execute = [e.data for e in events if isinstance(e.data, Step) and e.data.id == "execute"]
+    assert execute[-1].status == "warning"
+    assert execute[-1].detail == "Se muestran 3 filas, el límite de esta fuente"
+
+
+def test_superar_el_tiempo_maximo_no_intenta_reparar_el_sql(
+    session: Session, model: SemanticModel, demo_url: str
+) -> None:
+    class Lenta(QueryExecutor):
+        def execute_sync(self, *args: Any, **kwargs: Any) -> Any:
+            raise QueryTimeoutError("La consulta tardó más de 30 s, el límite de esta fuente.")
+
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    sql_plan = {"intent": "sql", "sql": "SELECT id FROM facturas", "reasoning": "Listo."}
+    calls: list[int] = []
+
+    class Spy(Gateway):
+        def complete(self, messages: list[dict[str, str]], **params: Any) -> Any:
+            calls.append(1)
+            return super().complete(messages, **params)
+
+    gateway = Spy(ProviderConfig("fake", "fake-1", {"responses": [json.dumps(sql_plan)]}))
+    executor = Lenta()
+    try:
+        orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, executor)
+        events = _turn(orchestrator, conversation, "Lista las facturas")
+    finally:
+        executor.dispose()
+
+    error = _of(events, "error")[0]
+    assert error["code"] == "execution_error" and "límite de esta fuente" in error["message"]
+    steps = [(e.data.id, e.data.status) for e in events if isinstance(e.data, Step)]
+    assert not any(step == "repair" for step, _ in steps)
+    assert len(calls) == 1  # solo el plan: no se pidió reparación
 
 
 def test_dos_planes_invalidos_terminan_con_invalid_plan_tras_un_reintento(
