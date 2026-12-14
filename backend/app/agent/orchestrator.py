@@ -132,6 +132,13 @@ _REPAIR_PROBLEM = {
 _SQL_ONLY = "Esta fuente no ejecuta consultas"
 
 
+def row_limit_note(count: int) -> str:
+    """Aviso del paso de ejecución cuando el resultado llegó al máximo de filas de la fuente."""
+    # Como `Intl` en español: 1000 sin separador, 10.000 con punto.
+    filas = f"{count:,}".replace(",", ".") if count >= 10_000 else str(count)
+    return f"Se muestran {filas} filas, el límite de esta fuente"
+
+
 # --------------------------------------------------------------------------- control interno
 
 
@@ -151,18 +158,29 @@ class _Ask(Exception):
 class _Fail(Exception):
     """El turno termina con un evento `error`; `step` es la etapa que se marca como fallida."""
 
-    def __init__(self, step: str, code: str, message: str, recoverable: bool = True) -> None:
+    def __init__(
+        self,
+        step: str,
+        code: str,
+        message: str,
+        recoverable: bool = True,
+        *,
+        timed_out: bool = False,
+    ) -> None:
         super().__init__(message)
         self.step = step
         self.code = code
         self.message = message
         self.recoverable = recoverable
+        # Superó el tiempo máximo de la fuente: reparar el SQL no lo arregla.
+        self.timed_out = timed_out
 
 
 class _ExecError(Exception):
-    def __init__(self, message: str) -> None:
+    def __init__(self, message: str, *, timed_out: bool = False) -> None:
         super().__init__(message)
         self.message = message
+        self.timed_out = timed_out
 
 
 @dataclass
@@ -832,7 +850,7 @@ class Orchestrator:
                     yield from self._execute(t, guarded.sql, outcome)
                     break
                 except _Fail as fail:
-                    if repaired or fail.code != "execution_error":
+                    if repaired or fail.code != "execution_error" or fail.timed_out:
                         raise
                     stage, problem = "execute", fail.message
             else:
@@ -936,7 +954,9 @@ class Orchestrator:
                 max_rows=self.datasource.max_rows,
                 timeout_seconds=self.datasource.timeout_seconds,
             )
-        except (QueryTimeoutError, QueryExecutionError) as exc:
+        except QueryTimeoutError as exc:
+            raise _ExecError(str(exc), timed_out=True) from exc
+        except QueryExecutionError as exc:
             raise _ExecError(str(exc)) from exc
         return result, _ms(time.perf_counter() - started)
 
@@ -951,20 +971,22 @@ class Orchestrator:
             result, elapsed = self._run_query(sql)
         except _ExecError as exc:
             t.run.status = "error"
-            raise _Fail("execute", "execution_error", exc.message) from exc
+            raise _Fail("execute", "execution_error", exc.message, timed_out=exc.timed_out) from exc
+        # El guardián ya pone `LIMIT max_rows`: llegar a ese número es llegar al límite.
+        truncated = result.truncated or len(result.rows) >= self.datasource.max_rows
         outcome.columns, outcome.rows = result.columns, result.rows
-        outcome.truncated = result.truncated
+        outcome.truncated = truncated
         t.run.row_count, t.run.elapsed_ms = len(result.rows), elapsed
         notes = list(result.warnings)
-        if result.truncated:
-            notes.append(f"Se muestran las primeras {len(result.rows)} filas")
+        if truncated:
+            notes.append(row_limit_note(len(result.rows)))
         yield _step("execute", "warning" if notes else "done", "; ".join(notes) or None)
         yield Event(
             ResultData(
                 columns=result.columns,
                 rows=result.rows,
                 row_count=len(result.rows),
-                truncated=result.truncated,
+                truncated=truncated,
                 elapsed_ms=elapsed,
             )
         )

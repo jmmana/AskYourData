@@ -1243,7 +1243,8 @@
             "type": "string"
           },
           "execute": {
-            "default": false,
+            "default": true,
+            "description": "Ejecuta las consultas (solo lectura, con `max_rows` y `timeout_seconds`); `false` solo genera el SQL",
             "title": "Execute",
             "type": "boolean"
           },

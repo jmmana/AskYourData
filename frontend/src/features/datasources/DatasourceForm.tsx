@@ -25,13 +25,14 @@ const selectClass =
  * el esquema. El resto va en «Opciones avanzadas» con los valores por defecto de siempre.
  */
 export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const editing = datasource !== undefined;
+  const [advancedOpen, setAdvancedOpen] = useState(editing);
   const [name, setName] = useState(datasource?.name ?? "");
   // "" = detectar desde la URL (solo al crear).
   const [dialect, setDialect] = useState<Dialect | "">(datasource?.dialect ?? "");
   const [url, setUrl] = useState("");
-  const [execute, setExecute] = useState(datasource?.execute ?? false);
+  const [execute, setExecute] = useState(datasource?.execute ?? true);
   const [maxRows, setMaxRows] = useState(String(datasource?.max_rows ?? 1000));
   const [timeout, setTimeoutSeconds] = useState(String(datasource?.timeout_seconds ?? 30));
   const [privacy, setPrivacy] = useState<Privacy>(datasource?.privacy ?? "schema");
@@ -57,6 +58,16 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
       });
     }
     return keep + t("datasources.form.urlHelp");
+  }
+
+  // Los límites siempre a la vista: quien conecta sabe qué se ejecuta y con qué topes.
+  function limitsSummary(): string {
+    if (!execute) return t("datasources.form.limitsSqlOnly");
+    const rows = Number(maxRows);
+    return t("datasources.form.limits", {
+      rows: Number.isFinite(rows) ? new Intl.NumberFormat(locale).format(rows) : maxRows,
+      seconds: timeout,
+    });
   }
 
   function handleSubmit(event: FormEvent) {
@@ -113,7 +124,27 @@ export function DatasourceForm({ datasource, saving, error, onSubmit, onCancel }
         </p>
       </div>
 
-      <details open={editing} className="rounded-md border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-muted/60 px-3 py-2 text-sm">
+        <span id="ds-limits">{limitsSummary()}</span>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 font-medium text-foreground underline"
+          aria-controls="ds-advanced"
+          aria-expanded={advancedOpen}
+          aria-describedby="ds-limits"
+          onClick={() => setAdvancedOpen(true)}
+        >
+          {t("datasources.form.limitsChange")}
+        </Button>
+      </div>
+
+      <details
+        id="ds-advanced"
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+        className="rounded-md border px-3 py-2"
+      >
         <summary className="cursor-pointer text-sm font-medium">
           {t("datasources.form.advanced")}
         </summary>

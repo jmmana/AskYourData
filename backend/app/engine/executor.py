@@ -122,7 +122,8 @@ class QueryExecutor:
         except DBAPIError as exc:
             if timed_out.is_set() or _is_timeout(exc):
                 raise QueryTimeoutError(
-                    f"La consulta superó el tiempo máximo de {timeout_seconds} s"
+                    f"La consulta tardó más de {timeout_seconds} s, el límite de esta fuente. "
+                    "Prueba con un período más corto o una pregunta más acotada."
                 ) from exc
             detail = type(exc.orig).__name__
             raise QueryExecutionError(f"La base rechazó la consulta ({detail})") from exc

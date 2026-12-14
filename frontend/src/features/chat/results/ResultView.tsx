@@ -7,7 +7,7 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResultData, SqlData } from "../types";
 import { downloadCsv } from "./csv";
 import { DataGridModal } from "./DataGridModal";
-import { DEFAULT_LOCALE } from "./format";
+import { DEFAULT_LOCALE, formatNumber } from "./format";
 import { KpiCard } from "./KpiCard";
 import { ResultTable } from "./ResultTable";
 import { detectShape } from "./shape";
@@ -142,7 +142,7 @@ export function ResultView({
             >
               <Table2 aria-hidden className="size-4" />
               {t("chat.gridKpiButton", {
-                count: new Intl.NumberFormat(locale).format(detailCount),
+                count: formatNumber(detailCount, { locale }),
               })}
             </Button>
           )}
@@ -166,7 +166,7 @@ export function ResultView({
 
       {result.truncated && (
         <Alert variant="warning" role="status" className="text-sm">
-          {t("chat.truncated", { count: new Intl.NumberFormat(locale).format(result.row_count) })}
+          {t("chat.truncated", { count: formatNumber(result.row_count, { locale }) })}
         </Alert>
       )}
 

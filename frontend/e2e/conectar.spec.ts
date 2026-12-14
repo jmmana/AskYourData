@@ -47,7 +47,7 @@ test("conectar la base con solo la URL y preguntar en el chat", async ({ page })
   await expect(page).toHaveURL(/\/chat\?fuente=ds2$/);
   expect(sent).toEqual({
     url: "postgresql://lector:clave@db:5432/erp",
-    execute: false,
+    execute: true,
     max_rows: 1000,
     timeout_seconds: 30,
     privacy: "schema",
