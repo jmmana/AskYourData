@@ -36,6 +36,9 @@ frontend/test-results/
 *.sqlite3
 data/
 !examples/**
+# …salvo los artefactos de Python, que la regla anterior volvería a incluir.
+examples/**/__pycache__/
+examples/**/*.py[cod]
 
 # Sistema y editores
 .DS_Store
