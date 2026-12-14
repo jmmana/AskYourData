@@ -233,15 +233,37 @@ class ConversationUpdate(BaseModel):
 
 
 class DatasourceCreate(BaseModel):
+    """Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     analysis: bool = False
-    dialect: Literal["sqlite", "postgres", "mysql", "tsql", "oracle", "snowflake", "bigquery"]
+    dialect: Literal["sqlite", "postgres", "mysql", "tsql", "oracle", "snowflake", "bigquery"] | None = None
     execute: bool = False
     max_rows: int = 1000
-    name: str
+    name: str | None = None
     privacy: Literal["schema", "aggregates", "samples"] = "schema"
     timeout_seconds: int = 30
+    url: str
+
+
+class DatasourceCreated(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    analysis: bool = False
+    dialect: str
+    execute: bool
+    id: str
+    last_test_at: _dt.datetime | None = None
+    last_test_error_kind: Literal["auth", "network", "driver_missing", "unknown"] | None = None
+    last_test_ok: bool | None = None
+    managed_by: str
+    max_rows: int
+    model_error_: str | None = Field(alias="model_error", default=None)
+    model_ready_: bool = Field(alias="model_ready")
+    name: str
+    privacy: str
+    timeout_seconds: int
     url: str
 
 
@@ -834,6 +856,7 @@ class ValidateSqlRequest(BaseModel):
 class VersionInfo(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    auto_generated: bool = False
     created_at: _dt.datetime
     created_by: str | None
     version: int
@@ -842,6 +865,7 @@ class VersionInfo(BaseModel):
 class VersionOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    auto_generated: bool = False
     created_at: _dt.datetime
     created_by: str | None
     model: dict[str, Any]
@@ -849,7 +873,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, Table, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, Table, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -870,6 +894,7 @@ __all__ = [
     "ConversationOut",
     "ConversationUpdate",
     "DatasourceCreate",
+    "DatasourceCreated",
     "DatasourceOut",
     "DatasourceUpdate",
     "DemoOut",

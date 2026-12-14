@@ -16,14 +16,19 @@ from app.db.session import get_session
 from app.engine.connections import (
     ConnectionFailure,
     InvalidUrlError,
+    UnknownSchemeError,
     check_connection,
     classify_error,
+    database_name,
+    dialect_from_url,
     mask_url,
+    normalize_url,
     validate_url,
 )
 from app.engine.dialects import Dialect
 from app.security.auth import require_admin
 from app.security.crypto import SecretKeyError, decrypt, encrypt, get_cipher
+from app.semantic.auto import AutoModelError, ensure_published_model
 from app.semantic.introspect import MAX_TABLES, TooManyTablesError, introspect
 from app.semantic.schema import Relationship, Table
 
@@ -39,10 +44,16 @@ ErrorKind = Literal["auth", "network", "driver_missing", "unknown"]
 
 
 class DatasourceCreate(BaseModel):
+    """Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base."""
+
     model_config = ConfigDict(extra="forbid")
 
-    name: Name
-    dialect: Dialect
+    name: Name | None = Field(
+        default=None, description="Por defecto, el nombre de la base en la URL (único)"
+    )
+    dialect: Dialect | None = Field(
+        default=None, description="Por defecto, el del motor de la URL (`postgresql://`…)"
+    )
     url: Annotated[str, Field(min_length=1)]
     execute: bool = False
     max_rows: MaxRows = 1000
@@ -80,6 +91,17 @@ class DatasourceOut(BaseModel):
     last_test_ok: bool | None = None
     last_test_at: datetime | None = None
     last_test_error_kind: ErrorKind | None = None
+
+
+class DatasourceCreated(DatasourceOut):
+    model_ready: bool = Field(
+        description="El modelo semántico quedó publicado: ya se puede preguntar en el chat"
+    )
+    model_error: str | None = Field(
+        default=None,
+        description="Por qué no se pudo leer el esquema (sin URL ni credenciales); se reintenta "
+        "con `POST /datasources/{id}/semantic/auto` o al preguntar en el chat",
+    )
 
 
 class TestError(BaseModel):
@@ -163,6 +185,26 @@ def _check_url(url: str) -> None:
         raise ApiError(422, "invalid_url", str(exc)) from exc
 
 
+def _dialect_of(url: str) -> Dialect:
+    try:
+        return dialect_from_url(url)
+    except InvalidUrlError as exc:
+        raise ApiError(422, "invalid_url", str(exc)) from exc
+    except UnknownSchemeError as exc:
+        raise ApiError(422, "unknown_url_scheme", str(exc)) from exc
+
+
+def _free_name(session: Session, base: str) -> str:
+    """`base`, o `base (2)`, `base (3)`… si ya hay una fuente con ese nombre."""
+    base = base[:240]
+    taken = set(session.scalars(select(Datasource.name)))
+    candidate, number = base, 1
+    while candidate in taken:
+        number += 1
+        candidate = f"{base} ({number})"
+    return candidate
+
+
 def _check_name_free(session: Session, name: str, own_id: uuid.UUID | None = None) -> None:
     existing = session.scalar(select(Datasource.id).where(Datasource.name == name))
     if existing is not None and existing != own_id:
@@ -192,16 +234,27 @@ def list_datasources(session: SessionDep, cipher: CipherDep) -> list[DatasourceO
     return [_out(row, cipher) for row in rows]
 
 
-@router.post("", status_code=201, summary="Crea una fuente de datos", dependencies=ADMIN)
+@router.post(
+    "",
+    status_code=201,
+    summary="Conecta una base: con la URL basta; publica su modelo leyendo el esquema",
+    dependencies=ADMIN,
+)
 def create_datasource(
     body: DatasourceCreate, session: SessionDep, cipher: CipherDep
-) -> DatasourceOut:
-    _check_url(body.url)
-    _check_name_free(session, body.name)
+) -> DatasourceCreated:
+    url = normalize_url(body.url)
+    _check_url(url)
+    dialect = body.dialect or _dialect_of(url)
+    if body.name is not None:
+        name = body.name
+        _check_name_free(session, name)
+    else:
+        name = _free_name(session, database_name(url) or dialect)
     datasource = Datasource(
-        name=body.name,
-        dialect=body.dialect,
-        url_encrypted=encrypt(body.url, cipher),
+        name=name,
+        dialect=dialect,
+        url_encrypted=encrypt(url, cipher),
         execute=body.execute,
         max_rows=body.max_rows,
         timeout_seconds=body.timeout_seconds,
@@ -211,7 +264,16 @@ def create_datasource(
     )
     session.add(datasource)
     session.commit()
-    return _out(datasource, cipher)
+    # Mejor esfuerzo: si la base no responde, la fuente queda creada y el modelo se genera
+    # al reintentar o al preguntar en el chat.
+    error = None
+    try:
+        ensure_published_model(session, datasource, cipher)
+    except AutoModelError as exc:
+        error = exc.message
+    return DatasourceCreated(
+        **_out(datasource, cipher).model_dump(), model_ready=error is None, model_error=error
+    )
 
 
 @router.patch("/{datasource_id}", summary="Actualiza una fuente de datos", dependencies=ADMIN)
@@ -226,8 +288,9 @@ def update_datasource(
     if "name" in changes:
         _check_name_free(session, changes["name"], datasource.id)
     if "url" in changes:
-        _check_url(changes["url"])
-        datasource.url_encrypted = encrypt(changes.pop("url"), cipher)
+        url = normalize_url(changes.pop("url"))
+        _check_url(url)
+        datasource.url_encrypted = encrypt(url, cipher)
     for key, value in changes.items():
         setattr(datasource, key, value)
     session.commit()

@@ -163,14 +163,33 @@ export interface ConversationUpdate {
   title: string;
 }
 
+/** Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base. */
 export interface DatasourceCreate {
   analysis?: boolean;
-  dialect: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery";
+  dialect?: "sqlite" | "postgres" | "mysql" | "tsql" | "oracle" | "snowflake" | "bigquery" | null;
   execute?: boolean;
   max_rows?: number;
-  name: string;
+  name?: string | null;
   privacy?: "schema" | "aggregates" | "samples";
   timeout_seconds?: number;
+  url: string;
+}
+
+export interface DatasourceCreated {
+  analysis?: boolean;
+  dialect: string;
+  execute: boolean;
+  id: string;
+  last_test_at?: string | null;
+  last_test_error_kind?: "auth" | "network" | "driver_missing" | "unknown" | null;
+  last_test_ok?: boolean | null;
+  managed_by: string;
+  max_rows: number;
+  model_error?: string | null;
+  model_ready: boolean;
+  name: string;
+  privacy: string;
+  timeout_seconds: number;
   url: string;
 }
 
@@ -640,12 +659,14 @@ export interface ValidationError {
 }
 
 export interface VersionInfo {
+  auto_generated?: boolean;
   created_at: string;
   created_by: string | null;
   version: number;
 }
 
 export interface VersionOut {
+  auto_generated?: boolean;
   created_at: string;
   created_by: string | null;
   model: Record<string, unknown>;

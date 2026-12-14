@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
+- Conectar la base y usarla: `POST /api/v1/datasources` acepta solo `url` (el dialecto sale del motor de la URL y el nombre, de la base) y publica la versión 1 del modelo semántico leyendo el esquema (tablas, columnas, llaves, relaciones y un rol `lectura` que lee todo; sin métricas ni IA). La respuesta trae `model_ready` y `model_error`; `POST /api/v1/datasources/{id}/semantic/auto` reintenta, y el chat lo genera solo cuando pregunta un administrador. El historial marca esa versión con `auto_generated` (migración `0007`). Un modelo existente nunca se reemplaza. En la interfaz, «Nueva fuente» pide solo la URL de conexión (el resto va en «Opciones avanzadas») y lleva al chat con la fuente elegida.
 - Guía de despliegue en producción `docs/DESPLIEGUE.md`: TLS, respaldo de la base de la app, rotación de llaves, usuario de solo lectura y réplica de lectura.
 - Análisis del resultado: tarea `analysis` en la pasarela con comprobación de cifras y plantilla de respaldo (ADR 0010), que el orquestador emite y persiste con `analysis.delta` y `analysis`; el orden del turno pasa a respuesta, resultado (tabla y gráfico) y SQL al final.
 - Demo omnicanal ampliada (ADR 0011): esquema SQLite de 18 tablas con semilla, modelo semántico con roles y métricas, evaluaciones grabadas (73 casos) y guía en `docs/DEMO_OMNICANAL.md`; elección de la demo por API y pantalla de primer uso para cargarla en el chat.

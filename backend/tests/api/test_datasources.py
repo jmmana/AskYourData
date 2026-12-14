@@ -368,3 +368,156 @@ def test_introspect_error_de_conexion_no_filtra_la_url(client: TestClient) -> No
 
     assert response.status_code == 502
     assert "secreto" not in response.text
+
+
+# --------------------------------------------------------------------------- con la URL basta
+
+
+def _connect(client: TestClient, url: str, **extra: object) -> dict[str, object]:
+    response = client.post("/api/v1/datasources", json={"url": url, **extra})
+    assert response.status_code == 201, response.text
+    created: dict[str, object] = response.json()
+    return created
+
+
+def test_con_solo_la_url_crea_la_fuente_y_publica_el_modelo(
+    client: TestClient, demo_url: str
+) -> None:
+    created = _connect(client, demo_url)
+
+    assert created["name"] == "ventas"  # el archivo, sin extensión
+    assert created["dialect"] == "sqlite"
+    assert created["model_ready"] is True and created["model_error"] is None
+    assert created["execute"] is False and created["privacy"] == "schema"  # mismos defaults
+    semantic = client.get(f"/api/v1/datasources/{created['id']}/semantic").json()
+    assert semantic["version"] == 1 and semantic["auto_generated"] is True
+    assert len(semantic["model"]["tables"]) == 7
+    assert semantic["model"]["metrics"] == []
+    assert semantic["model"]["security"]["default_role"] == "lectura"
+    versions = client.get(f"/api/v1/datasources/{created['id']}/semantic/versions").json()
+    assert versions == [
+        {
+            "version": 1,
+            "created_by": None,
+            "created_at": versions[0]["created_at"],
+            "auto_generated": True,
+        }
+    ]
+
+
+def test_el_nombre_por_defecto_no_choca_con_otro(client: TestClient, demo_url: str) -> None:
+    first = _connect(client, demo_url)
+    second = _connect(client, demo_url)
+
+    assert (first["name"], second["name"]) == ("ventas", "ventas (2)")
+
+
+@pytest.mark.parametrize(
+    ("url", "dialect", "name"),
+    [
+        ("postgres://u:clave@127.0.0.1:1/erp", "postgres", "erp"),
+        ("postgresql+psycopg://u:clave@127.0.0.1:1/erp", "postgres", "erp"),
+        ("mysql+pymysql://u:clave@127.0.0.1:1/tienda", "mysql", "tienda"),
+        ("mariadb+pymysql://u:clave@127.0.0.1:1/tienda", "mysql", "tienda"),
+        ("mssql+pyodbc://u:clave@127.0.0.1:1/nomina?driver=x", "tsql", "nomina"),
+        ("oracle+oracledb://u:clave@127.0.0.1:1/?service_name=X", "oracle", "127.0.0.1"),
+        ("snowflake://u:clave@cuenta/BD/ESQUEMA?warehouse=WH", "snowflake", "BD"),
+        ("bigquery://proyecto/dataset", "bigquery", "dataset"),
+    ],
+)
+def test_el_motor_de_la_url_define_el_dialecto(
+    client: TestClient, url: str, dialect: str, name: str
+) -> None:
+    created = _connect(client, url)
+
+    assert created["dialect"] == dialect
+    assert created["name"] == name
+    # Sin driver o sin base a la vista: la fuente queda creada y el error lo dice.
+    assert created["model_ready"] is False
+    error = str(created["model_error"])
+    assert error.startswith("No se pudo leer el esquema de la base: ")
+    assert "clave" not in error
+
+
+def test_postgres_se_guarda_como_postgresql(
+    client: TestClient, factory: sessionmaker[Session]
+) -> None:
+    _connect(client, "postgres://u:clave@127.0.0.1:1/erp")
+
+    with factory() as session:
+        stored = session.scalars(select(Datasource)).one()
+        assert decrypt(stored.url_encrypted, CIPHER) == "postgresql://u:clave@127.0.0.1:1/erp"
+
+
+def test_motor_desconocido_es_422_con_los_soportados(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/datasources", json={"url": "db2+ibm_db://u:s3cr3to@host/ventas"}
+    )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "unknown_url_scheme"
+    assert "postgresql://" in error["message"] and "mssql://" in error["message"]
+    assert "s3cr3to" not in response.text
+
+
+def test_el_dialecto_explicito_manda_sobre_la_url(client: TestClient) -> None:
+    created = _connect(client, "db2+ibm_db://u:p@host/ventas", dialect="postgres", name="Db2")
+
+    assert created["dialect"] == "postgres" and created["name"] == "Db2"
+    assert created["model_ready"] is False
+
+
+def test_base_inalcanzable_crea_la_fuente_igual(client: TestClient, tmp_path: Path) -> None:
+    created = _connect(client, f"sqlite:///{tmp_path / 'secreto' / 'x.db'}")
+
+    assert created["model_ready"] is False
+    assert "no existe" in str(created["model_error"])
+    assert "secreto" not in str(created["model_error"])
+    assert [d["id"] for d in client.get("/api/v1/datasources").json()] == [created["id"]]
+    assert not (tmp_path / "secreto").exists()
+
+
+def test_reintentar_genera_el_modelo_cuando_la_base_ya_responde(
+    client: TestClient, demo_url: str, tmp_path: Path
+) -> None:
+    path = tmp_path / "copia.db"
+    created = _connect(client, f"sqlite:///{path}")
+    assert created["model_ready"] is False
+    retry_url = f"/api/v1/datasources/{created['id']}/semantic/auto"
+
+    failed = client.post(retry_url)
+    assert failed.status_code == 422
+    assert failed.json()["error"]["message"].startswith("No se pudo leer el esquema de la base")
+
+    path.write_bytes(Path(demo_url.removeprefix("sqlite:///")).read_bytes())
+    response = client.post(retry_url)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["version"] == 1 and response.json()["auto_generated"] is True
+
+
+def test_reintentar_no_toca_un_modelo_curado(client: TestClient, demo_url: str) -> None:
+    created = _create(client, name="Curada", url="sqlite:///x.db")
+    curated = {"version": 1, "name": "Curado", "business_context": "A mano"}
+    put = client.put(
+        f"/api/v1/datasources/{created['id']}/semantic",
+        json={"base_version": 0, "model": curated},
+    )
+    assert put.status_code == 200, put.text
+
+    response = client.post(f"/api/v1/datasources/{created['id']}/semantic/auto")
+
+    assert response.status_code == 200
+    assert response.json()["version"] == 1 and response.json()["auto_generated"] is False
+    model = client.get(f"/api/v1/datasources/{created['id']}/semantic").json()["model"]
+    assert model["name"] == "Curado"
+
+
+def test_reintentar_es_de_administracion(client: TestClient) -> None:
+    created = _create(client)
+    app.dependency_overrides[get_current_user] = lambda: User(email="b@b.co", is_admin=False)
+
+    response = client.post(f"/api/v1/datasources/{created['id']}/semantic/auto")
+
+    assert response.status_code == 403

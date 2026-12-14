@@ -68,11 +68,14 @@ def publish(
     model: SemanticModel,
     base_version: int,
     user: User | None = None,
+    *,
+    auto_generated: bool = False,
 ) -> SemanticModelVersion:
     """Crea una versión nueva. `base_version` es la que el cliente vio (0 si no había ninguna).
 
     Lanza `VersionConflictError` si ya hay una más reciente, incluso si otra petición ganó la
-    carrera (la restricción única de `(datasource_id, version)` lo detecta).
+    carrera (la restricción única de `(datasource_id, version)` lo detecta). `auto_generated`
+    deja constancia en el historial de que la versión se generó sola desde el esquema.
     """
     latest = current(session, datasource_id)
     latest_number = latest.version if latest else 0
@@ -86,6 +89,7 @@ def publish(
         version=latest_number + 1,
         model=dump_model(model),
         created_by=author_id,
+        auto_generated=auto_generated,
     )
     session.add(row)
     try:
