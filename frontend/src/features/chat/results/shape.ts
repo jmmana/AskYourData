@@ -110,15 +110,19 @@ export function detectShape(result: ResultData): ResultShape {
       : [],
   );
   const isConstant = (i: number) => constants.some((c) => c.index === i);
-  const labelIndex = numeric.findIndex((is, i) => !is && !isConstant(i));
+  const dimensions = numeric.flatMap((is, i) => (!is && !isConstant(i) ? [i] : []));
+  const labelIndex = dimensions[0] ?? -1;
   if (measureIndexes.length === 0 || labelIndex === -1) return base;
+  // El gráfico usa una sola dimensión como eje: con dos o más (p. ej. sucursal y canal) mezclaría
+  // filas distintas en la misma etiqueta. La tabla las muestra todas; los gráficos siguen a mano.
+  const multiDimension = dimensions.length >= 2;
 
   if (isTimeColumn(result, labelIndex)) {
     return {
       ...base,
       constants,
       timeAxis: true,
-      auto: "line",
+      auto: multiDimension ? "table" : "line",
       available: ["line", "area", "bar", "table"],
       labelIndex,
       measureIndexes,
@@ -129,7 +133,7 @@ export function detectShape(result: ResultData): ResultShape {
     return {
       ...base,
       constants,
-      auto: "bar",
+      auto: multiDimension ? "table" : "bar",
       available: ["bar", "pie", "line", "area", "table"],
       labelIndex,
       measureIndexes,

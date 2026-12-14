@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { AnalysisCard } from "./AnalysisCard";
 import { Clarification } from "./Clarification";
+import { Markdown } from "./Markdown";
 import { Reasoning } from "./Reasoning";
+import { requestedView } from "./results/requestedView";
 import { ResultView } from "./results/ResultView";
 import { SqlDialog } from "./SqlDialog";
 import type { TurnState } from "./turnReducer";
@@ -56,8 +58,15 @@ export function Exchange({
           {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
-      {text && <p className="whitespace-pre-wrap">{text}</p>}
-      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
+      {text && <Markdown text={text} />}
+      {turn.result && (
+        <ResultView
+          result={turn.result}
+          sql={turn.sql}
+          requestedView={requestedView(question)}
+          {...format}
+        />
+      )}
       <AnalysisCard turn={turn} />
       {live && turn.status === "clarifying" && turn.clarification && (
         <Clarification
