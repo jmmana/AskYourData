@@ -245,6 +245,7 @@ def test_la_comprobacion_acepta_variacion_del_motor_y_cifras_de_la_plantilla(
         change_note=None,
         summary_table=None,
         summary_reason="",
+        summary_explanation="",
         sql="",
         previous_sql="",
     )

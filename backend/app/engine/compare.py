@@ -20,7 +20,7 @@ from app.engine.builder import build_sql
 from app.engine.catalog import VerifiedPlan
 from app.engine.dialects import GRANULARITIES, Dialect
 from app.engine.periods import PeriodConfig, PeriodRange, previous_equivalent
-from app.engine.summary import plan_for_summary, route_summary
+from app.engine.summary import plan_for_summary, route_summary, summary_name
 from app.semantic.schema import Grain, SemanticModel, Weekday
 
 Executor = Callable[[str], Sequence[Sequence[Any]]]
@@ -59,7 +59,8 @@ class Comparison:
     change_pct: float | None  # difference / |previous_value| * 100; None si no se puede calcular
     change_note: str | None  # por qué `change_pct` (o `difference`) es None
     summary_table: str | None  # tabla resumida usada en ambos períodos, si calificó
-    summary_reason: str  # decisión de enrutamiento, para el razonamiento
+    summary_reason: str  # decisión de enrutamiento, técnica (tablas y reglas), para los logs
+    summary_explanation: str  # la misma decisión en lenguaje de negocio, para el paso visible
     sql: str
     previous_sql: str
 
@@ -90,7 +91,7 @@ def compare_previous(
     )
     previous = previous_equivalent(period, config, now)
 
-    summary, reason = _route(model, plan, period, previous, role)
+    summary, reason, explanation = _route(model, plan, period, previous, role)
     target = plan_for_summary(model, plan, summary) if summary else plan
     sql = build_sql(model, target, dialect, period=period).sql
     previous_sql = build_sql(model, target, dialect, period=previous).sql
@@ -109,6 +110,7 @@ def compare_previous(
         change_note=note,
         summary_table=summary,
         summary_reason=reason,
+        summary_explanation=explanation,
         sql=sql,
         previous_sql=previous_sql,
     )
@@ -149,9 +151,11 @@ def _route(
     period: PeriodRange,
     previous: PeriodRange,
     role: str | None,
-) -> tuple[str | None, str]:
+) -> tuple[str | None, str, str]:
     """La resumida que sirve para **los dos** períodos, con las reglas de `summary.route_summary`
-    (incluida la regla 7 del rol). Si ninguna sirve para ambos, se usan las tablas base."""
+    (incluida la regla 7 del rol). Si ninguna sirve para ambos, se usan las tablas base.
+
+    Devuelve `(tabla, motivo técnico, explicación de negocio)`."""
     current = route_summary(model, plan, period=period, role=role)
     before = route_summary(model, plan, period=previous, role=role)
     declared = [s.table for s in model.summary_tables]
@@ -160,10 +164,13 @@ def _route(
     common = [s for s in model.summary_tables if s.table in fits_current & fits_before]
     if not common:
         if current.table is None:
-            return None, current.reason
-        return None, (
+            return None, current.reason, current.explanation
+        used = next(s for s in model.summary_tables if s.table == current.table)
+        return (
+            None,
             f"Se usan las tablas base: {current.table} sirve para «{period.label}» pero no "
-            f"para «{previous.label}» ({before.reason})"
+            f"para «{previous.label}» ({before.reason})",
+            f"Consulta las tablas de origen: {summary_name(used)} no sirve para «{previous.label}»",
         )
     chosen = max(common, key=lambda s: GRANULARITIES.index(s.grain))
     reason = f"Se usa {chosen.table} en los dos períodos: cumple las reglas en ambos"
@@ -172,4 +179,4 @@ def _route(
     )
     if discarded:
         reason += "; " + "; ".join(discarded)
-    return chosen.table, reason
+    return chosen.table, reason, f"Usa {summary_name(chosen)} en los dos períodos"

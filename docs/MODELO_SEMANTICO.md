@@ -147,7 +147,7 @@ Una tabla resumida se usa solo si **todas** se cumplen:
 6. Si la métrica tiene `additive: false`, la resumida debe declarar una expresión correcta para ella (por ejemplo `SUM(total_ventas) / SUM(num_facturas)`, nunca un promedio de promedios).
 7. Si el rol del usuario filtra alguna tabla base que lee la consulta, la resumida también debe tener filtro para ese rol; si no, el rol vería filas ajenas. Un rol que no existe no usa resumidas.
 
-Si varias califican, gana la de **granularidad más gruesa** (menos filas que leer). Si ninguna califica, se usan las tablas base. La decisión y su motivo aparecen en el razonamiento.
+Si varias califican, gana la de **granularidad más gruesa** (menos filas que leer). Si ninguna califica, se usan las tablas base. La decisión y su motivo aparecen en el razonamiento en lenguaje de negocio (por ejemplo «Usa el resumen diario: el mensual no incluye el mes en curso»). El motivo técnico, con las tablas y el número de regla, lo devuelve la vista previa del editor del modelo y queda en el log del turno.
 
 Con el modelo de la demo:
 
