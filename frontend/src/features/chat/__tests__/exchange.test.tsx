@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "@/lib/i18n";
 import { Exchange } from "../Exchange";
@@ -42,7 +43,9 @@ describe("Exchange", () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after(answer, result)).toBe(true);
     expect(after(result, sql)).toBe(true);
-    // Tabla y gráfico a la vez.
+    // Una vista a la vez: el gráfico sale por defecto y la tabla al elegirla en el selector.
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Tabla", pressed: false }));
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 });
