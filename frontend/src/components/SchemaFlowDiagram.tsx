@@ -56,14 +56,17 @@ import type {
   SemanticTableSummary,
 } from "@/features/chat/api";
 import {
+  applyEdgeEndpointSlotOffset,
   buildCustomWaypointEdgePath,
   DIAGRAM_MAX_COLLAPSED_COLUMNS,
   DIAGRAM_NODE_WIDTH,
   estimateDiagramNodeHeight,
   exportDiagramAsPng,
+  projectPointToNodePerimeter,
   resolveAutoEdgeSides,
   resolveClearEdgeLabelPosition,
   resolveHandleAnchorPoint,
+  resolvePerimeterAnchorPoint,
   type DiagramNodeRect,
   type ExportableEdge,
   type ExportableNode,
@@ -84,6 +87,8 @@ type EdgeSideChoice = EdgeSide | "auto";
 interface EdgeSidePreference {
   sourceSide?: EdgeSide;
   targetSide?: EdgeSide;
+  sourceRatio?: number;
+  targetRatio?: number;
 }
 
 const DIAGRAM_LAYOUT_STORAGE_PREFIX = "askyourdata.diagramLayout.";
@@ -150,11 +155,27 @@ function readStoredLayout(key: string): StoredDiagramLayout | null {
     if (obj.edgeSides && typeof obj.edgeSides === "object") {
       for (const [relKey, pref] of Object.entries(obj.edgeSides as Record<string, unknown>)) {
         if (pref && typeof pref === "object") {
-          const p = pref as { sourceSide?: unknown; targetSide?: unknown };
+          const p = pref as {
+            sourceSide?: unknown;
+            targetSide?: unknown;
+            sourceRatio?: unknown;
+            targetRatio?: unknown;
+          };
           const nextPref: EdgeSidePreference = {};
           if (isValidEdgeSide(p.sourceSide)) nextPref.sourceSide = p.sourceSide;
           if (isValidEdgeSide(p.targetSide)) nextPref.targetSide = p.targetSide;
-          if (nextPref.sourceSide || nextPref.targetSide) {
+          if (typeof p.sourceRatio === "number" && Number.isFinite(p.sourceRatio)) {
+            nextPref.sourceRatio = Math.max(0.05, Math.min(0.95, p.sourceRatio));
+          }
+          if (typeof p.targetRatio === "number" && Number.isFinite(p.targetRatio)) {
+            nextPref.targetRatio = Math.max(0.05, Math.min(0.95, p.targetRatio));
+          }
+          if (
+            nextPref.sourceSide ||
+            nextPref.targetSide ||
+            nextPref.sourceRatio != null ||
+            nextPref.targetRatio != null
+          ) {
             edgeSides[relKey] = nextPref;
           }
         }
@@ -230,6 +251,16 @@ interface SchemaEdgeData extends Record<string, unknown> {
   targetColor: string;
   labelText?: string;
   dragHandleLabel?: string;
+  dragSourceLabel?: string;
+  dragTargetLabel?: string;
+  sourceSide?: EdgeSide;
+  targetSide?: EdgeSide;
+  sourceRatio?: number | null;
+  targetRatio?: number | null;
+  sourceSlotOffset?: number;
+  targetSlotOffset?: number;
+  sourceRect?: DiagramNodeRect;
+  targetRect?: DiagramNodeRect;
   waypoint?: { x: number; y: number } | null;
   animatedFlow: boolean;
   isRelated: boolean;
@@ -243,6 +274,14 @@ interface SchemaEdgeData extends Record<string, unknown> {
     edgeId: string,
     relKey: string,
     point: { x: number; y: number },
+    commit: boolean,
+  ) => void;
+  onMoveEdgeEndpoint?: (
+    edgeId: string,
+    relKey: string,
+    end: "source" | "target",
+    side: EdgeSide,
+    ratio: number,
     commit: boolean,
   ) => void;
 }
@@ -589,6 +628,8 @@ function SchemaTableNode({ data, selected }: NodeProps<SchemaFlowNode>) {
 
 function SchemaDataFlowEdge({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -598,7 +639,7 @@ function SchemaDataFlowEdge({
   data,
   markerEnd,
 }: EdgeProps<SchemaFlowEdge>) {
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, getNode } = useReactFlow();
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -610,23 +651,52 @@ function SchemaDataFlowEdge({
 
   const edgeIndex = data?.edgeIndex ?? 0;
   const customWaypoint = data?.waypoint ?? null;
+  const sourceRect = data?.sourceRect;
+  const targetRect = data?.targetRect;
+
+  const effSource =
+    data?.sourceRatio != null && sourceRect && data?.sourceSide
+      ? resolvePerimeterAnchorPoint(sourceRect, data.sourceSide, data.sourceRatio)
+      : {
+          ...applyEdgeEndpointSlotOffset(
+            { x: sourceX, y: sourceY },
+            sourcePosition,
+            sourceRect,
+            data?.sourceSlotOffset ?? 0,
+          ),
+          position: sourcePosition,
+        };
+
+  const effTarget =
+    data?.targetRatio != null && targetRect && data?.targetSide
+      ? resolvePerimeterAnchorPoint(targetRect, data.targetSide, data.targetRatio)
+      : {
+          ...applyEdgeEndpointSlotOffset(
+            { x: targetX, y: targetY },
+            targetPosition,
+            targetRect,
+            data?.targetSlotOffset ?? 0,
+          ),
+          position: targetPosition,
+        };
+
   const [edgePath, labelX, labelY] = customWaypoint
     ? buildCustomWaypointEdgePath({
-        sourceX,
-        sourceY,
-        sourcePosition,
-        targetX,
-        targetY,
-        targetPosition,
+        sourceX: effSource.x,
+        sourceY: effSource.y,
+        sourcePosition: effSource.position,
+        targetX: effTarget.x,
+        targetY: effTarget.y,
+        targetPosition: effTarget.position,
         waypoint: customWaypoint,
       })
     : getSmoothStepPath({
-        sourceX,
-        sourceY,
-        sourcePosition,
-        targetX,
-        targetY,
-        targetPosition,
+        sourceX: effSource.x,
+        sourceY: effSource.y,
+        sourcePosition: effSource.position,
+        targetX: effTarget.x,
+        targetY: effTarget.y,
+        targetPosition: effTarget.position,
         borderRadius: 16,
         offset: 22 + (edgeIndex % 3) * 10,
       });
@@ -647,10 +717,10 @@ function SchemaDataFlowEdge({
           edgePath,
           defaultX: labelX,
           defaultY: labelY,
-          sourceX,
-          sourceY,
-          targetX,
-          targetY,
+          sourceX: effSource.x,
+          sourceY: effSource.y,
+          targetX: effTarget.x,
+          targetY: effTarget.y,
           labelText: data.labelText,
           obstacles: data.nodeRects ?? [],
         })
@@ -703,6 +773,78 @@ function SchemaDataFlowEdge({
     [data, id, relKey, screenToFlowPosition],
   );
 
+  const startEndpointDrag = useCallback(
+    (event: React.PointerEvent<Element>, end: "source" | "target") => {
+      if (event.button !== 0 || !data?.onMoveEdgeEndpoint) return;
+      event.stopPropagation();
+      event.preventDefault();
+      dragCleanupRef.current?.();
+
+      const nodeId = end === "source" ? source : target;
+      const fallbackRect = end === "source" ? data?.sourceRect : data?.targetRect;
+
+      const resolveLiveRect = (): DiagramNodeRect | undefined => {
+        const liveNode = getNode(nodeId);
+        if (liveNode) {
+          const w = liveNode.measured?.width ?? fallbackRect?.width ?? DIAGRAM_NODE_WIDTH;
+          const h = liveNode.measured?.height ?? fallbackRect?.height ?? 180;
+          return {
+            id: nodeId,
+            x: liveNode.position.x,
+            y: liveNode.position.y,
+            width: w,
+            height: h,
+          };
+        }
+        return fallbackRect;
+      };
+
+      const startX = event.clientX;
+      const startY = event.clientY;
+      let dragged = false;
+
+      const applyDrag = (clientX: number, clientY: number, commit: boolean) => {
+        const rect = resolveLiveRect();
+        if (!rect) return;
+        const flowPt = screenToFlowPosition({ x: clientX, y: clientY });
+        const { side, ratio } = projectPointToNodePerimeter(flowPt, rect);
+        data.onMoveEdgeEndpoint?.(id, relKey, end, side, ratio, commit);
+      };
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        if (!dragged && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 3) {
+          return;
+        }
+        dragged = true;
+        applyDrag(moveEvent.clientX, moveEvent.clientY, false);
+      };
+
+      const cleanup = () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+        dragCleanupRef.current = null;
+      };
+
+      const handlePointerUp = (upEvent: PointerEvent) => {
+        cleanup();
+        if (dragged) {
+          suppressClickRef.current = true;
+          applyDrag(upEvent.clientX, upEvent.clientY, true);
+          window.setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 0);
+        }
+      };
+
+      dragCleanupRef.current = cleanup;
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointercancel", handlePointerUp);
+    },
+    [data, getNode, id, relKey, screenToFlowPosition, source, target],
+  );
+
   const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "_");
   const gradId = `edge-grad-${safeId}`;
   const pathId = `edge-path-${safeId}`;
@@ -715,10 +857,10 @@ function SchemaDataFlowEdge({
         <linearGradient
           id={gradId}
           gradientUnits="userSpaceOnUse"
-          x1={sourceX}
-          y1={sourceY}
-          x2={targetX}
-          y2={targetY}
+          x1={effSource.x}
+          y1={effSource.y}
+          x2={effTarget.x}
+          y2={effTarget.y}
         >
           <stop offset="0%" stopColor={sourceColor} />
           <stop offset="48%" stopColor={sourceColor} />
@@ -849,6 +991,41 @@ function SchemaDataFlowEdge({
               </button>
             )}
           </div>
+        </EdgeLabelRenderer>
+      )}
+
+      {isSelected && (
+        <EdgeLabelRenderer>
+          <button
+            type="button"
+            aria-label={data?.dragSourceLabel ?? id}
+            title={data?.dragSourceLabel ?? id}
+            onPointerDown={(event) => startEndpointDrag(event, "source")}
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              position: "absolute",
+              transform: `translate(-50%, -50%) translate(${effSource.x}px,${effSource.y}px)`,
+              pointerEvents: "all",
+              zIndex: 25,
+              backgroundColor: sourceColor,
+            }}
+            className="nodrag nopan inline-flex size-4 cursor-grab items-center justify-center rounded-full border-2 border-white shadow-md ring-2 ring-[#4F46E5]/70 transition-transform hover:scale-125 active:cursor-grabbing dark:border-slate-950 dark:ring-cyan-400/80"
+          />
+          <button
+            type="button"
+            aria-label={data?.dragTargetLabel ?? id}
+            title={data?.dragTargetLabel ?? id}
+            onPointerDown={(event) => startEndpointDrag(event, "target")}
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              position: "absolute",
+              transform: `translate(-50%, -50%) translate(${effTarget.x}px,${effTarget.y}px)`,
+              pointerEvents: "all",
+              zIndex: 25,
+              backgroundColor: targetColor,
+            }}
+            className="nodrag nopan inline-flex size-4 cursor-grab items-center justify-center rounded-full border-2 border-white shadow-md ring-2 ring-[#4F46E5]/70 transition-transform hover:scale-125 active:cursor-grabbing dark:border-slate-950 dark:ring-cyan-400/80"
+          />
         </EdgeLabelRenderer>
       )}
     </>
@@ -1206,8 +1383,12 @@ function SchemaFlowInner({
   const [edgeWaypoints, setEdgeWaypoints] = useState<Record<string, { x: number; y: number }>>(
     () => readStoredLayout(resolvedStorageKey)?.edgeWaypoints ?? {},
   );
+  const edgeSideOverridesRef = useRef<Record<string, EdgeSidePreference>>({});
   const edgeWaypointsRef = useRef<Record<string, { x: number; y: number }>>({});
   const positionsRef = useRef<Record<string, { x: number; y: number }>>({});
+  useEffect(() => {
+    edgeSideOverridesRef.current = edgeSideOverrides;
+  }, [edgeSideOverrides]);
   useEffect(() => {
     edgeWaypointsRef.current = edgeWaypoints;
   }, [edgeWaypoints]);
@@ -1235,12 +1416,44 @@ function SchemaFlowInner({
         writeStoredLayout(resolvedStorageKey, {
           layoutMode,
           positions: { ...positionsRef.current },
-          edgeSides: edgeSideOverrides,
+          edgeSides: edgeSideOverridesRef.current,
           edgeWaypoints: nextWaypoints,
         });
       }
     },
-    [resolvedStorageKey, layoutMode, edgeSideOverrides],
+    [resolvedStorageKey, layoutMode],
+  );
+
+  const handleMoveEdgeEndpoint = useCallback(
+    (
+      edgeId: string,
+      relKey: string,
+      end: "source" | "target",
+      side: EdgeSide,
+      ratio: number,
+      commit: boolean,
+    ) => {
+      const current = edgeSideOverridesRef.current[relKey] ?? {};
+      const nextPref: EdgeSidePreference = {
+        ...current,
+        ...(end === "source"
+          ? { sourceSide: side, sourceRatio: ratio }
+          : { targetSide: side, targetRatio: ratio }),
+      };
+      const nextSides = { ...edgeSideOverridesRef.current, [relKey]: nextPref };
+      edgeSideOverridesRef.current = nextSides;
+      setSelectedEdgeId(edgeId);
+      setEdgeSideOverrides(nextSides);
+      if (commit) {
+        writeStoredLayout(resolvedStorageKey, {
+          layoutMode,
+          positions: { ...positionsRef.current },
+          edgeSides: nextSides,
+          edgeWaypoints: edgeWaypointsRef.current,
+        });
+      }
+    },
+    [resolvedStorageKey, layoutMode],
   );
 
   const handleSelectColumn = useCallback((tableName: string, columnName: string) => {
@@ -1414,96 +1627,182 @@ function SchemaFlowInner({
           height: tableHeightMap.get(tbl.name) ?? 180,
         };
       });
+      const rectByTable = new Map(nodeRects.map((r) => [r.id, r]));
 
-      return relationships
-        .map((rel, idx) => {
-          const from = parseRef(rel.from);
-          const to = parseRef(rel.to);
-          if (!from.table || !to.table) return null;
+      interface EdgeDraft {
+        rel: SemanticRelationshipSummary;
+        idx: number;
+        from: { table: string; column: string };
+        to: { table: string; column: string };
+        edgeId: string;
+        relKey: string;
+        sourceSide: EdgeSide;
+        targetSide: EdgeSide;
+        sourceRatio: number | null;
+        targetRatio: number | null;
+        sourceHandle: string;
+        targetHandle: string;
+        sourcePortKey: string | null;
+        targetPortKey: string | null;
+      }
 
-          const edgeId = `rel-${idx}-${rel.from}-${rel.to}`;
-          const relKey = makeRelationKey(rel);
-          const fromColIdx = tableColMap.get(from.table)?.get(from.column);
-          const toColIdx = tableColMap.get(to.table)?.get(to.column);
-          const fromHasVisibleCol =
-            fromColIdx !== undefined && fromColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
-          const toHasVisibleCol =
-            toColIdx !== undefined && toColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
+      const drafts: EdgeDraft[] = [];
+      const portGroups = new Map<string, string[]>();
 
-          const autoSides = resolveAutoEdgeSides(
-            positionsMap[from.table],
-            tableHeightMap.get(from.table) ?? 180,
-            positionsMap[to.table],
-            tableHeightMap.get(to.table) ?? 180,
-            from.table === to.table,
-          );
-          const override = sideOverrides[relKey];
-          const sourceSide = override?.sourceSide ?? autoSides.sourceSide;
-          const targetSide = override?.targetSide ?? autoSides.targetSide;
+      const registerPort = (portKey: string, token: string) => {
+        const list = portGroups.get(portKey);
+        if (list) list.push(token);
+        else portGroups.set(portKey, [token]);
+      };
 
-          const sourceHandle =
-            (sourceSide === "left" || sourceSide === "right") && fromHasVisibleCol
-              ? `source:${sourceSide}:${from.column}`
-              : `source:${sourceSide}:__table__`;
-          const targetHandle =
-            (targetSide === "left" || targetSide === "right") && toHasVisibleCol
-              ? `target:${targetSide}:${to.column}`
-              : `target:${targetSide}:__table__`;
+      relationships.forEach((rel, idx) => {
+        const from = parseRef(rel.from);
+        const to = parseRef(rel.to);
+        if (!from.table || !to.table) return;
 
-          const isSelected = activeEdgeId === edgeId;
-          const isRelated =
-            isSelected ||
-            (activeTable !== null && (from.table === activeTable || to.table === activeTable));
-          const dimmed =
-            activeEdgeId !== null
-              ? !isSelected
-              : activeTable !== null && !isRelated;
+        const edgeId = `rel-${idx}-${rel.from}-${rel.to}`;
+        const relKey = makeRelationKey(rel);
+        const fromColIdx = tableColMap.get(from.table)?.get(from.column);
+        const toColIdx = tableColMap.get(to.table)?.get(to.column);
+        const fromHasVisibleCol =
+          fromColIdx !== undefined && fromColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
+        const toHasVisibleCol =
+          toColIdx !== undefined && toColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
 
-          const sourceAccent = tableAccentMap.get(from.table) ?? SCHEMA_TABLE_PALETTE[0]!;
-          const targetAccent = tableAccentMap.get(to.table) ?? SCHEMA_TABLE_PALETTE[1]!;
-          const sourceColor = darkMode ? sourceAccent.strokeDark : sourceAccent.strokeLight;
-          const targetColor = darkMode ? targetAccent.strokeDark : targetAccent.strokeLight;
+        const autoSides = resolveAutoEdgeSides(
+          positionsMap[from.table],
+          tableHeightMap.get(from.table) ?? 180,
+          positionsMap[to.table],
+          tableHeightMap.get(to.table) ?? 180,
+          from.table === to.table,
+        );
+        const override = sideOverrides[relKey];
+        const sourceSide = override?.sourceSide ?? autoSides.sourceSide;
+        const targetSide = override?.targetSide ?? autoSides.targetSide;
+        const sourceRatio = override?.sourceRatio ?? null;
+        const targetRatio = override?.targetRatio ?? null;
 
-          return {
-            id: edgeId,
-            type: "schemaFlow",
-            source: from.table,
-            target: to.table,
-            sourceHandle,
-            targetHandle,
-            data: {
-              relKey,
-              sourceColor,
-              targetColor,
-              labelText:
-                from.column && to.column
-                  ? `${from.column} → ${to.column}`
-                  : rel.type ?? undefined,
-              dragHandleLabel: t("chat.diagramEdgeDragHandle", {
-                relation: `${rel.from} → ${rel.to}`,
-              }),
-              waypoint: waypointsMap[relKey] ?? null,
-              animatedFlow: animate,
-              isRelated,
-              isSelected,
-              dimmed,
-              isDark: darkMode,
-              edgeIndex: idx,
-              nodeRects,
-              onSelectEdge: handleSelectEdge,
-              onMoveEdge: handleMoveEdge,
-            },
-            markerEnd: {
-              type: MarkerType.ArrowClosed,
-              width: 16,
-              height: 16,
-              color: targetColor,
-            },
-          } satisfies SchemaFlowEdge;
-        })
-        .filter((e): e is NonNullable<typeof e> => e !== null);
+        const sourceAnchor =
+          (sourceSide === "left" || sourceSide === "right") && fromHasVisibleCol
+            ? from.column
+            : "__table__";
+        const targetAnchor =
+          (targetSide === "left" || targetSide === "right") && toHasVisibleCol
+            ? to.column
+            : "__table__";
+
+        const sourceHandle = `source:${sourceSide}:${sourceAnchor}`;
+        const targetHandle = `target:${targetSide}:${targetAnchor}`;
+
+        const sourcePortKey =
+          sourceRatio == null ? `${from.table}:${sourceSide}:${sourceAnchor}` : null;
+        const targetPortKey =
+          targetRatio == null ? `${to.table}:${targetSide}:${targetAnchor}` : null;
+
+        if (sourcePortKey) registerPort(sourcePortKey, `${edgeId}:src`);
+        if (targetPortKey) registerPort(targetPortKey, `${edgeId}:tgt`);
+
+        drafts.push({
+          rel,
+          idx,
+          from,
+          to,
+          edgeId,
+          relKey,
+          sourceSide,
+          targetSide,
+          sourceRatio,
+          targetRatio,
+          sourceHandle,
+          targetHandle,
+          sourcePortKey,
+          targetPortKey,
+        });
+      });
+
+      const resolveSlotOffset = (portKey: string | null, token: string, side: EdgeSide): number => {
+        if (!portKey) return 0;
+        const group = portGroups.get(portKey);
+        if (!group || group.length <= 1) return 0;
+        const slotIdx = group.indexOf(token);
+        if (slotIdx === -1) return 0;
+        const isVertical = side === "left" || side === "right";
+        const step = isVertical ? (group.length === 2 ? 14 : 10) : 28;
+        return Math.round((slotIdx - (group.length - 1) / 2) * step);
+      };
+
+      return drafts.map((d) => {
+        const isSelected = activeEdgeId === d.edgeId;
+        const isRelated =
+          isSelected ||
+          (activeTable !== null && (d.from.table === activeTable || d.to.table === activeTable));
+        const dimmed =
+          activeEdgeId !== null
+            ? !isSelected
+            : activeTable !== null && !isRelated;
+
+        const sourceAccent = tableAccentMap.get(d.from.table) ?? SCHEMA_TABLE_PALETTE[0]!;
+        const targetAccent = tableAccentMap.get(d.to.table) ?? SCHEMA_TABLE_PALETTE[1]!;
+        const sourceColor = darkMode ? sourceAccent.strokeDark : sourceAccent.strokeLight;
+        const targetColor = darkMode ? targetAccent.strokeDark : targetAccent.strokeLight;
+        const relationLabel = `${d.rel.from} → ${d.rel.to}`;
+
+        return {
+          id: d.edgeId,
+          type: "schemaFlow",
+          source: d.from.table,
+          target: d.to.table,
+          sourceHandle: d.sourceHandle,
+          targetHandle: d.targetHandle,
+          data: {
+            relKey: d.relKey,
+            sourceColor,
+            targetColor,
+            labelText:
+              d.from.column && d.to.column
+                ? `${d.from.column} → ${d.to.column}`
+                : d.rel.type ?? undefined,
+            dragHandleLabel: t("chat.diagramEdgeDragHandle", { relation: relationLabel }),
+            dragSourceLabel: t("chat.diagramEdgeDragSource", { relation: relationLabel }),
+            dragTargetLabel: t("chat.diagramEdgeDragTarget", { relation: relationLabel }),
+            sourceSide: d.sourceSide,
+            targetSide: d.targetSide,
+            sourceRatio: d.sourceRatio,
+            targetRatio: d.targetRatio,
+            sourceSlotOffset: resolveSlotOffset(d.sourcePortKey, `${d.edgeId}:src`, d.sourceSide),
+            targetSlotOffset: resolveSlotOffset(d.targetPortKey, `${d.edgeId}:tgt`, d.targetSide),
+            sourceRect: rectByTable.get(d.from.table),
+            targetRect: rectByTable.get(d.to.table),
+            waypoint: waypointsMap[d.relKey] ?? null,
+            animatedFlow: animate,
+            isRelated,
+            isSelected,
+            dimmed,
+            isDark: darkMode,
+            edgeIndex: d.idx,
+            nodeRects,
+            onSelectEdge: handleSelectEdge,
+            onMoveEdge: handleMoveEdge,
+            onMoveEdgeEndpoint: handleMoveEdgeEndpoint,
+          },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 16,
+            height: 16,
+            color: targetColor,
+          },
+        } satisfies SchemaFlowEdge;
+      });
     },
-    [effectiveTables, relationships, tableAccentMap, handleSelectEdge, handleMoveEdge, t],
+    [
+      effectiveTables,
+      relationships,
+      tableAccentMap,
+      handleSelectEdge,
+      handleMoveEdge,
+      handleMoveEdgeEndpoint,
+      t,
+    ],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState<SchemaFlowNode>([]);
@@ -1522,7 +1821,8 @@ function SchemaFlowInner({
   useEffect(() => {
     const stored = readStoredLayout(resolvedStorageKey);
     const activeMode = stored?.layoutMode ?? layoutMode;
-    const activeSides = stored?.edgeSides ?? edgeSideOverrides;
+    const activeSides = stored?.edgeSides ?? edgeSideOverridesRef.current;
+    edgeSideOverridesRef.current = activeSides;
     const activeWaypoints = stored?.edgeWaypoints ?? edgeWaypointsRef.current;
     edgeWaypointsRef.current = activeWaypoints;
     const nextNodes = buildNodes(
@@ -1712,6 +2012,7 @@ function SchemaFlowInner({
 
   const handleSelectLayout = (nextMode: LayoutMode) => {
     setLayoutMode(nextMode);
+    edgeSideOverridesRef.current = {};
     setEdgeSideOverrides({});
     edgeWaypointsRef.current = {};
     setEdgeWaypoints({});
@@ -1735,6 +2036,7 @@ function SchemaFlowInner({
     setSelectedTable(null);
     setSelectedColumn(null);
     setSelectedEdgeId(null);
+    edgeSideOverridesRef.current = {};
     setEdgeSideOverrides({});
     edgeWaypointsRef.current = {};
     setEdgeWaypoints({});
@@ -1759,27 +2061,33 @@ function SchemaFlowInner({
     end: "sourceSide" | "targetSide",
     choice: EdgeSideChoice,
   ) => {
-    setEdgeSideOverrides((prev) => {
-      const current = prev[relKey] ?? {};
-      const nextPref: EdgeSidePreference = { ...current };
-      if (choice === "auto") {
-        delete nextPref[end];
-      } else {
-        nextPref[end] = choice;
-      }
-      const nextMap = { ...prev };
-      if (!nextPref.sourceSide && !nextPref.targetSide) {
-        delete nextMap[relKey];
-      } else {
-        nextMap[relKey] = nextPref;
-      }
-      writeStoredLayout(resolvedStorageKey, {
-        layoutMode,
-        positions: { ...positionsRef.current },
-        edgeSides: nextMap,
-        edgeWaypoints: { ...edgeWaypointsRef.current },
-      });
-      return nextMap;
+    const current = edgeSideOverridesRef.current[relKey] ?? {};
+    const nextPref: EdgeSidePreference = { ...current };
+    const ratioKey = end === "sourceSide" ? "sourceRatio" : "targetRatio";
+    delete nextPref[ratioKey];
+    if (choice === "auto") {
+      delete nextPref[end];
+    } else {
+      nextPref[end] = choice;
+    }
+    const nextMap = { ...edgeSideOverridesRef.current };
+    if (
+      !nextPref.sourceSide &&
+      !nextPref.targetSide &&
+      nextPref.sourceRatio == null &&
+      nextPref.targetRatio == null
+    ) {
+      delete nextMap[relKey];
+    } else {
+      nextMap[relKey] = nextPref;
+    }
+    edgeSideOverridesRef.current = nextMap;
+    setEdgeSideOverrides(nextMap);
+    writeStoredLayout(resolvedStorageKey, {
+      layoutMode,
+      positions: { ...positionsRef.current },
+      edgeSides: nextMap,
+      edgeWaypoints: { ...edgeWaypointsRef.current },
     });
   };
 
@@ -1789,14 +2097,31 @@ function SchemaFlowInner({
       delete nextWaypoints[relKey];
       edgeWaypointsRef.current = nextWaypoints;
       setEdgeWaypoints(nextWaypoints);
+
+      const currentSidePref = edgeSideOverridesRef.current[relKey];
+      let nextSides = edgeSideOverridesRef.current;
+      if (currentSidePref && (currentSidePref.sourceRatio != null || currentSidePref.targetRatio != null)) {
+        const cleaned: EdgeSidePreference = { ...currentSidePref };
+        delete cleaned.sourceRatio;
+        delete cleaned.targetRatio;
+        nextSides = { ...edgeSideOverridesRef.current };
+        if (!cleaned.sourceSide && !cleaned.targetSide) {
+          delete nextSides[relKey];
+        } else {
+          nextSides[relKey] = cleaned;
+        }
+        edgeSideOverridesRef.current = nextSides;
+        setEdgeSideOverrides(nextSides);
+      }
+
       writeStoredLayout(resolvedStorageKey, {
         layoutMode,
         positions: { ...positionsRef.current },
-        edgeSides: edgeSideOverrides,
+        edgeSides: nextSides,
         edgeWaypoints: nextWaypoints,
       });
     },
-    [resolvedStorageKey, layoutMode, edgeSideOverrides],
+    [resolvedStorageKey, layoutMode],
   );
 
   const applyContrastRule = () => {
@@ -1869,15 +2194,39 @@ function SchemaFlowInner({
         const src = nodeById.get(edge.source);
         const tgt = nodeById.get(edge.target);
         if (!src || !tgt) return null;
-        const sAnchor = resolveHandleAnchorPoint(src, edge.sourceHandle, "source");
-        const tAnchor = resolveHandleAnchorPoint(tgt, edge.targetHandle, "target");
+        const baseSource =
+          edge.data?.sourceRatio != null && edge.data?.sourceSide
+            ? resolvePerimeterAnchorPoint(src, edge.data.sourceSide, edge.data.sourceRatio)
+            : resolveHandleAnchorPoint(src, edge.sourceHandle, "source");
+        const baseTarget =
+          edge.data?.targetRatio != null && edge.data?.targetSide
+            ? resolvePerimeterAnchorPoint(tgt, edge.data.targetSide, edge.data.targetRatio)
+            : resolveHandleAnchorPoint(tgt, edge.targetHandle, "target");
+        const sPt =
+          edge.data?.sourceRatio == null
+            ? applyEdgeEndpointSlotOffset(
+                baseSource,
+                baseSource.position,
+                src,
+                edge.data?.sourceSlotOffset ?? 0,
+              )
+            : baseSource;
+        const tPt =
+          edge.data?.targetRatio == null
+            ? applyEdgeEndpointSlotOffset(
+                baseTarget,
+                baseTarget.position,
+                tgt,
+                edge.data?.targetSlotOffset ?? 0,
+              )
+            : baseTarget;
         return {
-          sourceX: sAnchor.x,
-          sourceY: sAnchor.y,
-          targetX: tAnchor.x,
-          targetY: tAnchor.y,
-          sourcePosition: sAnchor.position,
-          targetPosition: tAnchor.position,
+          sourceX: sPt.x,
+          sourceY: sPt.y,
+          targetX: tPt.x,
+          targetY: tPt.y,
+          sourcePosition: baseSource.position,
+          targetPosition: baseTarget.position,
           sourceColor: edge.data?.sourceColor ?? src.accentColor,
           targetColor: edge.data?.targetColor ?? tgt.accentColor,
           labelText: edge.data?.labelText,
@@ -1942,7 +2291,9 @@ function SchemaFlowInner({
       targetColor: isDark ? targetAccent.strokeDark : targetAccent.strokeLight,
       sourceSide: (pref?.sourceSide ?? "auto") as EdgeSideChoice,
       targetSide: (pref?.targetSide ?? "auto") as EdgeSideChoice,
-      hasCustomWaypoint: Boolean(edgeWaypoints[relKey]),
+      hasCustomWaypoint: Boolean(
+        edgeWaypoints[relKey] || pref?.sourceRatio != null || pref?.targetRatio != null,
+      ),
     };
   }, [selectedEdgeId, relationships, edgeSideOverrides, edgeWaypoints, tableAccentMap, isDark]);
 

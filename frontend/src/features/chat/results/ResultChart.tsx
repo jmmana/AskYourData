@@ -1,10 +1,15 @@
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,7 +26,7 @@ const COLORS = ["#2563eb", "#d97706", "#059669", "#7c3aed", "#db2777", "#0891b2"
 interface ResultChartProps extends FormatOptions {
   result: ResultData;
   shape: ResultShape;
-  kind: "line" | "bar";
+  kind: "line" | "bar" | "pie" | "area";
 }
 
 const MAX_TICK_CHARS = 14;
@@ -41,6 +46,13 @@ function LabelTick(props: { x?: number; y?: number; payload?: { value: string } 
     </text>
   );
 }
+
+const KIND_NAME: Record<ResultChartProps["kind"], string> = {
+  line: "líneas",
+  bar: "barras",
+  pie: "torta",
+  area: "área",
+};
 
 export function ResultChart({ result, shape, kind, locale, currency }: ResultChartProps) {
   const points = result.rows.map((row) => {
@@ -75,11 +87,50 @@ export function ResultChart({ result, shape, kind, locale, currency }: ResultCha
     return n === null ? "" : formatNumber(n, { locale, currency });
   };
   const measures = shape.measureIndexes.map((i) => result.columns[i]);
-  const Chart = kind === "line" ? LineChart : BarChart;
+
+  if (kind === "pie") {
+    const pieData = data
+      .map((d) => ({
+        name: String(d.label),
+        value: typeof d[first] === "number" ? (d[first] as number) : 0,
+      }))
+      .filter((d) => d.value > 0);
+    return (
+      <div
+        role="img"
+        aria-label={`Gráfico de ${KIND_NAME[kind]} de ${first} por ${result.columns[shape.labelIndex]}`}
+        className="h-72 w-full"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <PieChart>
+            <Pie
+              data={pieData}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              innerRadius={52}
+              outerRadius={92}
+              paddingAngle={2}
+              isAnimationActive={false}
+            >
+              {pieData.map((entry, idx) => (
+                <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip formatter={(value) => fmt(value)} />
+            <Legend />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+
+  const Chart = kind === "line" ? LineChart : kind === "area" ? AreaChart : BarChart;
   return (
     <div
       role="img"
-      aria-label={`Gráfico de ${kind === "line" ? "líneas" : "barras"} de ${measures.join(", ")} por ${result.columns[shape.labelIndex]}`}
+      aria-label={`Gráfico de ${KIND_NAME[kind]} de ${measures.join(", ")} por ${result.columns[shape.labelIndex]}`}
       className="h-72 w-full"
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -89,25 +140,42 @@ export function ResultChart({ result, shape, kind, locale, currency }: ResultCha
           <YAxis tickFormatter={fmt} tick={{ fontSize: 12 }} width={80} />
           <Tooltip formatter={(value) => fmt(value)} />
           {measures.length > 1 && <Legend />}
-          {measures.map((name, n) =>
-            kind === "line" ? (
-              <Line
-                key={name}
-                type="monotone"
-                dataKey={name}
-                stroke={COLORS[n % COLORS.length]}
-                dot={data.length < 40}
-                isAnimationActive={false}
-              />
-            ) : (
+          {measures.map((name, n) => {
+            const color = COLORS[n % COLORS.length];
+            if (kind === "line") {
+              return (
+                <Line
+                  key={name}
+                  type="monotone"
+                  dataKey={name}
+                  stroke={color}
+                  dot={data.length < 40}
+                  isAnimationActive={false}
+                />
+              );
+            }
+            if (kind === "area") {
+              return (
+                <Area
+                  key={name}
+                  type="monotone"
+                  dataKey={name}
+                  stroke={color}
+                  fill={color}
+                  fillOpacity={0.22}
+                  isAnimationActive={false}
+                />
+              );
+            }
+            return (
               <Bar
                 key={name}
                 dataKey={name}
-                fill={COLORS[n % COLORS.length]}
+                fill={color}
                 isAnimationActive={false}
               />
-            ),
-          )}
+            );
+          })}
         </Chart>
       </ResponsiveContainer>
     </div>

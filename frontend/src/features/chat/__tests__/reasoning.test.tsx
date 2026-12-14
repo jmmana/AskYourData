@@ -72,6 +72,24 @@ describe("Reasoning", () => {
     render(<Reasoning steps={[{ id: "a", label: "x", status: "done" }]} reasoning={null} streaming={false} />);
     expect(screen.getByRole("button")).toHaveTextContent("Razonamiento: 1 paso");
   });
+
+  it("renderiza los pasos como línea de tiempo horizontal animada con conectores", () => {
+    const { container } = render(
+      <Reasoning
+        steps={[
+          { id: "understand", label: "Entendiendo", status: "done" },
+          { id: "run", label: "Ejecutando", status: "running" },
+        ]}
+        reasoning={null}
+        streaming
+      />,
+    );
+    const list = container.querySelector("ol");
+    expect(list).toHaveClass("sm:flex-row");
+    expect(container.querySelectorAll("ol > li")).toHaveLength(2);
+    expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(container.querySelector(".animate-ping")).toBeInTheDocument();
+  });
 });
 
 describe("Clarification", () => {

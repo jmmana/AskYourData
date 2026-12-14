@@ -51,7 +51,7 @@ import { CONVERSATIONS_KEY } from "./queryKeys";
 import { messagesFromStored } from "./rebuild";
 import type { Message } from "./rebuild";
 import { Sidebar } from "./Sidebar";
-import { buildSuggestions } from "./suggestions";
+import { buildQuestionBank, buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
 
 /** Distancia (px) al final desde la que se considera que la persona sigue «abajo». */
@@ -141,6 +141,7 @@ export function ChatPage() {
 
   const busy = state.status === "streaming";
   const suggestions = buildSuggestions(metrics.data ?? [], 4, locale);
+  const questionBank = buildQuestionBank(locale);
   const format: ResultFormat = {
     locale: semanticContext.data?.format.locale,
     currency: semanticContext.data?.format.currency,
@@ -411,6 +412,26 @@ export function ChatPage() {
                 })}
               </ul>
 
+              <div className="mt-4 flex w-full flex-col items-center gap-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t("chat.questionBankTitle")}
+                </p>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {questionBank.slice(0, 5).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={!selectedSource || busy}
+                      onClick={() => ask(item.prompt)}
+                      title={item.description}
+                      className="rounded-lg border bg-card/80 px-2.5 py-1.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-indigo-300 hover:bg-muted/50 disabled:opacity-50"
+                    >
+                      {item.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Conector curvo punteado hacia las tablas del esquema conectado */}
               <div className="mt-5 flex flex-col items-center">
                 <svg width="160" height="24" viewBox="0 0 160 24" className="text-border" aria-hidden>
@@ -477,6 +498,11 @@ export function ChatPage() {
             send: t("chat.send"),
             cancel: t("chat.cancel"),
           }}
+          questionBank={questionBank}
+          questionBankLabel={t("chat.questionBankButton")}
+          questionBankTitle={t("chat.questionBankTitle")}
+          questionBankHint={t("chat.questionBankHint")}
+          questionBankCloseLabel={t("chat.questionBankClose")}
           newLabel={t("chat.newConversation")}
           diagramLabel={t("chat.diagramButton")}
           schemaLabel={t("chat.schemaTablesLabel")}

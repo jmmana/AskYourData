@@ -145,3 +145,7 @@ export function listModels(id: string): Promise<ModelsResult> {
 export function putRouting(routing: Routing): Promise<Provider[]> {
   return request<Provider[]>("/routing", { method: "PUT", body: JSON.stringify(routing) });
 }
+
+export function deleteProvider(id: string): Promise<void> {
+  return request<void>(`/${id}`, { method: "DELETE" });
+}

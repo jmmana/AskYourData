@@ -36,6 +36,7 @@ export type TurnAction =
   | TurnEvent
   | { type: "client.start" }
   | { type: "client.network_error"; message: string }
+  | { type: "client.stream_incomplete" }
   | { type: "client.reset" };
 
 export const initialTurnState: TurnState = {
@@ -67,6 +68,16 @@ export function turnReducer(state: TurnState, event: TurnAction): TurnState {
         ...state,
         status: "error",
         error: { code: "network_error", message: event.message, recoverable: true },
+      };
+    case "client.stream_incomplete":
+      return {
+        ...state,
+        status: "error",
+        error: {
+          code: "stream_incomplete",
+          message: "La respuesta se interrumpió antes de completarse. Intenta de nuevo.",
+          recoverable: true,
+        },
       };
     case "turn.started":
       return {

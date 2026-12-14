@@ -74,6 +74,98 @@ export interface DiagramNodeRect {
   height: number;
 }
 
+export function sideToPosition(side: DiagramEdgeSide): Position {
+  switch (side) {
+    case "top":
+      return Position.Top;
+    case "bottom":
+      return Position.Bottom;
+    case "left":
+      return Position.Left;
+    case "right":
+      return Position.Right;
+  }
+}
+
+export function projectPointToNodePerimeter(
+  point: { x: number; y: number },
+  rect: DiagramNodeRect,
+): { side: DiagramEdgeSide; ratio: number } {
+  const padX = Math.min(20, rect.width * 0.15);
+  const padY = Math.min(18, rect.height * 0.12);
+  const clampedX = Math.max(rect.x + padX, Math.min(rect.x + rect.width - padX, point.x));
+  const clampedY = Math.max(rect.y + padY, Math.min(rect.y + rect.height - padY, point.y));
+
+  const candidates: Array<{ side: DiagramEdgeSide; dist: number; ratio: number }> = [
+    {
+      side: "top",
+      dist: Math.hypot(point.x - clampedX, point.y - rect.y),
+      ratio: (clampedX - rect.x) / rect.width,
+    },
+    {
+      side: "bottom",
+      dist: Math.hypot(point.x - clampedX, point.y - (rect.y + rect.height)),
+      ratio: (clampedX - rect.x) / rect.width,
+    },
+    {
+      side: "left",
+      dist: Math.hypot(point.x - rect.x, point.y - clampedY),
+      ratio: (clampedY - rect.y) / rect.height,
+    },
+    {
+      side: "right",
+      dist: Math.hypot(point.x - (rect.x + rect.width), point.y - clampedY),
+      ratio: (clampedY - rect.y) / rect.height,
+    },
+  ];
+
+  candidates.sort((a, b) => a.dist - b.dist);
+  const best = candidates[0]!;
+  return {
+    side: best.side,
+    ratio: Math.round(Math.max(0.05, Math.min(0.95, best.ratio)) * 1000) / 1000,
+  };
+}
+
+export function resolvePerimeterAnchorPoint(
+  rect: DiagramNodeRect,
+  side: DiagramEdgeSide,
+  ratio: number,
+): { x: number; y: number; position: Position } {
+  const r = Math.max(0.05, Math.min(0.95, ratio));
+  switch (side) {
+    case "top":
+      return { x: rect.x + rect.width * r, y: rect.y, position: Position.Top };
+    case "bottom":
+      return { x: rect.x + rect.width * r, y: rect.y + rect.height, position: Position.Bottom };
+    case "left":
+      return { x: rect.x, y: rect.y + rect.height * r, position: Position.Left };
+    case "right":
+      return { x: rect.x + rect.width, y: rect.y + rect.height * r, position: Position.Right };
+  }
+}
+
+export function applyEdgeEndpointSlotOffset(
+  point: { x: number; y: number },
+  position: Position,
+  rect: DiagramNodeRect | undefined,
+  offsetPx: number,
+): { x: number; y: number } {
+  if (!offsetPx) return point;
+  if (position === Position.Left || position === Position.Right) {
+    const nextY = point.y + offsetPx;
+    return {
+      x: point.x,
+      y: rect ? Math.max(rect.y + 14, Math.min(rect.y + rect.height - 14, nextY)) : nextY,
+    };
+  }
+  const nextX = point.x + offsetPx;
+  return {
+    x: rect ? Math.max(rect.x + 18, Math.min(rect.x + rect.width - 18, nextX)) : nextX,
+    y: point.y,
+  };
+}
+
 function extractPolylineFromSvgPath(svgPath: string): Array<{ x: number; y: number }> {
   const tokens = svgPath.match(/[MLQmlq]|-?\d*\.?\d+(?:e[+-]?\d+)?/g);
   if (!tokens) return [];

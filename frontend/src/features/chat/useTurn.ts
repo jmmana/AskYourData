@@ -38,9 +38,20 @@ export function useTurn(options: Pick<StreamTurnOptions, "baseUrl" | "authorize"
     controller.current = abort;
     lastRequest.current = request;
     dispatch({ type: "client.start" });
+    let reachedTerminal = false;
     try {
       for await (const event of streamTurn(request, { ...streamOptions.current, signal: abort.signal })) {
+        if (
+          event.type === "turn.completed" ||
+          event.type === "clarification" ||
+          event.type === "error"
+        ) {
+          reachedTerminal = true;
+        }
         dispatch(event);
+      }
+      if (!abort.signal.aborted && !reachedTerminal) {
+        dispatch({ type: "client.stream_incomplete" });
       }
     } catch (error) {
       if (abort.signal.aborted) return;

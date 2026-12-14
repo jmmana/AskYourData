@@ -35,12 +35,18 @@ export interface SqlData {
   metric?: string | null;
 }
 
+export type ChartPreference = "kpi" | "line" | "bar" | "pie" | "area" | "table";
+
 export interface ResultData {
   columns: string[];
   rows: unknown[][];
   row_count: number;
   truncated: boolean;
   elapsed_ms: number;
+  preferred_view?: ChartPreference;
+  detail_columns?: string[];
+  detail_rows?: unknown[][];
+  detail_row_count?: number;
 }
 
 export interface AnswerDeltaData {

@@ -98,8 +98,10 @@ chatRouter.post("/stream", async (req: AuthenticatedRequest, res) => {
   const state = { owner: req.currentUser!.id, cancelled: false };
   db.activeTurns.set(turnId, state);
 
-  req.on("close", () => {
-    state.cancelled = true;
+  res.on("close", () => {
+    if (!res.writableEnded) {
+      state.cancelled = true;
+    }
   });
 
   const emit = (type: string, data: unknown) => {
@@ -115,6 +117,8 @@ chatRouter.post("/stream", async (req: AuthenticatedRequest, res) => {
     body.view_as,
   );
 
+  const priorHistory = conversation.messages.slice(0, -1);
+
   try {
     const outcome = await runChatTurn({
       turnId,
@@ -126,6 +130,7 @@ chatRouter.post("/stream", async (req: AuthenticatedRequest, res) => {
       role: identity.role,
       attributes: identity.attributes,
       message: body.message.trim(),
+      history: priorHistory,
       emit,
       isCancelled: () => state.cancelled,
     });

@@ -1,6 +1,6 @@
 import type { ResultData } from "../types";
 
-export type ViewKind = "kpi" | "line" | "bar" | "table";
+export type ViewKind = "kpi" | "line" | "bar" | "pie" | "area" | "table";
 
 export interface ResultShape {
   /** Vista elegida automáticamente. */
@@ -119,7 +119,7 @@ export function detectShape(result: ResultData): ResultShape {
       constants,
       timeAxis: true,
       auto: "line",
-      available: ["line", "bar", "table"],
+      available: ["line", "area", "bar", "table"],
       labelIndex,
       measureIndexes,
     };
@@ -130,7 +130,7 @@ export function detectShape(result: ResultData): ResultShape {
       ...base,
       constants,
       auto: "bar",
-      available: ["bar", "line", "table"],
+      available: ["bar", "pie", "line", "area", "table"],
       labelIndex,
       measureIndexes,
     };

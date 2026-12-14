@@ -212,4 +212,18 @@ describe("ChatPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Consulta rechazada.");
     expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
   });
+
+  it("permite abrir el banco de preguntas desde el compositor y enviar una pregunta", async () => {
+    const calls = stubApi();
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Fuente de datos" })).toHaveValue("ds1"),
+    );
+    const bankBtn = screen.getByRole("button", { name: "Banco de preguntas" });
+    await userEvent.click(bankBtn);
+    expect(bankBtn).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(await screen.findByText("Top 10 productos más vendidos"));
+    expect(await screen.findByText("Vendiste 10.")).toBeInTheDocument();
+    expect(chatBody(calls).message).toBe("Top 10 productos más vendidos");
+  });
 });
