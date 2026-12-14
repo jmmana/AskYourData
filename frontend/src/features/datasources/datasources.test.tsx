@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { setAccessToken } from "@/features/auth/api";
@@ -37,8 +38,20 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function mockApi(options: { admin?: boolean; test?: unknown; list?: Datasource[] } = {}) {
-  const { admin = true, test, list = [ventas, demo] } = options;
+const READY = { model_ready: true, model_error: null };
+const UNREACHABLE =
+  "No se pudo leer el esquema de la base: no se pudo alcanzar la base de datos";
+
+function mockApi(
+  options: {
+    admin?: boolean;
+    test?: unknown;
+    list?: Datasource[];
+    created?: Record<string, unknown>;
+    retry?: Response[];
+  } = {},
+) {
+  const { admin = true, test, list = [ventas, demo], created = READY, retry = [] } = options;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/auth/me"))
       return json({ id: "1", email: "ana@example.com", is_admin: admin });
@@ -49,7 +62,9 @@ function mockApi(options: { admin?: boolean; test?: unknown; list?: Datasource[]
         user: { id: "1", email: "ana@example.com", is_admin: admin },
       });
     if (url.endsWith("/test")) return json(test);
-    if (init?.method === "POST") return json({ ...ventas, id: "nuevo" }, 201);
+    if (url.endsWith("/semantic/auto"))
+      return retry.shift() ?? json({ version: 1, auto_generated: true });
+    if (init?.method === "POST") return json({ ...ventas, id: "nuevo", ...created }, 201);
     if (init?.method === "PATCH") return json(ventas);
     return json(list);
   });
@@ -57,12 +72,22 @@ function mockApi(options: { admin?: boolean; test?: unknown; list?: Datasource[]
   return fetchMock;
 }
 
+function ChatRoute() {
+  const location = useLocation();
+  return <p>Chat abierto: {location.search}</p>;
+}
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <DatasourcesPage />
+        <MemoryRouter initialEntries={["/fuentes-de-datos"]}>
+          <Routes>
+            <Route path="/fuentes-de-datos" element={<DatasourcesPage />} />
+            <Route path="/chat" element={<ChatRoute />} />
+          </Routes>
+        </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -128,27 +153,50 @@ describe("lista de fuentes de datos", () => {
 });
 
 describe("formulario", () => {
-  it("crea una fuente con la ayuda de URL del dialecto elegido", async () => {
+  it("con solo la URL crea la fuente y lleva al chat con ella elegida", async () => {
     const fetchMock = mockApi();
     renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
-    await userEvent.type(screen.getByLabelText("Nombre"), "Mi base");
-    await userEvent.selectOptions(screen.getByLabelText("Dialecto"), "mysql");
-    expect(screen.getByText("mysql+pymysql://askyourdata_ro:***@host:3306/ventas")).toBeInTheDocument();
-
+    // Lo único visible es la URL; el resto está plegado en «Opciones avanzadas».
+    expect(screen.getByLabelText("Nombre")).not.toBeVisible();
     const url = screen.getByLabelText("URL de conexión");
     expect(url).toHaveAttribute("type", "password");
+    expect(url).toHaveAttribute("placeholder", "postgresql://usuario:clave@servidor:5432/base");
     await userEvent.type(url, "mysql+pymysql://u:p@h/ventas");
+    expect(screen.getByText("Motor detectado: MySQL / MariaDB.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Conectar" }));
+
+    expect(await screen.findByText("Chat abierto: ?fuente=nuevo")).toBeInTheDocument();
+    expect(bodyOf(fetchMock, "POST")).toEqual({
+      url: "mysql+pymysql://u:p@h/ventas",
+      execute: false,
+      max_rows: 1000,
+      timeout_seconds: 30,
+      privacy: "schema",
+    });
+  });
+
+  it("las opciones avanzadas permiten nombre, motor y el resto de ajustes", async () => {
+    const fetchMock = mockApi();
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
+    await userEvent.type(screen.getByLabelText("URL de conexión"), "redshift://u:p@h:5439/dev");
+    expect(screen.getByText(/No reconozco el motor «redshift»/)).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Opciones avanzadas"));
+    await userEvent.type(screen.getByLabelText("Nombre"), "Mi base");
+    await userEvent.selectOptions(screen.getByLabelText("Motor"), "postgres");
+    expect(screen.getByText(/Motor elegido en Opciones avanzadas: PostgreSQL/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("switch", { name: "Ejecutar consultas" }));
     await userEvent.selectOptions(screen.getByLabelText("Privacidad"), "samples");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Conectar" }));
 
-    await vi.waitFor(() => expect(bodyOf(fetchMock, "POST")).toBeDefined());
+    await vi.waitFor(() => expect(writeCall(fetchMock, "POST")).toBeDefined());
     expect(bodyOf(fetchMock, "POST")).toEqual({
       name: "Mi base",
-      dialect: "mysql",
-      url: "mysql+pymysql://u:p@h/ventas",
+      dialect: "postgres",
+      url: "redshift://u:p@h:5439/dev",
       execute: true,
       max_rows: 1000,
       timeout_seconds: 30,
@@ -161,11 +209,43 @@ describe("formulario", () => {
     renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
-    await userEvent.type(screen.getByLabelText("Nombre"), "Mi base");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Conectar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Escribe la URL de conexión.");
     expect(writeCall(fetchMock, "POST")).toBeUndefined();
+  });
+
+  it("si no se pudo leer el esquema, lo dice y permite reintentar hasta llegar al chat", async () => {
+    const fetchMock = mockApi({
+      created: { model_ready: false, model_error: UNREACHABLE },
+      retry: [
+        json(
+          { error: { code: "schema_unreadable", message: `${UNREACHABLE} (otra vez)` } },
+          502,
+        ),
+      ],
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
+    await userEvent.type(screen.getByLabelText("URL de conexión"), "postgresql://u:p@h/ventas");
+    await userEvent.click(screen.getByRole("button", { name: "Conectar" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("La fuente quedó guardada, pero aún no se puede preguntar"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(UNREACHABLE);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Reintentar" }));
+    expect(await within(dialog).findByText(/\(otra vez\)/)).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Chat abierto: ?fuente=nuevo")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/datasources/nuevo/semantic/auto",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("al editar muestra la URL enmascarada y no la reenvía si no cambia", async () => {
