@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database, Pencil, Plus, Plug } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,9 +15,11 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import {
   createDatasource,
   listDatasources,
+  retryModel,
   testDatasource,
   updateDatasource,
   type Datasource,
+  type DatasourceCreated,
   type DatasourceInput,
   type TestResult,
 } from "./api";
@@ -26,7 +29,21 @@ import { useI18n } from "@/lib/i18n";
 import { DatasourceForm } from "./DatasourceForm";
 import { TestResultView } from "./TestResultView";
 
-type Editing = { mode: "create" } | { mode: "edit"; datasource: Datasource } | null;
+type Editing =
+  | { mode: "create" }
+  | { mode: "edit"; datasource: Datasource }
+  /** Creada, pero sin modelo: la base no respondió o no se pudo leer su esquema. */
+  | { mode: "notReady"; datasource: Datasource; error: string }
+  | null;
+
+type Saved =
+  | { created: false; datasource: Datasource }
+  | { created: true; datasource: DatasourceCreated };
+
+/** El chat abre con esta fuente elegida (`ChatPage` lee `?fuente=`). */
+function chatPath(datasourceId: string): string {
+  return `/chat?fuente=${encodeURIComponent(datasourceId)}`;
+}
 
 function lastTestText(ds: Datasource, result: TestResult | undefined): string {
   if (result) return result.ok ? "correcta" : "con error";
@@ -42,6 +59,7 @@ export function DatasourcesPage() {
   const { t } = useI18n();
   const isAdmin = user?.is_admin ?? false;
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [editing, setEditing] = useState<Editing>(null);
   // Detalle de la prueba hecha en esta sesión; el resultado guardado llega con la lista.
   const [results, setResults] = useState<Record<string, TestResult>>({});
@@ -50,14 +68,38 @@ export function DatasourcesPage() {
   const query = useQuery({ queryKey: ["datasources"], queryFn: listDatasources });
 
   const save = useMutation({
-    mutationFn: (input: DatasourceInput) =>
+    mutationFn: async (input: DatasourceInput): Promise<Saved> =>
       editing?.mode === "edit"
-        ? updateDatasource(editing.datasource.id, input)
-        : createDatasource(input),
-    onSuccess: async () => {
-      setEditing(null);
+        ? { created: false, datasource: await updateDatasource(editing.datasource.id, input) }
+        : { created: true, datasource: await createDatasource(input) },
+    onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ["datasources"] });
+      if (!saved.created) return setEditing(null);
+      const { datasource } = saved;
+      // Conectar y usar: con el modelo listo se va directo a preguntar.
+      if (datasource.model_ready) {
+        setEditing(null);
+        navigate(chatPath(datasource.id));
+        return;
+      }
+      setEditing({
+        mode: "notReady",
+        datasource,
+        error: datasource.model_error ?? t("datasources.notReady.fallback"),
+      });
     },
+  });
+
+  const retry = useMutation({
+    mutationFn: (id: string) => retryModel(id),
+    onSuccess: (_version, id) => {
+      setEditing(null);
+      navigate(chatPath(id));
+    },
+    onError: (error) =>
+      setEditing((current) =>
+        current?.mode === "notReady" ? { ...current, error: error.message } : current,
+      ),
   });
 
   const test = useMutation({
@@ -82,6 +124,7 @@ export function DatasourcesPage() {
 
   function openEditor(next: Editing) {
     save.reset();
+    retry.reset();
     setEditing(next);
   }
 
@@ -173,13 +216,39 @@ export function DatasourcesPage() {
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editing?.mode === "edit" ? t("datasources.editDialog") : t("datasources.newDialog")}
-            </DialogTitle>
-            <DialogDescription>{t("datasources.urlNote")}</DialogDescription>
-          </DialogHeader>
-          {editing && (
+          {editing?.mode === "notReady" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t("datasources.notReady.title")}</DialogTitle>
+                <DialogDescription>{t("datasources.notReady.desc")}</DialogDescription>
+              </DialogHeader>
+              <Alert variant="errorBox" as="div" className="text-sm">
+                {editing.error}
+              </Alert>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                  {t("datasources.notReady.close")}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={retry.isPending}
+                  onClick={() => retry.mutate(editing.datasource.id)}
+                >
+                  {retry.isPending
+                    ? t("datasources.notReady.retrying")
+                    : t("datasources.notReady.retry")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <DialogHeader>
+              <DialogTitle>
+                {editing?.mode === "edit" ? t("datasources.editDialog") : t("datasources.newDialog")}
+              </DialogTitle>
+              <DialogDescription>{t("datasources.urlNote")}</DialogDescription>
+            </DialogHeader>
+          )}
+          {(editing?.mode === "create" || editing?.mode === "edit") && (
             <DatasourceForm
               key={editing.mode === "edit" ? editing.datasource.id : "nueva"}
               datasource={editing.mode === "edit" ? editing.datasource : undefined}

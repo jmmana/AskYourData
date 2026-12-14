@@ -8,11 +8,13 @@ import uuid
 from datetime import date
 from typing import Annotated, Any
 
+from cryptography.fernet import MultiFernet
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.datasources import get_request_cipher
 from app.api.errors import ApiError
 from app.db.models import Datasource, SemanticModelVersion, User
 from app.db.session import get_session
@@ -26,12 +28,14 @@ from app.engine.summary import plan_for_summary, route_summary
 from app.security.auth import get_current_user, require_admin
 from app.security.grants import GrantError, resolve_access
 from app.security.grants import ViewAs as GrantViewAs
+from app.semantic.auto import AutoModelError, ensure_published_model
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
 router = APIRouter(prefix="/datasources", tags=["vista previa"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 UserDep = Annotated[User, Depends(get_current_user)]
+CipherDep = Annotated[MultiFernet, Depends(get_request_cipher)]
 
 
 class ViewAs(BaseModel):
@@ -119,7 +123,15 @@ def _guard_out(result: GuardResult) -> GuardOut:
     )
 
 
-def load_model(session: Session, datasource_id: uuid.UUID) -> tuple[Datasource, SemanticModel, int]:
+def load_model(
+    session: Session, datasource_id: uuid.UUID, cipher: MultiFernet | None = None
+) -> tuple[Datasource, SemanticModel, int]:
+    """Fuente, modelo vigente y su versión.
+
+    Con `cipher` (solo cuando pregunta un administrador), una fuente sin modelo lo genera desde
+    el esquema de su base (`app.semantic.auto`); si no se puede, el error dice por qué. Sin
+    `cipher`, una fuente sin modelo es 404 como siempre.
+    """
     datasource = session.get(Datasource, datasource_id)
     if datasource is None:
         raise ApiError(404, "datasource_not_found", "La fuente de datos no existe")
@@ -129,6 +141,11 @@ def load_model(session: Session, datasource_id: uuid.UUID) -> tuple[Datasource, 
         .order_by(SemanticModelVersion.version.desc())
         .limit(1)
     ).first()
+    if version is None and cipher is not None:
+        try:
+            version = ensure_published_model(session, datasource, cipher)
+        except AutoModelError as exc:
+            raise ApiError(exc.status_code, exc.code, exc.message) from exc
     if version is None:
         raise ApiError(404, "semantic_model_not_found", "La fuente aún no tiene modelo semántico")
     return datasource, parse_semantic_model(version.model), version.version
@@ -167,9 +184,15 @@ def _period_config(model: SemanticModel) -> PeriodConfig:
 
 @router.post("/{datasource_id}/preview", summary="Métrica y período a SQL, sin IA")
 def preview(
-    datasource_id: uuid.UUID, body: PreviewRequest, session: SessionDep, user: UserDep
+    datasource_id: uuid.UUID,
+    body: PreviewRequest,
+    session: SessionDep,
+    user: UserDep,
+    cipher: CipherDep,
 ) -> PreviewOut:
-    datasource, model, version = load_model(session, datasource_id)
+    datasource, model, version = load_model(
+        session, datasource_id, cipher if user.is_admin else None
+    )
     role, context = resolve_identity(session, user, datasource, model, body.view_as)
 
     period = None
@@ -244,9 +267,13 @@ def preview(
     dependencies=[Depends(require_admin)],
 )
 def validate_sql(
-    datasource_id: uuid.UUID, body: ValidateSqlRequest, session: SessionDep, user: UserDep
+    datasource_id: uuid.UUID,
+    body: ValidateSqlRequest,
+    session: SessionDep,
+    user: UserDep,
+    cipher: CipherDep,
 ) -> ValidateSqlOut:
-    datasource, model, version = load_model(session, datasource_id)
+    datasource, model, version = load_model(session, datasource_id, cipher)
     role, context = resolve_identity(session, user, datasource, model, body.view_as)
     try:
         result = check_sql(body.sql, model, datasource, version, role, context=context)

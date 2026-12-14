@@ -132,6 +132,8 @@ export interface VersionInfo {
   version: number;
   created_by: string | null;
   created_at: string;
+  /** Se generó sola desde el esquema de la base al conectarla. */
+  auto_generated?: boolean;
 }
 
 export interface SemanticVersion extends VersionInfo {

@@ -162,14 +162,39 @@ def test_rol_inexistente_es_422(client: TestClient, datasource_id: str) -> None:
     assert response.status_code == 422
 
 
-def test_fuente_sin_modelo_o_inexistente_es_404(client: TestClient) -> None:
+def test_fuente_inexistente_es_404(client: TestClient) -> None:
+    response = _preview(client, str(uuid.uuid4()), metric="ventas_netas", period="este mes")
+    assert response.status_code == 404
+
+
+def test_fuente_sin_modelo_dice_por_que_no_se_pudo_generar(client: TestClient) -> None:
     created = client.post(
         "/api/v1/datasources",
         json={"name": "Vacía", "dialect": "sqlite", "url": "sqlite:///y.db"},
     ).json()
-    for target in (created["id"], str(uuid.uuid4())):
-        response = _preview(client, target, metric="ventas_netas", period="este mes")
-        assert response.status_code == 404
+    assert created["model_ready"] is False
+
+    response = _preview(client, created["id"], metric="ventas_netas", period="este mes")
+
+    # Un administrador genera el modelo al usar la fuente; aquí la base no existe.
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "schema_unreadable"
+    assert response.json()["error"]["message"].startswith("No se pudo leer el esquema de la base")
+
+
+def test_fuente_sin_modelo_sigue_siendo_404_para_quien_no_administra(
+    client: TestClient,
+) -> None:
+    created = client.post(
+        "/api/v1/datasources",
+        json={"name": "Vacía", "dialect": "sqlite", "url": "sqlite:///y.db"},
+    ).json()
+    app.dependency_overrides[get_current_user] = lambda: User(email="b@b.co", is_admin=False)
+
+    response = _preview(client, created["id"], metric="ventas_netas", period="este mes")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "semantic_model_not_found"
 
 
 def test_validate_sql_acepta_una_consulta_valida_con_filtro_de_rol(

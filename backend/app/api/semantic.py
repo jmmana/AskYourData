@@ -6,10 +6,12 @@ from datetime import datetime
 from pathlib import PurePath
 from typing import Annotated, Any, Literal
 
+from cryptography.fernet import MultiFernet
 from fastapi import APIRouter, Depends, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.api.datasources import get_request_cipher
 from app.api.errors import ApiError
 from app.db.models import Datasource, SemanticModelVersion, User
 from app.db.session import get_session
@@ -18,6 +20,7 @@ from app.llm.privacy import PrivacyGateway, parse_level
 from app.llm.routing import LlmClient, load_router
 from app.security.auth import require_admin
 from app.semantic import store
+from app.semantic.auto import AutoModelError, ensure_published_model
 from app.semantic.importers.ddl import import_ddl
 from app.semantic.importers.dictionary import (
     DictionaryError,
@@ -55,6 +58,9 @@ class VersionInfo(BaseModel):
     version: int
     created_by: uuid.UUID | None
     created_at: datetime
+    auto_generated: bool = Field(
+        default=False, description="Se generó sola desde el esquema de la base al conectarla"
+    )
 
 
 class VersionOut(VersionInfo):
@@ -62,13 +68,16 @@ class VersionOut(VersionInfo):
 
 
 def _info(row: SemanticModelVersion) -> VersionInfo:
-    return VersionInfo(version=row.version, created_by=row.created_by, created_at=row.created_at)
+    return VersionInfo(
+        version=row.version,
+        created_by=row.created_by,
+        created_at=row.created_at,
+        auto_generated=bool(row.auto_generated),
+    )
 
 
 def _out(row: SemanticModelVersion) -> VersionOut:
-    return VersionOut(
-        version=row.version, created_by=row.created_by, created_at=row.created_at, model=row.model
-    )
+    return VersionOut(**_info(row).model_dump(), model=row.model)
 
 
 def _check_datasource(session: Session, datasource_id: uuid.UUID) -> None:
@@ -116,6 +125,26 @@ def put_semantic(
             {"current_version": exc.current_version},
         ) from exc
     return _out(row)
+
+
+@router.post(
+    "/auto",
+    summary="Genera y publica el modelo leyendo el esquema, si la fuente aún no tiene uno",
+    dependencies=ADMIN,
+)
+def auto_semantic(
+    datasource_id: uuid.UUID,
+    session: SessionDep,
+    cipher: Annotated[MultiFernet, Depends(get_request_cipher)],
+) -> VersionInfo:
+    """Reintento de lo que hace crear la fuente. Si ya hay modelo, lo devuelve sin tocarlo."""
+    datasource = session.get(Datasource, datasource_id)
+    if datasource is None:
+        raise ApiError(404, "datasource_not_found", "La fuente de datos no existe")
+    try:
+        return _info(ensure_published_model(session, datasource, cipher))
+    except AutoModelError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
 
 
 @router.get(

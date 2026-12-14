@@ -28,6 +28,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.agent.events import ErrorData, Event
 from app.agent.orchestrator import Orchestrator
@@ -334,7 +335,13 @@ async def chat_stream(
 ) -> StreamingResponse:
     # Todo lo que puede fallar con 4xx pasa antes de abrir el stream.
     datasource_id = _uuid_or_config(body.datasource_id, datasource_uuid)
-    datasource, model, version = load_model(session, datasource_id)
+    # Un administrador que pregunta a una fuente sin modelo lo genera leyendo el esquema: en
+    # un hilo, para que la espera de una base lenta no frene el bucle de eventos.
+    asker = credential.user if isinstance(credential, Caller) else None
+    admin = asker is not None and asker.is_admin
+    datasource, model, version = await run_in_threadpool(
+        load_model, session, datasource_id, cipher if admin else None
+    )
     override = body.provider_override
     role: str | None
     context: dict[str, Any]
@@ -468,7 +475,9 @@ async def chat(
     body: ChatRequest, session: SessionDep, cipher: CipherDep, principal: PrincipalDep
 ) -> dict[str, Any]:
     datasource_id = _uuid_or_config(body.datasource_id, datasource_uuid)
-    datasource, model, version = load_model(session, datasource_id)
+    datasource, model, version = await run_in_threadpool(
+        load_model, session, datasource_id, cipher if principal.is_admin else None
+    )
     role: str | None
     context: dict[str, Any]
     try:

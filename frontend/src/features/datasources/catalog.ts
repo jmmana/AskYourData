@@ -51,6 +51,33 @@ export function dialectLabel(dialect: string): string {
   return DIALECTS.find((d) => d.value === dialect)?.label ?? dialect;
 }
 
+// Igual que el backend (`app/engine/connections.py`): motor de la URL → dialecto.
+const URL_SCHEMES: Record<string, Dialect> = {
+  postgresql: "postgres",
+  postgres: "postgres",
+  mysql: "mysql",
+  mariadb: "mysql",
+  mssql: "tsql",
+  oracle: "oracle",
+  snowflake: "snowflake",
+  bigquery: "bigquery",
+  sqlite: "sqlite",
+};
+
+export const SUPPORTED_SCHEMES =
+  "postgresql://, mysql://, mariadb://, mssql://, oracle://, snowflake://, bigquery://, sqlite:///";
+
+/**
+ * Motor de una URL de conexión mientras se escribe: `null` si todavía no hay `://`,
+ * `{ scheme, dialect: null }` si el motor no es uno de los soportados.
+ */
+export function detectDialect(url: string): { scheme: string; dialect: Dialect | null } | null {
+  const match = /^\s*([A-Za-z][A-Za-z0-9.+-]*):\/\//.exec(url);
+  if (!match) return null;
+  const scheme = match[1].split("+")[0].toLowerCase();
+  return { scheme, dialect: URL_SCHEMES[scheme] ?? null };
+}
+
 // Fuente: docs/SEGURIDAD.md#qué-ve-el-modelo-de-ia
 export const PRIVACY_LEVELS: { value: Privacy; label: string; help: string }[] = [
   {

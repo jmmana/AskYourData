@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
+from pathlib import Path, PurePath
 from typing import Any, Literal
 from urllib.parse import quote
 
@@ -68,6 +69,81 @@ def validate_url(url: str) -> None:
         make_url(url)
     except (ArgumentError, ValueError) as exc:
         raise InvalidUrlError("La URL de conexión no es válida") from exc
+
+
+# Motor de la URL (lo que va antes de `+driver` y de `://`) → dialecto de AskYourData.
+URL_SCHEMES: dict[str, Dialect] = {
+    "postgresql": "postgres",
+    "postgres": "postgres",
+    "mysql": "mysql",
+    "mariadb": "mysql",
+    "mssql": "tsql",
+    "oracle": "oracle",
+    "snowflake": "snowflake",
+    "bigquery": "bigquery",
+    "sqlite": "sqlite",
+}
+SUPPORTED_SCHEMES = (
+    "postgresql://, mysql://, mariadb://, mssql://, oracle://, snowflake://, bigquery:// "
+    "o sqlite:///"
+)
+
+
+class UnknownSchemeError(ValueError):
+    """El motor de la URL no es uno de los soportados (el mensaje solo nombra el motor)."""
+
+
+def normalize_url(url: str) -> str:
+    """``postgres://`` (Heroku, Supabase, Render…) pasa a ``postgresql://``, que SQLAlchemy carga.
+
+    El resto de la URL queda igual, carácter por carácter.
+    """
+    scheme, sep, rest = url.strip().partition("://")
+    backend, plus, driver = scheme.partition("+")
+    if sep and backend.lower() == "postgres":
+        return f"postgresql{plus}{driver}{sep}{rest}"
+    return url.strip()
+
+
+def dialect_from_url(url: str) -> Dialect:
+    """Dialecto según el motor de la URL. ``InvalidUrlError`` o ``UnknownSchemeError`` si no."""
+    validate_url(url)
+    backend = make_url(url).get_backend_name().lower()
+    dialect = URL_SCHEMES.get(backend)
+    if dialect is None:
+        raise UnknownSchemeError(
+            f"No reconozco el motor «{backend}» de la URL: usa {SUPPORTED_SCHEMES}"
+        )
+    return dialect
+
+
+def database_name(url: str) -> str | None:
+    """Nombre de la base según la URL (el archivo, sin extensión, en SQLite); None si no hay."""
+    try:
+        parsed = make_url(url)
+    except (ArgumentError, ValueError):
+        return None
+    database = (parsed.database or "").strip()
+    if parsed.get_backend_name() == "sqlite":
+        stem = PurePath(database).stem if database and database != ":memory:" else ""
+        return stem or None
+    # Snowflake trae `base/esquema`; Oracle con service_name no trae base: se usa el host.
+    first = database.strip("/").split("/", 1)[0]
+    return first or parsed.host or None
+
+
+def missing_sqlite_file(url: str) -> bool:
+    """True si la URL es de un archivo SQLite que no existe (conectarse lo crearía vacío)."""
+    try:
+        parsed = make_url(url)
+    except (ArgumentError, ValueError):
+        return False
+    database = parsed.database or ""
+    if parsed.get_backend_name() != "sqlite" or database in ("", ":memory:"):
+        return False
+    if database.startswith("file:"):  # URI de SQLite: la resuelve el driver
+        return False
+    return not Path(database).is_file()
 
 
 def mask_url(url: str) -> str:

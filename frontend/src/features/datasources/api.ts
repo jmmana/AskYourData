@@ -22,14 +22,23 @@ export interface Datasource {
 }
 
 export interface DatasourceInput {
-  name: string;
-  dialect: Dialect;
+  /** Al crear es opcional: el backend usa el nombre de la base de la URL. */
+  name?: string;
+  /** Al crear es opcional: el backend lo deduce del motor de la URL. */
+  dialect?: Dialect;
   /** En una edición solo se envía si la persona escribió una URL nueva. */
   url?: string;
   execute: boolean;
   max_rows: number;
   timeout_seconds: number;
   privacy: Privacy;
+}
+
+/** Respuesta de crear: la fuente y si su modelo semántico quedó listo para preguntar. */
+export interface DatasourceCreated extends Datasource {
+  model_ready: boolean;
+  /** Por qué no se pudo leer el esquema (sin URL ni credenciales). */
+  model_error: string | null;
 }
 
 export interface TestResult {
@@ -72,8 +81,13 @@ export function listDatasources(): Promise<Datasource[]> {
   return request<Datasource[]>("");
 }
 
-export function createDatasource(input: DatasourceInput): Promise<Datasource> {
-  return request<Datasource>("", { method: "POST", body: JSON.stringify(input) });
+export function createDatasource(input: DatasourceInput): Promise<DatasourceCreated> {
+  return request<DatasourceCreated>("", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Vuelve a leer el esquema y publica el modelo si la fuente aún no tiene uno. */
+export function retryModel(id: string): Promise<{ version: number; auto_generated: boolean }> {
+  return request(`/${id}/semantic/auto`, { method: "POST" });
 }
 
 export function updateDatasource(id: string, input: DatasourceInput): Promise<Datasource> {
