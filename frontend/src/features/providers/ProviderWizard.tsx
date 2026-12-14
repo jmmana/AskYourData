@@ -78,7 +78,7 @@ const TASK_STYLE: Record<Task, { icon: typeof Database; bg: string; fg: string }
   suggest: {
     icon: Lightbulb,
     bg: "bg-amber-50 border-amber-200/80 dark:bg-amber-950/40 dark:border-amber-800/60",
-    fg: "text-amber-600 dark:text-amber-300",
+    fg: "text-amber-700 dark:text-amber-300",
   },
 };
 
@@ -854,19 +854,26 @@ export function ProviderWizard({
               Anterior
             </Button>
 
-            <div className="flex items-center gap-2" aria-label="Progreso de pasos">
+            <div className="flex items-center" aria-label="Progreso de pasos">
               {STEPS.map((s) => (
+                // Área pulsable de 24 px (WCAG 2.2 target-size); el punto visible sigue siendo pequeño.
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => onStepChange(s.id)}
                   aria-label={`Ir al paso ${s.id}: ${s.title}`}
-                  className={`size-2.5 rounded-full transition-colors ${
-                    s.id === activeStep
-                      ? "bg-primary"
-                      : "bg-muted-foreground/30 hover:bg-muted-foreground/60"
-                  }`}
-                />
+                  aria-current={s.id === activeStep ? "step" : undefined}
+                  className="flex size-6 items-center justify-center rounded-full"
+                >
+                  <span
+                    aria-hidden
+                    className={`size-2.5 rounded-full transition-colors ${
+                      s.id === activeStep
+                        ? "bg-primary"
+                        : "bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
 
