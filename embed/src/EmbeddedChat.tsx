@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Composer } from "@/features/chat/Composer";
 import { Exchange } from "@/features/chat/Exchange";
 import type { ResultFormat } from "@/features/chat/Exchange";
+import { requestedViews } from "@/features/chat/rebuild";
 import type { TurnState } from "@/features/chat/turnReducer";
 import { useTurn } from "@/features/chat/useTurn";
 import { MESSAGES } from "./i18n";
@@ -170,6 +171,12 @@ export function EmbeddedChat({
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [state, history, question]);
 
+  // La vista pedida puede venir de la pregunta que abrió una cadena de aclaraciones.
+  const views = useMemo(
+    () => requestedViews(question === null ? history : [...history, { question, turn: state }]),
+    [history, question, state],
+  );
+
   const suggestions = suggestedQuestions?.length ? suggestedQuestions : [text.defaultSuggestion];
   const empty = question === null && history.length === 0;
   const exchangeProps = { format, showSql, showReasoning, thinkingLabel: text.thinking };
@@ -198,11 +205,19 @@ export function EmbeddedChat({
                 key={index}
                 question={message.question}
                 turn={message.turn}
+                requestedView={views[index]}
                 {...exchangeProps}
               />
             ))}
             {question !== null && (
-              <Exchange question={question} turn={state} onOption={ask} live {...exchangeProps} />
+              <Exchange
+                question={question}
+                turn={state}
+                onOption={ask}
+                requestedView={views[history.length]}
+                live
+                {...exchangeProps}
+              />
             )}
           </div>
         )}

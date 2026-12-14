@@ -1,9 +1,10 @@
 import importlib
 import json
+import logging
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from opentelemetry.sdk.trace import TracerProvider
@@ -14,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.agent.answer import escape_data as _escape_data
 from app.agent.events import Event, Step
-from app.agent.orchestrator import Orchestrator
+from app.agent.orchestrator import _INTENTS, Orchestrator
+from app.agent.plan import Intent
 from app.db.models import Base, Conversation, Datasource, Message, QueryRun
 from app.db.session import make_engine
 from app.demo.seed import generar
@@ -833,3 +835,205 @@ def test_cerrar_el_turno_durante_el_analisis_guarda_lo_ya_emitido(
     message = session.scalars(select(Message).where(Message.role == "assistant")).one()
     stored = [e["type"] for e in message.events or []]
     assert "answer" in stored and "analysis" not in stored and "turn.completed" not in stored
+
+
+# --------------------------------------------------------------------------- detalle de los pasos
+# Quien lee los pasos es gente de negocio: frases cortas, sin códigos internos, tablas ni reglas.
+
+JERGA = ("_", "regla", "granularidad", "SQL", "ADR", "«")
+
+
+def _details(events: list[Event]) -> dict[tuple[str, str], str]:
+    return {
+        (e.data.id, e.data.status): e.data.detail
+        for e in events
+        if isinstance(e.data, Step) and e.data.detail is not None
+    }
+
+
+def _sin_jerga(details: dict[tuple[str, str], str]) -> None:
+    for key, detail in details.items():
+        assert len(detail) <= 90, (key, detail)
+        for word in JERGA:
+            assert word not in detail, (key, detail)
+
+
+def test_los_pasos_de_una_metrica_hablan_en_lenguaje_de_negocio(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(METRIC_PLAN, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
+
+    details = _details(events)
+    assert details[("understand", "done")] == "Pregunta por una cifra"
+    assert details[("verify", "done")] == "Ventas netas"
+    assert details[("build", "done")] == (
+        "Usa el resumen diario: el mensual no incluye el mes en curso"
+    )
+    assert details[("guard", "done")] == "Consulta revisada: solo lee datos permitidos"
+    _sin_jerga(details)
+    # Lo técnico no se pierde: la tabla resumida sigue en el evento `sql` y en la auditoría.
+    assert _of(events, "sql")[0]["summary_table"] == "ventas_diarias"
+    assert session.scalars(select(QueryRun)).one().summary_table == "ventas_diarias"
+
+
+def test_el_motivo_tecnico_del_enrutamiento_queda_en_el_log(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(METRIC_PLAN, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+    caplog.set_level(logging.INFO, logger="app.agent.orchestrator")
+
+    _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
+
+    assert "Se usa ventas_diarias" in caplog.text
+    assert "ventas_mensuales no incluye el mes en curso (regla 5)" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("plan", "expected"),
+    [
+        (METRIC_PLAN, "Pregunta por una cifra"),
+        ({"intent": "sql", "sql": "SELECT COUNT(*) AS n FROM facturas"}, "Necesita una consulta"),
+        (
+            {"intent": "clarify", "clarification": {"question": "¿Qué período?"}},
+            "Falta un dato para responder",
+        ),
+        ({"intent": "explain", "answer": "Es el valor medio."}, "Pide una explicación"),
+        ({"intent": "out_of_scope", "answer": "No sé de eso."}, "No se puede responder"),
+    ],
+)
+def test_entender_describe_la_intencion_sin_el_codigo_interno(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    plan: dict[str, Any],
+    expected: str,
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(plan, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Una pregunta")
+
+    detail = _details(events)[("understand", "done")]
+    assert detail.startswith(expected)
+    assert detail != plan["intent"]
+    _sin_jerga(_details(events))
+
+
+def test_todas_las_intenciones_tienen_frase() -> None:
+    assert set(get_args(Intent)) == set(_INTENTS)
+
+
+def test_responder_una_aclaracion_se_dice_sin_jerga(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    sin_periodo = {"intent": "metric", "metric": "ventas_netas"}
+    gateway = _gateway(sin_periodo, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+    assert "clarification" in _types(_turn(orchestrator, conversation, "¿Cuánto vendí?"))
+
+    events = _turn(orchestrator, conversation, "Este mes")
+
+    assert "result" in _types(events)
+    details = _details(events)
+    assert details[("understand", "done")] == "Completa la pregunta anterior con tu respuesta"
+    _sin_jerga(details)
+
+
+def test_comparar_dice_que_datos_usa_sin_nombres_de_tablas(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    events, _, _ = _compara(session, model, demo_url, query_executor, _gateway(COMPARA, "Listo."))
+
+    details = _details(events)
+    assert details[("compare", "done")] == "Usa el resumen diario en los dos períodos"
+    _sin_jerga(details)
+
+
+def test_reintento_del_plan_no_muestra_el_error_interno(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(DATE_FILTER_PLAN, METRIC_PLAN, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
+
+    details = _details(events)
+    assert details[("replan", "warning")] == (
+        "La primera interpretación no encajaba con los datos: se reintenta"
+    )
+    _sin_jerga(details)
+
+
+def test_reparar_sql_libre_no_muestra_el_mensaje_del_guardian(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, privacy="schema")
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(
+        {"intent": "sql", "sql": "SELECT COUNT(*) FROM tabla_que_no_existe"},
+        "```sql\nSELECT COUNT(*) AS n FROM facturas\n```",
+    )
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas hay?")
+
+    details = _details(events)
+    assert details[("guard", "warning")] == (
+        "La consulta no pasó la revisión de seguridad: se intenta corregir"
+    )
+    _sin_jerga(details)
+
+
+def test_reparar_sql_libre_tras_un_error_de_la_base_no_lo_muestra(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, privacy="schema")
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(
+        {"intent": "sql", "sql": "SELECT columna_que_no_existe FROM facturas"},
+        "SELECT COUNT(*) AS n FROM facturas",
+    )
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas hay?")
+
+    details = _details(events)
+    assert details[("execute", "warning")] == (
+        "La base de datos rechazó la consulta: se intenta corregir"
+    )
+    _sin_jerga(details)
+
+
+def test_modo_solo_sql_lo_dice_sin_jerga(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, execute=False)
+    conversation = _conversation(session, datasource)
+    orchestrator = _orchestrator(
+        session, model, datasource, _gateway(METRIC_PLAN), demo_url, query_executor
+    )
+
+    events = _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
+
+    details = _details(events)
+    assert details[("execute", "warning")] == "Esta fuente no ejecuta consultas"
+    _sin_jerga(details)

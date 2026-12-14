@@ -60,7 +60,7 @@ from app.agent.events import (
     UsageData,
 )
 from app.agent.free_sql import RepairError, repair_sql
-from app.agent.plan import Plan
+from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, plan_question
 from app.db.models import Conversation, Datasource, Message, QueryRun, User
 from app.engine.builder import BuilderError, OrderTerm, build_sql
@@ -110,6 +110,25 @@ _LABELS = {
     "execute": "Ejecutando la consulta",
     "answer": "Redactando la respuesta",
 }
+
+# Detalles de los pasos: frases cortas para quien pregunta, sin códigos internos, nombres de
+# tablas, reglas ni mensajes de la base. Lo técnico va al plan, a `QUERY_RUN` o al log.
+_INTENTS: dict[Intent, str] = {
+    "metric": "Pregunta por una cifra",
+    "sql": "Necesita una consulta a la medida",
+    "clarify": "Falta un dato para responder",
+    "explain": "Pide una explicación",
+    "out_of_scope": "No se puede responder con estos datos",
+}
+_RESUMED = "Completa la pregunta anterior con tu respuesta"
+_NO_PERIOD = "Esta cifra no depende de un período"
+_GUARD_OK = "Consulta revisada: solo lee datos permitidos"
+_REPLAN = "La primera interpretación no encajaba con los datos: se reintenta"
+_REPAIR_PROBLEM = {
+    "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
+    "execute": "La base de datos rechazó la consulta: se intenta corregir",
+}
+_SQL_ONLY = "Esta fuente no ejecuta consultas"
 
 
 # --------------------------------------------------------------------------- control interno
@@ -487,7 +506,7 @@ class Orchestrator:
         if plan is None:
             plan = yield from self._understand(t)
         else:
-            yield _step("understand", "done", "Retomando el plan pendiente")
+            yield _step("understand", "done", _RESUMED)
         if plan.reasoning.strip():
             yield Event(Reasoning(text=plan.reasoning.strip()))
         if plan.intent in ("explain", "out_of_scope"):
@@ -531,7 +550,7 @@ class Orchestrator:
         t.plan = result.plan.model_dump(mode="json")
         for notice in self._notices(llm):
             yield _step("understand", "warning", notice)
-        yield _step("understand", "done", result.plan.intent)
+        yield _step("understand", "done", _INTENTS[result.plan.intent])
         return result.plan
 
     def _cap_clarification(self, t: _Turn, plan: Plan) -> Plan:
@@ -585,7 +604,7 @@ class Orchestrator:
         if period is not None:
             yield _step("period", "done", period.label)
         else:
-            yield _step("period", "done", "La métrica no necesita período")
+            yield _step("period", "done", _NO_PERIOD)
 
         yield _step("build", "running")
         decision = route_summary(
@@ -607,7 +626,8 @@ class Orchestrator:
         except BuilderError as exc:
             raise _Fail("build", "invalid_plan", exc.message) from exc
         t.tables = [decision.table or verified.metric.table]
-        yield _step("build", "done", decision.reason)
+        logger.info("Enrutamiento a tablas resumidas: %s", decision.reason)
+        yield _step("build", "done", decision.explanation)
 
         filters = self._filters_applied(verified, period)
         t.sql_candidate = query.sql
@@ -628,7 +648,7 @@ class Orchestrator:
             guarded = self._validate(t, query.sql)
             if not guarded.allowed:
                 raise self._rejection(guarded)
-            yield _step("guard", "done", "SQL validado")
+            yield _step("guard", "done", _GUARD_OK)
             assert guarded.sql is not None
             yield self._sql_event(t, guarded.sql, period, verified.metric.name)
             yield from self._execute(t, guarded.sql, outcome)
@@ -636,7 +656,8 @@ class Orchestrator:
 
     def _replan(self, t: _Turn, plan: Plan, fail: _Fail) -> Generator[Event, None, Plan]:
         """Un solo reintento: el planificador recibe el plan rechazado y el error exacto."""
-        yield _step("replan", "warning", fail.message)
+        logger.info("Plan rechazado al verificar, se pide otro: %s", fail.message)
+        yield _step("replan", "warning", _REPLAN)
         llm = self._llm("planner")
         try:
             result = plan_question(
@@ -769,7 +790,8 @@ class Orchestrator:
             [comparison.period.label, comparison.value],
             [comparison.previous_period.label, comparison.previous_value],
         ]
-        yield _step("compare", "done", comparison.summary_reason)
+        logger.info("Enrutamiento a tablas resumidas: %s", comparison.summary_reason)
+        yield _step("compare", "done", comparison.summary_explanation)
         yield self._sql_event(t, guarded_sql[comparison.sql], period, verified.metric.name)
         yield Event(
             ResultData(
@@ -796,7 +818,7 @@ class Orchestrator:
             guarded = self._validate(t, sql)
             if guarded.allowed:
                 assert guarded.sql is not None
-                yield _step("guard", "done", "SQL validado")
+                yield _step("guard", "done", _GUARD_OK)
                 yield self._sql_event(t, guarded.sql, None)
                 try:
                     yield from self._execute(t, guarded.sql, outcome)
@@ -809,7 +831,9 @@ class Orchestrator:
                 if repaired or guarded.user_config_problem:
                     raise self._rejection(guarded)
                 stage, problem = "guard", "; ".join(v.message for v in guarded.violations)
-            yield _step(stage, "warning", problem)
+            # El paso muestra una frase; el mensaje exacto va a la reparación y al log.
+            logger.info("Se repara el SQL de la IA (etapa %s): %s", stage, problem)
+            yield _step(stage, "warning", _REPAIR_PROBLEM[stage])
             yield _step("repair", "running")
             sql = self._repair(t, sql, problem)
             for notice in t.fallbacks:
@@ -912,7 +936,7 @@ class Orchestrator:
         assert t.run is not None
         if not self.datasource.execute:
             outcome.executed = False
-            yield _step("execute", "warning", "La fuente está en modo «solo SQL»: no se ejecutó")
+            yield _step("execute", "warning", _SQL_ONLY)
             return
         yield _step("execute", "running")
         try:
