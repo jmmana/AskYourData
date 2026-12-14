@@ -104,10 +104,13 @@ def _paid_invoices(path: Path) -> int:
 def test_con_solo_la_url_ya_se_puede_preguntar(
     client: TestClient, factory: sessionmaker[Session], customer_db: Path
 ) -> None:
+    expected = _paid_invoices(customer_db)
     created = client.post("/api/v1/datasources", json={"url": f"sqlite:///{customer_db}"})
     assert created.status_code == 201, created.text
     source = created.json()
     assert source["model_ready"] is True
+    # Por defecto ejecuta: solo lectura, con `max_rows` y `timeout_seconds`.
+    assert source["execute"] is True
     _provider(factory, PLAN_SQL)
 
     turn = _ask(client, source["id"], "¿Cuántas facturas pagadas hay?")
@@ -119,29 +122,27 @@ def test_con_solo_la_url_ya_se_puede_preguntar(
     assert body["sql"]["origin"] == "llm"
     assert body["sql"]["sql"].upper().startswith("SELECT COUNT(*)")
     assert "LIMIT" in body["sql"]["sql"].upper()  # el guardián puso el límite de filas
-    # La fuente se creó con los valores por defecto: modo «solo SQL».
-    assert "result" not in body
-    assert body["answer"] == (
-        "Armé y validé la consulta, pero esta fuente no ejecuta consultas. Revisa el SQL."
-    )
+    assert body["result"]["rows"] == [[expected]]
+    # Privacidad «solo esquema» (por defecto): la IA no ve la cifra; la respuesta no usa IA.
+    assert body["answer"] == f"Resultado: {expected:,}.".replace(",", ".")
 
 
-def test_ejecuta_y_responde_con_el_resultado_sin_metricas(
+def test_con_execute_false_solo_entrega_el_sql(
     client: TestClient, factory: sessionmaker[Session], customer_db: Path
 ) -> None:
-    expected = _paid_invoices(customer_db)
     url = f"sqlite:///{customer_db}"
-    created = client.post(
-        "/api/v1/datasources", json={"url": url, "execute": True, "privacy": "aggregates"}
-    ).json()
+    created = client.post("/api/v1/datasources", json={"url": url, "execute": False}).json()
     assert created["model_ready"] is True
-    _provider(factory, PLAN_SQL, f"Hay {expected} facturas pagadas.")
+    _provider(factory, PLAN_SQL)
 
     body = _ask(client, created["id"], "¿Cuántas facturas pagadas hay?").json()
 
     assert body["status"] == "answered", body
-    assert body["result"]["rows"] == [[expected]]
-    assert body["answer"] == f"Hay {expected} facturas pagadas."
+    assert body["sql"]["sql"].upper().startswith("SELECT COUNT(*)")
+    assert "result" not in body
+    assert body["answer"] == (
+        "Armé y validé la consulta, pero esta fuente no ejecuta consultas. Revisa el SQL."
+    )
 
 
 def test_una_relacion_leida_de_las_llaves_permite_unir_tablas(

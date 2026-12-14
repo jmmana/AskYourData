@@ -59,7 +59,11 @@ class DatasourceCreate(BaseModel):
         default=None, description="Por defecto, el del motor de la URL (`postgresql://`…)"
     )
     url: Annotated[str, Field(min_length=1)]
-    execute: bool = False
+    execute: bool = Field(
+        default=True,
+        description="Ejecuta las consultas (solo lectura, con `max_rows` y `timeout_seconds`); "
+        "`false` solo genera el SQL",
+    )
     max_rows: MaxRows = 1000
     timeout_seconds: TimeoutSeconds = 30
     privacy: Privacy = "schema"

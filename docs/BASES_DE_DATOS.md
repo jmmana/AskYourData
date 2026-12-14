@@ -106,4 +106,5 @@ Recomendaciones:
 - Tiempo máximo por consulta (`timeout_seconds` de la fuente) y tope de filas (`max_rows`); si el resultado se recorta, la interfaz lo dice.
 - Un *pool* de conexiones por fuente, con verificación previa (`pool_pre_ping`).
 - Los valores se serializan a JSON con tipos estables: decimales como texto exacto, fechas en ISO 8601.
+- Las fuentes nuevas ejecutan por defecto (`execute: true`), con estos límites: solo lectura, `max_rows` 1000 y `timeout_seconds` 30. Quien conecta los ve en una línea bajo la URL («Solo lectura · hasta 1000 filas · 30 s por consulta») y los cambia en «Opciones avanzadas». En el chat, llegar a un límite se avisa como límite de la fuente, y una consulta que supera el tiempo no se reintenta.
 - Una fuente con `execute: false` funciona en **modo solo SQL**: genera y valida la consulta, pero no la ejecuta. Útil para empezar sin dar acceso a la base.

@@ -170,7 +170,7 @@ describe("formulario", () => {
     expect(await screen.findByText("Chat abierto: ?fuente=nuevo")).toBeInTheDocument();
     expect(bodyOf(fetchMock, "POST")).toEqual({
       url: "mysql+pymysql://u:p@h/ventas",
-      execute: false,
+      execute: true,
       max_rows: 1000,
       timeout_seconds: 30,
       privacy: "schema",
@@ -197,11 +197,32 @@ describe("formulario", () => {
       name: "Mi base",
       dialect: "postgres",
       url: "redshift://u:p@h:5439/dev",
-      execute: true,
+      execute: false,
       max_rows: 1000,
       timeout_seconds: 30,
       privacy: "samples",
     });
+  });
+
+  it("muestra los límites a la vista y «Cambiar» abre las opciones avanzadas", async () => {
+    mockApi();
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Nueva fuente/ }));
+    expect(
+      screen.getByText("Solo lectura · hasta 1000 filas · 30 s por consulta"),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Máximo de filas")).not.toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cambiar" }));
+    expect(screen.getByLabelText("Máximo de filas")).toBeVisible();
+
+    await userEvent.clear(screen.getByLabelText("Máximo de filas"));
+    await userEvent.type(screen.getByLabelText("Máximo de filas"), "500");
+    expect(screen.getByText("Solo lectura · hasta 500 filas · 30 s por consulta")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("switch", { name: "Ejecutar consultas" }));
+    expect(screen.getByText("Solo genera el SQL: no ejecuta nada en la base")).toBeVisible();
   });
 
   it("valida antes de enviar", async () => {

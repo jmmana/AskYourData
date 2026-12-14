@@ -73,8 +73,9 @@ export async function getSemanticChatContext(datasourceId: string): Promise<Sema
     const data = (await response.json()) as SemanticOut;
     return {
       format: {
-        locale: data.model?.settings?.locale,
-        currency: data.model?.settings?.currency,
+        // Un modelo recién conectado no define formato: `null` pasa a «sin valor».
+        locale: data.model?.settings?.locale ?? undefined,
+        currency: data.model?.settings?.currency ?? undefined,
       },
       roles: (data.model?.security?.roles ?? []).map((role) => role.name),
       tables: data.model?.tables ?? [],

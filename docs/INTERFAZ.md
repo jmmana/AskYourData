@@ -152,7 +152,7 @@ Al elegir un proveedor se abre un panel lateral con el **formulario generado des
 | Error de la base | Mensaje del motor resumido, el SQL y la opción de reintentar |
 | Respaldo de proveedor | Aviso discreto: «Claude no respondió; usé DeepSeek» |
 | Modo solo SQL | El SQL validado con botón copiar y una nota: «Esta fuente no ejecuta consultas» |
-| Resultado recortado | «Mostrando las primeras 1 000 filas; hay más. Las descargas incluyen solo estas filas: filtra o acota la pregunta para ver el resto» |
+| Resultado recortado | «Se muestran 1000 filas, el límite de esta fuente. Las descargas incluyen solo estas filas: filtra o agrupa la pregunta para ver menos» |
 
 ### Descarga de resultados grandes
 
