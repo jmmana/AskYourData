@@ -60,6 +60,22 @@ describe("selectView", () => {
   it("una fila con varias columnas sin comparación → tabla", () => {
     expect(selectView(result(["a", "b"], [[1, 2]]))).toBe("table");
   });
+
+  it("dos o más dimensiones → tabla, con los gráficos aún disponibles", () => {
+    const r = result(
+      ["nombre", "canal", "total"],
+      [["Bogotá Andino", "MAYORISTA", "50198644169.00"], ["Bogotá Andino", "TIENDA", "24807596135.00"]],
+    );
+    expect(selectView(r)).toBe("table");
+    expect(detectShape(r).available).toEqual(["bar", "pie", "line", "area", "table"]);
+
+    const overTime = result(
+      ["mes", "canal", "ventas"],
+      [["2026-01-01", "TIENDA", 1], ["2026-01-01", "WEB", 2], ["2026-02-01", "TIENDA", 3]],
+    );
+    expect(selectView(overTime)).toBe("table");
+    expect(detectShape(overTime).available).toContain("line");
+  });
 });
 
 describe("ResultView con tiempo constante", () => {
@@ -237,5 +253,48 @@ describe("ResultView", () => {
     await user.click(screen.getByRole("button", { name: /Ver tabla de datos \(2\)/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("FV-0001")).toBeInTheDocument();
+  });
+});
+
+describe("ResultView: vista pedida en la pregunta", () => {
+  const byStore = result(["sucursal", "ventas"], [["Norte", 5], ["Sur", 20]]);
+
+  it("empieza en la vista pedida y deja cambiarla", async () => {
+    const user = userEvent.setup();
+    render(<ResultView result={byStore} requestedView="table" locale="en-US" />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Barras" }));
+    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("preferred_view del servidor gana a la vista pedida", async () => {
+    render(
+      <ResultView result={{ ...byStore, preferred_view: "pie" }} requestedView="table" locale="en-US" />,
+    );
+    expect(await screen.findByRole("img", { name: /torta/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("ignora una vista pedida que el resultado no admite", () => {
+    render(<ResultView result={result(["ventas"], [[450]])} requestedView="pie" locale="en-US" />);
+    expect(screen.getByRole("button", { name: "Tarjeta" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("con dos dimensiones empieza en la tabla y el gráfico sigue a mano", async () => {
+    const user = userEvent.setup();
+    render(
+      <ResultView
+        result={result(
+          ["nombre", "canal", "total"],
+          [["Bogotá Andino", "MAYORISTA", 50], ["Bogotá Andino", "TIENDA", 24], ["Cali", "TIENDA", 9]],
+        )}
+        locale="en-US"
+      />,
+    );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Barras" }));
+    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
   });
 });

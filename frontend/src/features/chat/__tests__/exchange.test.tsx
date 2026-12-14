@@ -48,4 +48,63 @@ describe("Exchange", () => {
     await userEvent.click(screen.getByRole("button", { name: "Tabla", pressed: false }));
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
+
+  it("empieza en la tabla cuando la pregunta la pide", async () => {
+    const turn = events.reduce(turnReducer, initialTurnState);
+    render(
+      <I18nProvider>
+        <Exchange
+          question="Muéstrame la tabla de ventas por sucursal"
+          turn={turn}
+          format={{ metricLabels: {} }}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("img", { name: /barras/ })).not.toBeInTheDocument();
+  });
+
+  it("la vista ya resuelta (p. ej. desde las aclaraciones previas) se impone a la pregunta", () => {
+    const turn = events.reduce(turnReducer, initialTurnState);
+    render(
+      <I18nProvider>
+        <Exchange question="Este año" turn={turn} format={{ metricLabels: {} }} requestedView="table" />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("pinta el Markdown de la respuesta sin mostrar los asteriscos", () => {
+    const answered: TurnAction[] = [
+      ...events.slice(0, 1),
+      { type: "answer", data: { text: "Por canal:\n\n**MAYORISTA:** 50\n**TIENDA:** 24" } },
+    ];
+    const turn = answered.reduce(turnReducer, initialTurnState);
+    const { container } = render(
+      <I18nProvider>
+        <Exchange question="Ventas por canal" turn={turn} format={{ metricLabels: {} }} />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("MAYORISTA:").tagName).toBe("STRONG");
+    expect(container.querySelector("article")?.textContent).not.toContain("**");
+  });
+
+  it("la pregunta de aclaración también se pinta con Markdown", () => {
+    const clarifying: TurnAction[] = [
+      ...events.slice(0, 1),
+      {
+        type: "clarification",
+        data: { question: "¿De **qué** periodo?", options: ["Este mes", "Este año"], slot: "period" },
+      },
+    ];
+    const turn = clarifying.reduce(turnReducer, initialTurnState);
+    render(
+      <I18nProvider>
+        <Exchange question="¿Cuánto vendí?" turn={turn} format={{ metricLabels: {} }} live />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("qué").tagName).toBe("STRONG");
+    expect(screen.getByRole("group", { name: "¿De qué periodo?" })).toBeInTheDocument();
+  });
 });

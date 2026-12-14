@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { AnalysisCard } from "./AnalysisCard";
 import { Clarification } from "./Clarification";
+import { Markdown } from "./Markdown";
 import { Reasoning } from "./Reasoning";
+import { requestedView as viewFromQuestion } from "./results/requestedView";
 import { ResultView } from "./results/ResultView";
+import type { ViewKind } from "./results/shape";
 import { SqlDialog } from "./SqlDialog";
 import type { TurnState } from "./turnReducer";
 
@@ -25,6 +28,11 @@ interface ExchangeProps {
   showSql?: boolean;
   showReasoning?: boolean;
   thinkingLabel?: string;
+  /**
+   * Vista que pidió la persona, ya resuelta con las aclaraciones previas (`requestedViews`). Sin
+   * ella se usa la que pida la propia pregunta.
+   */
+  requestedView?: ViewKind | null;
 }
 
 /** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (una vista a la vez, con selector) y, al final, el SQL. */
@@ -38,6 +46,7 @@ export function Exchange({
   showSql = true,
   showReasoning = true,
   thinkingLabel,
+  requestedView,
 }: ExchangeProps) {
   const { t } = useI18n();
   const text = turn.answer || turn.clarification?.question || "";
@@ -56,8 +65,15 @@ export function Exchange({
           {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
-      {text && <p className="whitespace-pre-wrap">{text}</p>}
-      {turn.result && <ResultView result={turn.result} sql={turn.sql} {...format} />}
+      {text && <Markdown text={text} />}
+      {turn.result && (
+        <ResultView
+          result={turn.result}
+          sql={turn.sql}
+          requestedView={requestedView === undefined ? viewFromQuestion(question) : requestedView}
+          {...format}
+        />
+      )}
       <AnalysisCard turn={turn} />
       {live && turn.status === "clarifying" && turn.clarification && (
         <Clarification

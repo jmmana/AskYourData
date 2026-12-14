@@ -25,6 +25,8 @@ interface ResultViewProps {
   metricLabels?: Record<string, string>;
   locale?: string;
   currency?: string | null;
+  /** Vista que pidió la persona en la pregunta (ver `requestedView`). */
+  requestedView?: ViewKind | null;
 }
 
 const VIEW_LABEL: Record<ViewKind, { key: TranslationKey; icon: ReactNode }> = {
@@ -42,6 +44,7 @@ export function ResultView({
   metricLabels = {},
   locale = DEFAULT_LOCALE,
   currency,
+  requestedView,
 }: ResultViewProps) {
   const { t } = useI18n();
   const shape = detectShape(result);
@@ -49,11 +52,12 @@ export function ResultView({
   const [gridOpen, setGridOpen] = useState(false);
   const [gridTab, setGridTab] = useState<"summary" | "detail">("summary");
 
-  const preferred =
-    result.preferred_view && shape.available.includes(result.preferred_view)
-      ? result.preferred_view
-      : null;
-  const view = chosen && shape.available.includes(chosen) ? chosen : preferred ?? shape.auto;
+  // Orden: lo que elige la persona con el selector, la vista que propone el servidor, la que pidió
+  // en la pregunta y, por último, la automática según la forma del resultado.
+  const usable = (kind: ViewKind | null | undefined) =>
+    kind && shape.available.includes(kind) ? kind : null;
+  const view =
+    usable(chosen) ?? usable(result.preferred_view) ?? usable(requestedView) ?? shape.auto;
   const options = { locale, currency };
 
   if (result.rows.length === 0) {
