@@ -1,6 +1,8 @@
 import type { StoredMessage } from "./api";
+import { requestedView } from "./results/requestedView";
+import type { ViewKind } from "./results/shape";
 import { initialTurnState, turnReducer } from "./turnReducer";
-import type { TurnState } from "./turnReducer";
+import type { TurnState, TurnStatus } from "./turnReducer";
 import { TURN_EVENT_TYPES } from "./types";
 import type { TurnEvent } from "./types";
 
@@ -44,4 +46,25 @@ export function messagesFromStored(messages: StoredMessage[]): Message[] {
     result.push({ question: message.content, turn });
   });
   return result;
+}
+
+/**
+ * Vista pedida para cada intercambio de una conversación. Si su pregunta no pide ninguna, se busca
+ * hacia atrás en los turnos inmediatamente anteriores que terminaron en aclaración: en «Muéstrame la
+ * tabla de ventas…» → «Ventas netas» → «Este año», el resultado llega con la pregunta «Este año»,
+ * pero la tabla se pidió al empezar. La cadena se corta en el primer turno que no fue aclaración; si
+ * varias preguntas de la cadena piden vista, gana la más reciente.
+ */
+export function requestedViews(
+  messages: { question: string; turn: { status: TurnStatus } }[],
+): (ViewKind | null)[] {
+  const own = messages.map((message) => requestedView(message.question));
+  return own.map((view, index) => {
+    if (view) return view;
+    for (let before = index - 1; before >= 0; before--) {
+      if (messages[before].turn.status !== "clarifying") break;
+      if (own[before]) return own[before];
+    }
+    return null;
+  });
 }

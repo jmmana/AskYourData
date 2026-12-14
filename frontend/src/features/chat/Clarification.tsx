@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { markdownToPlainText } from "./parseMarkdown";
 
 interface ClarificationProps {
   question: string;
@@ -56,7 +57,7 @@ export function Clarification({ question, options, onSelect }: ClarificationProp
     <div
       ref={group}
       role="group"
-      aria-label={question || "Aclaración"}
+      aria-label={markdownToPlainText(question) || "Aclaración"}
       onKeyDown={onKeyDown}
       className="flex flex-wrap gap-2"
     >
