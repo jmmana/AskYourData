@@ -27,7 +27,7 @@ interface ExchangeProps {
   thinkingLabel?: string;
 }
 
-/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (tabla y gráfico a la vez) y, al final, el SQL. */
+/** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (una vista a la vez, con selector) y, al final, el SQL. */
 export function Exchange({
   question,
   turn,
