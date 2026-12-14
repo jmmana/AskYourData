@@ -124,6 +124,7 @@ _RESUMED = "Completa la pregunta anterior con tu respuesta"
 _NO_PERIOD = "Esta cifra no depende de un período"
 _GUARD_OK = "Consulta revisada: solo lee datos permitidos"
 _REPLAN = "La primera interpretación no encajaba con los datos: se reintenta"
+_NO_METRIC = "Ninguna cifra predefinida responde: se arma una consulta a la medida"
 _REPAIR_PROBLEM = {
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
@@ -587,15 +588,21 @@ class Orchestrator:
             if fail.code != "invalid_plan" or fail.step != "verify":
                 raise
             plan = yield from self._replan(t, plan, fail)
-            yield _step("verify", "running")
-            try:
-                verified = self._verify(plan, t.question, t.prior_plan)
-            except _Ask:
-                t.last_plan = plan.model_dump(mode="json")
-                raise
+            if plan.intent != "sql":
+                yield _step("verify", "running")
+                try:
+                    verified = self._verify(plan, t.question, t.prior_plan)
+                except _Ask:
+                    t.last_plan = plan.model_dump(mode="json")
+                    raise
         except _Ask:
             t.last_plan = plan.model_dump(mode="json")  # queda pendiente para la respuesta
             raise
+        if plan.intent == "sql":
+            # Ninguna métrica responde (p. ej., un modelo recién conectado): consulta a la medida.
+            yield _step("verify", "done", _NO_METRIC)
+            yield from self._free_sql(t, plan)
+            return
         t.last_plan = plan.model_dump(mode="json")
         yield _step("verify", "done", verified.metric.label)
 
@@ -676,8 +683,9 @@ class Orchestrator:
             raise _Fail("replan", code, exc.message) from exc
         t.usage += result.usage
         new = result.plan
-        if new.intent != "metric" or not new.metric:
-            raise fail  # el reintento no dio un plan de métrica: termina con el error original
+        usable = (new.intent == "metric" and new.metric) or (new.intent == "sql" and new.sql)
+        if not usable:
+            raise fail  # el reintento no dio un plan útil: termina con el error original
         t.plan = new.model_dump(mode="json")
         return new
 

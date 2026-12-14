@@ -5,7 +5,14 @@ from typing import Any
 
 import pytest
 
-from app.semantic.context import CLOSE_TAG, OPEN_TAG, Privacy, build_context, estimate_tokens
+from app.semantic.context import (
+    CLOSE_TAG,
+    NO_METRICS,
+    OPEN_TAG,
+    Privacy,
+    build_context,
+    estimate_tokens,
+)
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
 EXAMPLE = Path(__file__).parents[3] / "examples" / "ventas" / "semantic-model.yaml"
@@ -89,6 +96,21 @@ def test_columna_oculta_con_sample_values_no_sale_ni_con_samples(data: dict[str,
     text = build_context(model, role="gerencia_general", privacy="samples")
 
     assert "a@b.co" not in text
+
+
+def test_sin_metricas_lo_dice_para_que_la_ia_no_las_invente(data: dict[str, Any]) -> None:
+    data["metrics"] = []
+    data.pop("summary_tables", None)
+    model = parse_semantic_model(data)
+
+    text = build_context(model, role="gerencia_general")
+
+    assert f"## Métricas\n{NO_METRICS}" in text
+    assert "### facturas" in text
+
+
+def test_con_metricas_no_dice_que_no_hay(model: SemanticModel) -> None:
+    assert NO_METRICS not in build_context(model, role="gerencia_general")
 
 
 def test_relacion_sobre_columna_oculta_no_revela_su_nombre(data: dict[str, Any]) -> None:

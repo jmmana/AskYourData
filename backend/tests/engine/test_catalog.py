@@ -57,6 +57,12 @@ def test_metrica_inexistente_lista_las_disponibles(catalog: Catalog) -> None:
     assert "ventas_netas" in info.value.message
 
 
+def test_metrica_inexistente_sin_catalogo_no_deja_la_lista_vacia() -> None:
+    error = UnknownMetricError("num_facturas", [])
+
+    assert error.message == "No existe la métrica «num_facturas»: este modelo no define métricas"
+
+
 def test_sinonimo_repetido_es_ambiguo() -> None:
     data = _load()
     data["metrics"][1]["synonyms"].append("ventas")

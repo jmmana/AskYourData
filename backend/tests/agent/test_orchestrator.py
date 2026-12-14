@@ -631,6 +631,33 @@ def test_plan_con_filtro_de_fecha_se_corrige_con_un_reintento(
     assert len(seen) == 2  # plan y reintento; la respuesta se redacta con stream
 
 
+def test_metrica_inventada_que_se_reintenta_como_sql_responde_con_datos(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    """Un modelo recién conectado no tiene métricas: el reintento en SQL debe responder."""
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    invented = {**METRIC_PLAN, "metric": "facturas.num_facturas"}
+    sql_plan = {
+        "intent": "sql",
+        "sql": "SELECT canal, COUNT(*) AS facturas FROM facturas GROUP BY canal",
+        "reasoning": "Cuento las facturas por canal.",
+    }
+    gateway = _gateway(invented, sql_plan, "Hay facturas en cada canal.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas hay por canal?")
+
+    assert "error" not in _types(events)
+    assert "sql" in _types(events) and "result" in _types(events)
+    steps = [(e.data.id, e.data.status) for e in events if isinstance(e.data, Step)]
+    assert ("replan", "warning") in steps
+    verify = [status for step, status in steps if step == "verify"]
+    assert verify[-1] == "done"  # el paso no queda abierto al cambiar de ruta
+    run = session.scalars(select(QueryRun)).one()
+    assert run.origin == "llm" and run.status == "ok"
+
+
 def test_dos_planes_invalidos_terminan_con_invalid_plan_tras_un_reintento(
     session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
 ) -> None:
