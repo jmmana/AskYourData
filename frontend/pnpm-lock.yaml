@@ -193,6 +193,18 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.1)(react@19.3.1)
+      '@warlockcode/warui':
+        specifier: 2.0.0-rc.1
+        version: 2.0.0-rc.1
+      '@warlockcode/warui-core':
+        specifier: 2.0.0-rc.1
+        version: 2.0.0-rc.1
+      '@warlockcode/warui-react':
+        specifier: 2.0.0-rc.1
+        version: 2.0.0-rc.1(@warlockcode/warui@2.0.0-rc.1)(react@19.3.1)
+      '@warlockcode/warui-themes':
+        specifier: 2.0.0-rc.1
+        version: 2.0.0-rc.1
       '@xyflow/react':
         specifier: ^13.1.0
         version: 13.1.0(@types/react-dom@19.3.0(@types/react@19.3.1))(@types/react@19.3.1)(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -504,6 +516,12 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lit-labs/ssr-dom-shim@1.6.0':
+    resolution: {integrity: sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==}
+
+  '@lit/reactive-element@2.1.2':
+    resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -1176,6 +1194,9 @@ packages:
   '@types/react@19.3.1':
     resolution: {integrity: sha512-HNTkBIm8zmHX8LUXX2vtZ/ONzehrV1J3abl2fUIiZ5qxTYRCj/z+rDeFwOltqCLl9lRdUTKWT41OLtYuFV/Arg==}
 
+  '@types/trusted-types@2.0.7':
+    resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
+
   '@types/use-sync-external-store@0.0.6':
     resolution: {integrity: sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==}
 
@@ -1271,6 +1292,21 @@ packages:
 
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
+
+  '@warlockcode/warui-core@2.0.0-rc.1':
+    resolution: {integrity: sha512-kcGxP36NY/0gI9e0Lbi7Tnb9dhLAWHsNHFVKBTb3npNFGPN4bPg6/TMzXXHfFlj0Yn07EMHchqqwH1UaiySXag==}
+
+  '@warlockcode/warui-react@2.0.0-rc.1':
+    resolution: {integrity: sha512-TiIwZhwKxuG54KI/aSvS4dcpJkjcMND27zlt5nYutOQh6lHuukbGLeN215IT5iT95yMA3o+04JQ4vIkPTaku2g==}
+    peerDependencies:
+      '@warlockcode/warui': 2.0.0-rc.1
+      react: '>=19'
+
+  '@warlockcode/warui-themes@2.0.0-rc.1':
+    resolution: {integrity: sha512-Fo8UwcDFxDfdJ8e1AqLpWUITqmbU12yroVE67GoWRcPXK9hpXyKKSWpRY8vumzU3SwOqC+QSp016wNZY1S85RQ==}
+
+  '@warlockcode/warui@2.0.0-rc.1':
+    resolution: {integrity: sha512-YOJN6Y8Tu7YXubizxGs63tF5AI5ePH2iCvByKGOKjDLZjkzpcJqHoKDcJB/KdagFCgvGecsgEOGOUmOlxJq1TQ==}
 
   '@xyflow/react@13.1.0':
     resolution: {integrity: sha512-oghKYdtrt8SksOILgBuyxUJTG/0GRMnDvL6w/2gRk+V2MtPd598YqB3m+tP2BtLP7WpshSnfSutbuApfKigjLQ==}
@@ -1933,6 +1969,15 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
+
+  lit-element@4.2.2:
+    resolution: {integrity: sha512-aFKhNToWxoyhkNDmWZwEva2SlQia+jfG0fjIWV//YeTaWrVnOxD89dPKfigCUspXFmjzOEUQpOkejH5Ly6sG0w==}
+
+  lit-html@3.3.3:
+    resolution: {integrity: sha512-el8M6jK2o3RXBnrSHX3ZKrsN8zEV63pSExTO1wYJz7QndGYZ8353e2a5PPX+qHe2aGayfnchQmkAojaWAREOIA==}
+
+  lit@3.3.3:
+    resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -2773,6 +2818,12 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@lit-labs/ssr-dom-shim@1.6.0': {}
+
+  '@lit/reactive-element@2.1.2':
+    dependencies:
+      '@lit-labs/ssr-dom-shim': 1.6.0
+
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
@@ -3359,6 +3410,8 @@ snapshots:
     dependencies:
       csstype: 3.2.4
 
+  '@types/trusted-types@2.0.7': {}
+
   '@types/use-sync-external-store@0.0.6': {}
 
   '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)':
@@ -3471,6 +3524,23 @@ snapshots:
       vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)
 
   '@vitest/spy@5.1.1': {}
+
+  '@warlockcode/warui-core@2.0.0-rc.1': {}
+
+  '@warlockcode/warui-react@2.0.0-rc.1(@warlockcode/warui@2.0.0-rc.1)(react@19.3.1)':
+    dependencies:
+      '@warlockcode/warui': 2.0.0-rc.1
+      '@warlockcode/warui-core': 2.0.0-rc.1
+      react: 19.3.1
+
+  '@warlockcode/warui-themes@2.0.0-rc.1': {}
+
+  '@warlockcode/warui@2.0.0-rc.1':
+    dependencies:
+      '@floating-ui/dom': 1.8.0
+      '@warlockcode/warui-core': 2.0.0-rc.1
+      '@warlockcode/warui-themes': 2.0.0-rc.1
+      lit: 3.3.3
 
   '@xyflow/react@13.1.0(@types/react-dom@19.3.0(@types/react@19.3.1))(@types/react@19.3.1)(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:
@@ -4076,6 +4146,22 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
+
+  lit-element@4.2.2:
+    dependencies:
+      '@lit-labs/ssr-dom-shim': 1.6.0
+      '@lit/reactive-element': 2.1.2
+      lit-html: 3.3.3
+
+  lit-html@3.3.3:
+    dependencies:
+      '@types/trusted-types': 2.0.7
+
+  lit@3.3.3:
+    dependencies:
+      '@lit/reactive-element': 2.1.2
+      lit-element: 4.2.2
+      lit-html: 3.3.3
 
   locate-path@6.0.0:
     dependencies:
