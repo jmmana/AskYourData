@@ -53,9 +53,11 @@ class UnknownMetricError(CatalogError):
     def __init__(self, name: str, available: Sequence[str]) -> None:
         self.name = name
         self.available = tuple(available)
-        super().__init__(
-            f"No existe la métrica «{name}». Las disponibles son: {', '.join(self.available)}"
-        )
+        if self.available:
+            message = f"No existe la métrica «{name}». Las disponibles son: {', '.join(available)}"
+        else:
+            message = f"No existe la métrica «{name}»: este modelo no define métricas"
+        super().__init__(message)
 
 
 class AmbiguousMetricError(CatalogError):
