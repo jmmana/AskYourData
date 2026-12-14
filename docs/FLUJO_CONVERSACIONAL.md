@@ -157,7 +157,7 @@ El endpoint `POST /api/v1/chat/stream` responde con `text/event-stream`. Cada ev
 | Evento | Datos | La interfaz… |
 |---|---|---|
 | `turn.started` | `{turn_id, conversation_id}` | Crea la burbuja del asistente |
-| `step` | `{id, label, status: running · done · warning · error, detail?}` | Agrega o actualiza un paso en la línea de tiempo del razonamiento |
+| `step` | `{id, label, status: running · done · warning · error, detail?}` | Agrega o actualiza un paso en la línea de tiempo del razonamiento. `detail` es una frase corta para quien pregunta, sin códigos internos, tablas ni reglas (los mensajes de `error` sí traen el motivo exacto) |
 | `reasoning` | `{text}` | Muestra el resumen del plan |
 | `clarification` | `{question, options[], slot}` | Muestra la pregunta con botones |
 | `sql` | `{sql, dialect, origin: catalog · llm, summary_table?, filters_applied[], period?, metric?}` | Muestra el bloque SQL con insignias |
@@ -179,7 +179,7 @@ Orden: `answer` → `analysis.delta`* → `analysis` → `turn.completed`. Un tu
 > **AskYourData:** *(razonamiento)* Métrica: Ventas netas, facturas pagadas con IVA. Falta el período.
 > ¿De qué período quieres ver las ventas? `Hoy` `Esta semana` `Este mes` `Mes pasado` `Este año` `Últimos 30 días`
 > **Usuario:** Este mes
-> **AskYourData:** *(pasos)* Período: 1 – 25 nov 2026 · Tabla resumida `ventas_diarias` (la mensual no incluye el mes en curso) · SQL validado
+> **AskYourData:** *(pasos)* Período: 1 – 25 nov 2026 · Usa el resumen diario: el mensual no incluye el mes en curso · Consulta revisada: solo lee datos permitidos
 > Este mes llevas **$482,3 M** en ventas netas, 12,4 % más que octubre al mismo día.
 
 **2. Entidad ambigua**
