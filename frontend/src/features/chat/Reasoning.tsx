@@ -7,7 +7,7 @@ import type { StepData, StepStatus } from "./types";
 interface ReasoningProps {
   steps: StepData[];
   reasoning: string | null;
-  /** El turno sigue en curso: el bloque se mantiene abierto. */
+  /** El turno sigue en curso: se anima el paso activo. */
   streaming: boolean;
 }
 
@@ -18,22 +18,20 @@ const STATUS_KEY: Record<StepStatus, "chat.status.running" | "chat.status.done" 
   error: "chat.status.error",
 };
 
-const NODE_RING: Record<StepStatus, string> = {
+const NODE: Record<StepStatus, string> = {
   running:
-    "border-indigo-500 bg-indigo-50 text-indigo-600 shadow-xs dark:bg-indigo-950/60 dark:text-indigo-300",
-  done:
-    "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
-  warning:
-    "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
-  error:
-    "border-destructive bg-destructive/10 text-destructive",
+    "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300",
+  done: "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+  warning: "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+  error: "border-destructive bg-destructive/10 text-destructive",
 };
 
-const CONNECTOR_FILL: Record<StepStatus, string> = {
-  running: "w-2/3 animate-pulse bg-indigo-500 motion-reduce:animate-none",
-  done: "w-full bg-emerald-500",
-  warning: "w-full bg-amber-500",
-  error: "w-full bg-destructive",
+/** Tramo vertical que une un paso con el siguiente, del color del paso que deja atrás. */
+const CONNECTOR: Record<StepStatus, string> = {
+  running: "bg-indigo-300 dark:bg-indigo-800",
+  done: "bg-emerald-400/70 dark:bg-emerald-700",
+  warning: "bg-amber-400/70 dark:bg-amber-700",
+  error: "bg-destructive/50",
 };
 
 function StepIcon({ status }: { status: StepStatus }): ReactNode {
@@ -51,7 +49,7 @@ function StepIcon({ status }: { status: StepStatus }): ReactNode {
   }
 }
 
-/** Resumen de una línea para el bloque plegado. */
+/** Resumen de una línea para la cabecera. */
 function summarizeSteps(steps: StepData[], t: TranslateFn): string {
   const count = steps.length;
   const parts = [count === 1 ? t("chat.stepOne") : t("chat.stepMany", { count })];
@@ -66,12 +64,14 @@ function summarizeSteps(steps: StepData[], t: TranslateFn): string {
   return parts.join(" · ");
 }
 
+/**
+ * El paso a paso de cómo se llegó a la respuesta, en vertical y visible siempre: durante el turno
+ * y también al terminar. La cabecera permite plegarlo si la persona lo decide.
+ */
 export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
   const { t } = useI18n();
-  // `null` = sin decisión de la persona: abierto mientras dura el turno, plegado al final.
-  const [manual, setManual] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(true);
   if (steps.length === 0 && !reasoning) return null;
-  const open = manual ?? streaming;
   const summary = summarizeSteps(steps, t);
 
   return (
@@ -79,8 +79,8 @@ export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setManual(!open)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-muted-foreground transition-colors hover:text-foreground"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 rounded-xl px-4 py-2.5 text-left text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronRight
           aria-hidden
@@ -96,65 +96,41 @@ export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
           />
         )}
       </button>
-      <div aria-live="polite" className={open ? "border-t px-3 pb-3 pt-3" : "px-3"}>
+      <div aria-live="polite" className={open ? "border-t px-4 py-3" : "px-4"}>
         {open && (
           <>
             {steps.length > 0 && (
-              <ol
-                aria-label={t("chat.reasoningAria")}
-                className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-0"
-              >
+              <ol aria-label={t("chat.reasoningAria")} className="flex flex-col">
                 {steps.map((step, idx) => {
                   const hasNext = idx < steps.length - 1;
                   return (
-                    <li
-                      key={step.id}
-                      className="flex flex-1 items-start gap-2.5 transition-all duration-300 sm:flex-col sm:gap-0"
-                    >
-                      <div className="flex items-center sm:w-full">
-                        <div className="relative flex items-center justify-center">
-                          {step.status === "running" && (
-                            <span
-                              aria-hidden
-                              className="absolute inset-0 rounded-full bg-indigo-400/40 animate-ping motion-reduce:animate-none"
-                            />
-                          )}
-                          <span
-                            className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${NODE_RING[step.status]}`}
-                          >
-                            <StepIcon status={step.status} />
-                          </span>
-                        </div>
-
-                        {hasNext && (
-                          <div
-                            aria-hidden
-                            className="hidden h-0.5 flex-1 overflow-hidden rounded-full bg-border sm:mx-2 sm:block"
-                          >
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ease-out motion-reduce:transition-none ${CONNECTOR_FILL[step.status]}`}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 sm:mt-2 sm:pr-3">
-                        <span className="block text-xs font-medium leading-snug text-foreground">
-                          {step.label}
-                          <span className="sr-only"> ({t(STATUS_KEY[step.status])})</span>
-                        </span>
-                        {step.detail && (
-                          <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
-                            — {step.detail}
-                          </span>
-                        )}
+                    <li key={step.id} className="relative flex gap-3 pb-3 last:pb-0">
+                      {hasNext && (
+                        <span
+                          aria-hidden
+                          className={`absolute top-7 bottom-0 left-3 w-0.5 -translate-x-1/2 rounded-full ${CONNECTOR[step.status]}`}
+                        />
+                      )}
+                      <span className="relative flex size-6 shrink-0 items-center justify-center">
                         {step.status === "running" && (
                           <span
                             aria-hidden
-                            className="mt-1.5 block h-1 w-14 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950"
-                          >
-                            <span className="block h-full w-2/3 animate-pulse rounded-full bg-indigo-500 motion-reduce:animate-none" />
-                          </span>
+                            className="absolute inset-0 rounded-full bg-indigo-400/40 animate-ping motion-reduce:animate-none"
+                          />
+                        )}
+                        <span
+                          className={`relative flex size-6 items-center justify-center rounded-full border-2 transition-colors duration-300 ${NODE[step.status]}`}
+                        >
+                          <StepIcon status={step.status} />
+                        </span>
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <p className="leading-snug font-medium text-foreground">
+                          {step.label}
+                          <span className="sr-only"> ({t(STATUS_KEY[step.status])})</span>
+                        </p>
+                        {step.detail && (
+                          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{step.detail}</p>
                         )}
                       </div>
                     </li>
@@ -163,7 +139,9 @@ export function Reasoning({ steps, reasoning, streaming }: ReasoningProps) {
               </ol>
             )}
             {reasoning && (
-              <p className="mt-3 whitespace-pre-wrap rounded-md border-l-2 border-indigo-500/60 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+              <p
+                className={`${steps.length > 0 ? "mt-3" : ""} rounded-md border-l-2 border-indigo-500/60 bg-muted/40 px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground`}
+              >
                 {reasoning}
               </p>
             )}
