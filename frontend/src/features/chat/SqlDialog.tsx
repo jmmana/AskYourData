@@ -1,15 +1,20 @@
 import { Database, Workflow } from "lucide-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { CodeViewer } from "@/components/ui/code-viewer";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
-import type { SqlTab } from "./SqlTabs";
-import type { SqlData } from "./types";
+import type { SqlData, SqlDiagram } from "./types";
 
-// Las pestañas y React Flow se cargan al abrir el modal con diagrama: no pesan en el chat ni en
-// el widget embebido.
-const SqlTabs = lazy(() => import("./SqlTabs").then((module) => ({ default: module.SqlTabs })));
+export type SqlTab = "diagram" | "sql";
+
+/** Pestañas «Diagrama» y «SQL»; las pone la app (ver `SqlTabs`), el widget embebido no. */
+export interface DiagramTabsProps {
+  diagram: SqlDiagram;
+  code: ReactNode;
+  tab: SqlTab;
+  onTabChange: (tab: SqlTab) => void;
+}
 
 const DIALECT_LABELS: Record<string, string> = {
   sqlite: "SQLite",
@@ -43,14 +48,24 @@ function portalContainer(node: HTMLElement | null): HTMLElement | null {
  * Botones «SQL» y «Diagrama» bajo la respuesta. Los dos abren el mismo modal: la consulta con
  * sus insignias y Copiar, y el diagrama de tablas, uniones y pasos de esa consulta.
  */
-export function SqlDialog({ sql, showDiagram = false }: { sql: SqlData; showDiagram?: boolean }) {
+export function SqlDialog({
+  sql,
+  DiagramTabs,
+}: {
+  sql: SqlData;
+  /**
+   * Con él aparece «Diagrama» junto a «SQL». Lo inyecta la app (carga a demanda React Flow); este
+   * archivo no lo importa para que el widget embebido no dependa de React Flow.
+   */
+  DiagramTabs?: ComponentType<DiagramTabsProps>;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("sql");
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const dialect = DIALECT_LABELS[sql.dialect.toLowerCase()] ?? sql.dialect;
-  const diagram = showDiagram && sql.diagram && sql.diagram.tables.length > 0 ? sql.diagram : null;
+  const diagram = DiagramTabs && sql.diagram && sql.diagram.tables.length > 0 ? sql.diagram : null;
 
   function show(next: Tab, button: HTMLButtonElement) {
     opener.current = button;
@@ -115,13 +130,13 @@ export function SqlDialog({ sql, showDiagram = false }: { sql: SqlData; showDiag
             )}
             <Badge variant="outline">{t("chat.readOnly")}</Badge>
           </div>
-          {diagram ? (
+          {diagram && DiagramTabs ? (
             <Suspense
               fallback={
                 <p className="h-[min(62vh,520px)] text-sm text-muted-foreground">{t("chat.sqlDiagram.loading")}</p>
               }
             >
-              <SqlTabs diagram={diagram} code={code} tab={tab} onTabChange={setTab} />
+              <DiagramTabs diagram={diagram} code={code} tab={tab} onTabChange={setTab} />
             </Suspense>
           ) : (
             code

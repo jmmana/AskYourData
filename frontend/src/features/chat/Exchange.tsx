@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { Reasoning } from "./Reasoning";
 import { requestedView as viewFromQuestion } from "./results/requestedView";
 import { ResultView } from "./results/ResultView";
 import type { ViewKind } from "./results/shape";
-import { SqlDialog } from "./SqlDialog";
+import { SqlDialog, type DiagramTabsProps } from "./SqlDialog";
 import type { TurnState } from "./turnReducer";
 
 export interface ResultFormat {
@@ -26,8 +27,8 @@ interface ExchangeProps {
   live?: boolean;
   /** El chat embebido puede ocultar el detalle técnico (sigue en la auditoría). */
   showSql?: boolean;
-  /** Botón «Diagrama» junto a «SQL» (la app; el widget embebido no lo muestra). */
-  showDiagram?: boolean;
+  /** Pestañas del diagrama: con ellas sale «Diagrama» junto a «SQL» (la app; el widget no). */
+  diagramTabs?: ComponentType<DiagramTabsProps>;
   showReasoning?: boolean;
   thinkingLabel?: string;
   /**
@@ -46,7 +47,7 @@ export function Exchange({
   format,
   live = false,
   showSql = true,
-  showDiagram = false,
+  diagramTabs,
   showReasoning = true,
   thinkingLabel,
   requestedView,
@@ -85,7 +86,7 @@ export function Exchange({
           onSelect={(option) => onOption?.(option)}
         />
       )}
-      {showSql && turn.sql && <SqlDialog sql={turn.sql} showDiagram={showDiagram} />}
+      {showSql && turn.sql && <SqlDialog sql={turn.sql} DiagramTabs={diagramTabs} />}
       {turn.status === "error" && turn.error && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert variant="error" className="text-sm">

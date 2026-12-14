@@ -1,27 +1,14 @@
 import { Database, Workflow } from "lucide-react";
-import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
+import type { DiagramTabsProps, SqlTab } from "./SqlDialog";
 import { SqlDiagramView } from "./SqlDiagramView";
-import type { SqlDiagram } from "./types";
-
-export type SqlTab = "diagram" | "sql";
 
 /**
  * Pestañas «Diagrama» y «SQL» del modal. Se cargan solo cuando hay diagrama, así ni las pestañas
  * ni React Flow pesan en el chat embebido.
  */
-export function SqlTabs({
-  diagram,
-  code,
-  tab,
-  onTabChange,
-}: {
-  diagram: SqlDiagram;
-  code: ReactNode;
-  tab: SqlTab;
-  onTabChange: (tab: SqlTab) => void;
-}) {
+export function SqlTabs({ diagram, code, tab, onTabChange }: DiagramTabsProps) {
   const { t } = useI18n();
   return (
     <Tabs value={tab} onValueChange={(value) => onTabChange(value as SqlTab)} className="min-w-0">

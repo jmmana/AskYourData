@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatSql } from "../formatSql";
 import { SqlDialog } from "../SqlDialog";
+import { SqlTabs } from "../SqlTabs";
 import type { SqlData, SqlDiagram } from "../types";
 
 // React Flow no se dibuja en jsdom: el diagrama se reemplaza por un marcador con sus tablas.
@@ -79,7 +80,7 @@ describe("SqlDialog", () => {
 
   it("«Diagrama» junto a «SQL» abre el diagrama de la consulta y se puede pasar al SQL", async () => {
     const user = userEvent.setup();
-    render(<SqlDialog sql={{ ...base, diagram }} showDiagram />);
+    render(<SqlDialog sql={{ ...base, diagram }} DiagramTabs={SqlTabs} />);
     const trigger = screen.getByRole("button", { name: "Ver el diagrama de la consulta" });
     expect(trigger).toHaveTextContent("Diagrama");
 
@@ -99,7 +100,7 @@ describe("SqlDialog", () => {
 
   it("el botón «SQL» abre la pestaña del SQL aunque haya diagrama", async () => {
     const user = userEvent.setup();
-    render(<SqlDialog sql={{ ...base, diagram }} showDiagram />);
+    render(<SqlDialog sql={{ ...base, diagram }} DiagramTabs={SqlTabs} />);
     await user.click(screen.getByRole("button", { name: "Ver la consulta SQL" }));
     expect(await within(screen.getByRole("dialog")).findByRole("tab", { name: /SQL/ })).toHaveAttribute(
       "aria-selected",
@@ -108,7 +109,7 @@ describe("SqlDialog", () => {
   });
 
   it("sin diagrama, o en el widget embebido, solo está el botón «SQL»", () => {
-    const { rerender } = render(<SqlDialog sql={base} showDiagram />);
+    const { rerender } = render(<SqlDialog sql={base} DiagramTabs={SqlTabs} />);
     expect(screen.queryByRole("button", { name: /diagrama/i })).toBeNull();
     rerender(<SqlDialog sql={{ ...base, diagram }} />);
     expect(screen.queryByRole("button", { name: /diagrama/i })).toBeNull();
