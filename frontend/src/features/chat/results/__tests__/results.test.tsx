@@ -308,3 +308,24 @@ describe("ResultView: vista pedida en la pregunta", () => {
     expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
   });
 });
+
+describe("barras apiladas", () => {
+  const multi = result(
+    ["sucursal", "ventas", "costos"],
+    [["Norte", 10, 4], ["Sur", 20, 8]],
+  );
+
+  it("solo se ofrecen con dos o más medidas", () => {
+    expect(detectShape(multi).available).toEqual(["bar", "stacked", "pie", "line", "area", "table"]);
+    expect(detectShape(result(["sucursal", "ventas"], [["Norte", 1], ["Sur", 2]])).available).not.toContain(
+      "stacked",
+    );
+  });
+
+  it("dibuja el gráfico apilado y conserva la tabla equivalente", async () => {
+    render(<ResultView result={multi} />);
+    await userEvent.click(screen.getByRole("button", { name: /Apiladas/ }));
+    expect(await screen.findByRole("img", { name: /barras apiladas/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tabla/ })).toBeInTheDocument();
+  });
+});
