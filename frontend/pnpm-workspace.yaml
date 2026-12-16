@@ -1,5 +1,5 @@
 minimumReleaseAgeExclude:
-  - '@warlockcode/warui-core@2.0.0-rc.1'
-  - '@warlockcode/warui-react@2.0.0-rc.1'
-  - '@warlockcode/warui-themes@2.0.0-rc.1'
-  - '@warlockcode/warui@2.0.0-rc.1'
+  - '@warlockcode/warui-core@2.0.0'
+  - '@warlockcode/warui-react@2.0.0'
+  - '@warlockcode/warui-themes@2.0.0'
+  - '@warlockcode/warui@2.0.0'
