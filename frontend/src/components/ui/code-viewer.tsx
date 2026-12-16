@@ -41,6 +41,9 @@ function highlight(sql: string) {
   return nodes;
 }
 
+/** Cuerpo del código de solo lectura (sin botón Copiar); lo implementa WarUI en la app completa. */
+type WarCodeBody = React.ComponentType<Pick<CodeViewerProps, "code" | "language" | "dialect">>;
+
 interface CodeViewerProps {
   code: string;
   /** Lenguaje del código; hoy solo `sql` tiene formato y resaltado. */
@@ -57,6 +60,18 @@ interface CodeViewerProps {
  */
 function CodeViewer({ code, language = "sql", dialect = "sql", copy = true }: CodeViewerProps) {
   const { t } = useI18n();
+  // En la aplicación completa el cuerpo del código lo dibuja WarCodeView de WarUI (carga diferida);
+  // en el embed ese módulo se sustituye por uno vacío y se queda el `<pre>` básico, sin WarUI.
+  const [WarBody, setWarBody] = React.useState<WarCodeBody | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    void import("@/components/ui/code-viewer-warui").then(({ warCodeBody }) => {
+      if (!cancelled && warCodeBody) setWarBody(() => warCodeBody);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [copied, setCopied] = React.useState(false);
   // El formateador pesa bastante: se descarga aparte y mientras tanto se muestra el código tal cual.
   const [formattedFor, setFormattedFor] = React.useState<{ source: string; text: string } | null>(
@@ -92,12 +107,16 @@ function CodeViewer({ code, language = "sql", dialect = "sql", copy = true }: Co
           {copied ? t("chat.copied") : t("chat.copy")}
         </Button>
       )}
-      <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted p-3 font-mono text-sm text-foreground">
-        <code>{language === "sql" ? highlight(shown) : shown}</code>
-      </pre>
+      {WarBody ? (
+        <WarBody code={shown} language={language} dialect={dialect} />
+      ) : (
+        <pre className="max-h-[60vh] overflow-auto rounded-md border bg-muted p-3 font-mono text-sm text-foreground">
+          <code>{language === "sql" ? highlight(shown) : shown}</code>
+        </pre>
+      )}
     </div>
   );
 }
 
 export { CodeViewer };
-export type { CodeViewerProps };
+export type { CodeViewerProps, WarCodeBody };
