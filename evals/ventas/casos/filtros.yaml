@@ -99,3 +99,18 @@
   tags: [filtro, categoria]
   expect:
     sql: "SELECT SUM(d.cantidad) AS unidades_vendidas FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-01-01' AND f.fecha < '2027-01-01' AND p.categoria = 'Celulares'"
+
+# Bogotá tiene 3 tiendas: si se nombra la ciudad, se suman (si se pide «la tienda», se pregunta cuál).
+- id: fil-es-bogota
+  lang: es
+  question: "Ventas del mes pasado en Bogotá"
+  tags: [filtro, ciudad]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND s.ciudad = 'Bogotá'"
+
+- id: fil-en-bogota
+  lang: en
+  question: "Sales in Bogotá last month"
+  tags: [filtro, ciudad]
+  expect:
+    sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND s.ciudad = 'Bogotá'"

@@ -36,6 +36,8 @@ casos:
   - {id: dim-en-channel, plan: sql}
   - {id: dim-en-monthly, plan: sql}
   - {id: fil-es-online, plan: sql}
+  - {id: fil-es-bogota, plan: sql}
+  - {id: fil-en-bogota, plan: sql}
   - {id: fil-es-medellin, plan: sql}
   - {id: fil-es-cali, plan: sql}
   - {id: fil-es-mayorista, plan: sql}
