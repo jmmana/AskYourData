@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.1.2] - 2026-12-22
+
+Más aciertos en las consultas a la medida. Con `gemma4:31b`, la demo «Ventas» acierta 142 de 143 preguntas en dos corridas (99,3 %; la 1.1.1, 139 y 139). La omnicanal, 89 y 88 de 90 (98,9 % y 97,8 %; la 1.1.1, 88 y 86).
+
 ### Cambiado
 
 - «¿Cuál es el producto más caro?» muestra también el precio. Vale para cualquier consulta a la medida que elige las primeras filas por una cifra o una fecha.
