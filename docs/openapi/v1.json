@@ -1,6 +1,61 @@
 {
   "components": {
     "schemas": {
+      "AnnotationsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Color en los diagramas; `null` lo quita",
+            "title": "Color"
+          },
+          "column_descriptions": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Descripción por columna; vacío o `null` la borra",
+            "title": "Column Descriptions",
+            "type": "object"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío o `null` la borra",
+            "title": "Description"
+          },
+          "table": {
+            "description": "Tabla del modelo que se anota",
+            "minLength": 1,
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "AnnotationsRequest",
+        "type": "object"
+      },
       "ApiKeyCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3582,6 +3637,19 @@
       "Table": {
         "additionalProperties": false,
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
           "columns": {
             "default": [],
             "items": {
@@ -6408,6 +6476,60 @@
           }
         },
         "summary": "Publica una versión nueva del modelo",
+        "tags": [
+          "modelo semántico"
+        ]
+      }
+    },
+    "/api/v1/datasources/{datasource_id}/semantic/annotations": {
+      "patch": {
+        "description": "Publica una versión nueva con solo ese cambio; si nada cambia, devuelve la vigente.",
+        "operationId": "patch_annotations_api_v1_datasources__datasource_id__semantic_annotations_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "datasource_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Datasource Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cambia la descripción, el color y las notas de columnas de una tabla",
         "tags": [
           "modelo semántico"
         ]

@@ -3,6 +3,13 @@
 
 export const SPEC_VERSION = "1.0.0";
 
+export interface AnnotationsRequest {
+  color?: string | null;
+  column_descriptions?: Record<string, string | null>;
+  description?: string | null;
+  table: string;
+}
+
 export interface ApiKeyCreate {
   allowed_origins?: Array<string>;
   allowed_roles?: Array<string>;
@@ -570,6 +577,7 @@ export interface Suggestion {
 }
 
 export interface Table {
+  color?: string | null;
   columns?: Array<Column>;
   description?: string | null;
   name: string;
