@@ -120,3 +120,39 @@ def test_dividir_totales_conserva_los_decimales(model: SemanticModel, dialect: s
 )
 def test_otras_divisiones_no_se_tocan(model: SemanticModel, sql: str) -> None:
     assert adjust_sql(sql, model, "sqlite", TODAY, None) == sql
+
+
+@pytest.mark.parametrize(
+    ("sql", "added"),
+    [
+        ("SELECT nombre FROM productos ORDER BY precio_lista DESC LIMIT 1", "precio_lista"),
+        (
+            "SELECT s.nombre FROM sucursales AS s ORDER BY s.abierta_desde LIMIT 1",
+            "s.abierta_desde",
+        ),
+        (
+            "SELECT fecha FROM facturas GROUP BY fecha ORDER BY SUM(total) DESC LIMIT 1",
+            "SUM(total) AS valor",
+        ),
+    ],
+)
+def test_un_superlativo_muestra_su_valor(model: SemanticModel, sql: str, added: str) -> None:
+    adjusted = adjust_sql(sql, model, "sqlite", TODAY, None)
+    assert adjusted.partition(" FROM ")[0].endswith(f", {added}")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT nombre, precio_lista FROM productos ORDER BY precio_lista DESC LIMIT 1",
+        "SELECT nombre, precio_lista AS p FROM productos ORDER BY precio_lista DESC LIMIT 1",
+        "SELECT nombre, precio_lista AS p FROM productos ORDER BY p DESC LIMIT 1",
+        "SELECT * FROM productos ORDER BY precio_lista DESC LIMIT 1",
+        "SELECT nombre FROM productos ORDER BY precio_lista DESC",
+        "SELECT nombre FROM productos ORDER BY nombre LIMIT 5",
+        "SELECT nombre FROM productos ORDER BY id LIMIT 5",
+        "SELECT DISTINCT marca FROM productos ORDER BY precio_lista LIMIT 5",
+    ],
+)
+def test_no_agrega_una_columna_que_sobra(model: SemanticModel, sql: str) -> None:
+    assert adjust_sql(sql, model, "sqlite", TODAY, None) == sql

@@ -40,7 +40,7 @@ from app.agent.clarify import (
     should_assume_default,
     trailing_clarifications,
 )
-from app.agent.dimensions import level_as_filter, unrequested_dimensions
+from app.agent.dimensions import level_as_filter, unknown_breakdown, unrequested_dimensions
 from app.agent.entities import EntityQuestion, resolve_filters, single_entity_field
 from app.agent.events import (
     Analysis,
@@ -62,9 +62,11 @@ from app.agent.events import (
 )
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.hidden import hidden_term
+from app.agent.hierarchy import join_path
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
+from app.agent.sql_period import period_problem
 from app.agent.sql_values import adjust_sql
 from app.db.models import Conversation, Datasource, Message, QueryRun, User
 from app.engine.builder import BuilderError, OrderTerm, build_sql
@@ -145,6 +147,7 @@ _HIDDEN = (
     "de los datos disponibles."
 )
 _REPAIR_PROBLEM = {
+    "period": "La consulta no usa el período de la pregunta: se intenta corregir",
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
 }
@@ -566,6 +569,8 @@ class Orchestrator:
             yield _step("understand", "done", _RESUMED)
         if plan.reasoning.strip():
             yield Event(Reasoning(text=plan.reasoning.strip()))
+        if plan.intent == "out_of_scope":
+            plan = yield from self._offer_breakdowns(t, plan)
         if plan.intent in ("explain", "out_of_scope"):
             yield from self._say(t, plan.answer or "")
             return
@@ -575,6 +580,30 @@ class Orchestrator:
             yield from self._free_sql(t, plan)
         else:
             yield from self._metric(t, plan)
+
+    def _offer_breakdowns(self, t: _Turn, plan: Plan) -> Generator[Event, None, Plan]:
+        """«Ventas por color»: la métrica existe, así que se ofrecen sus desgloses.
+
+        El plan lo rehace la IA, con sus filtros y su período: armarlo aquí perdería «en Medellín».
+        """
+        catalog = Catalog(self.model)
+        visible = [m for m in catalog.metrics if catalog.is_metric_allowed(m, self.role)]
+        metric = unknown_breakdown(catalog, visible, t.question)
+        if metric is None:
+            return plan
+        original = t.plan
+        reason = (
+            f"La métrica «{metric.name}» existe y solo falta el desglose: responde con "
+            '`intent = "metric"`, sus filtros, su período y la palabra del usuario en `dimensions`'
+        )
+        try:
+            new = yield from self._replan(t, plan, _Fail("verify", "invalid_plan", reason))
+        except _Fail:
+            return plan
+        if new.intent != "metric" or not new.dimensions:
+            t.plan = original
+            return plan
+        return new
 
     def _resume(self, t: _Turn) -> Plan | None:
         """Si el usuario responde una aclaración, completa el plan pendiente sin volver a la IA."""
@@ -810,11 +839,22 @@ class Orchestrator:
         allowed = [d for d in verified.metric.dimensions if d not in hidden]
         ask = dimension_question(verified.metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
+        path = None
+        if self.datasource.execute:
+            dialect = SQLGLOT_DIALECT[self.dialect]
+            table = verified.metric.table
+            path = join_path(self.model, table, item, parent, dialect, self._search_values)
+        climb = (
+            f"Une así, sin más niveles: {path}. El último alias es ese nivel"
+            if path is not None
+            else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
+        )
         either.reason = (
             f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada "
             f"registro con {item.field} = '{item.value}'. Responde con `intent = \"sql\"`, con el "
-            "cálculo, los filtros y el período de la métrica, y sube por la jerarquía uniendo la "
-            f"tabla consigo misma por {parent}, una unión por nivel, hasta llegar a ese nivel"
+            f"cálculo, los filtros y el período de la métrica. {climb}. "
+            f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: ahí todos "
+            "valen lo mismo"
         )
         raise either
 
@@ -965,14 +1005,18 @@ class Orchestrator:
         while True:
             yield _step("guard", "running")
             guarded = self._check_measures(t, sql, self._validate(t, sql))
-            if guarded.allowed:
-                # El guardián ya rechaza el SQL que usa la columna oculta; este no la usa, así que
-                # respondería con otro dato.
-                if self.saved_plan is None and (term := hidden_term(t.question, self.model)):
-                    t.run.status, t.last_plan = "rejected", None
-                    yield _step("guard", "warning", _HIDDEN_STEP)
-                    yield from self._say(t, _HIDDEN.format(term=term))
-                    return
+            # El guardián ya rechaza el SQL que usa la columna oculta; el que no la usa respondería
+            # con otro dato.
+            term = hidden_term(t.question, self.model) if self.saved_plan is None else None
+            if guarded.allowed and term is not None:
+                t.run.status, t.last_plan = "rejected", None
+                yield _step("guard", "warning", _HIDDEN_STEP)
+                yield from self._say(t, _HIDDEN.format(term=term))
+                return
+            wrong_period = None
+            if guarded.allowed and not repaired:
+                wrong_period = period_problem(t.question, sql, self.period_config, self.now())
+            if guarded.allowed and wrong_period is None:
                 guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
@@ -983,14 +1027,17 @@ class Orchestrator:
                 except _Fail as fail:
                     if repaired or fail.code != "execution_error" or fail.timed_out:
                         raise
-                    stage, problem = "execute", fail.message
+                    stage, problem, notice = "execute", fail.message, _REPAIR_PROBLEM["execute"]
+            elif wrong_period is not None:
+                stage, problem, notice = "guard", wrong_period, _REPAIR_PROBLEM["period"]
             else:
                 if repaired or guarded.user_config_problem:
                     raise self._rejection(guarded)
-                stage, problem = "guard", "; ".join(v.message for v in guarded.violations)
+                problem = "; ".join(v.message for v in guarded.violations)
+                stage, notice = "guard", _REPAIR_PROBLEM["guard"]
             # El paso muestra una frase; el mensaje exacto va a la reparación y al log.
             logger.info("Se repara el SQL de la IA (etapa %s): %s", stage, problem)
-            yield _step(stage, "warning", _REPAIR_PROBLEM[stage])
+            yield _step(stage, "warning", notice)
             yield _step("repair", "running")
             sql = self._repair(t, sql, problem)
             t.last_plan["sql"] = sql  # el plan que queda es el que se ejecutó
