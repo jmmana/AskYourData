@@ -293,7 +293,8 @@ metrics:
     time_column: fecha
     filters: ["estado = 'PAGADA'"]
     format: currency
-    dimensions: [sucursales.nombre, sucursales.tipo, facturas.canal, clientes.segmento, promociones.nombre, empleados.nombre]
+    joins: [sucursales.ciudad_id]
+    dimensions: [sucursales.nombre, sucursales.tipo, facturas.canal, clientes.segmento, promociones.nombre, empleados.nombre, ciudades.nombre, regiones.nombre]
 
   - name: ventas_sin_iva
     label: Ventas sin IVA
@@ -303,7 +304,8 @@ metrics:
     time_column: fecha
     filters: ["estado = 'PAGADA'"]
     format: currency
-    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+    joins: [sucursales.ciudad_id]
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento, ciudades.nombre, regiones.nombre]
 
   - name: num_facturas
     label: Número de facturas
@@ -313,7 +315,8 @@ metrics:
     time_column: fecha
     filters: ["estado = 'PAGADA'"]
     format: integer
-    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+    joins: [sucursales.ciudad_id]
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento, ciudades.nombre, regiones.nombre]
 
   - name: ticket_promedio
     label: Ticket promedio
@@ -325,7 +328,8 @@ metrics:
     filters: ["estado = 'PAGADA'"]
     format: currency
     additive: false
-    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento]
+    joins: [sucursales.ciudad_id]
+    dimensions: [sucursales.nombre, facturas.canal, clientes.segmento, ciudades.nombre, regiones.nombre]
 
   - name: descuentos_otorgados
     label: Descuentos otorgados
@@ -336,7 +340,8 @@ metrics:
     time_column: fecha
     filters: ["estado = 'PAGADA'"]
     format: currency
-    dimensions: [sucursales.nombre, facturas.canal, promociones.nombre, promociones.tipo]
+    joins: [sucursales.ciudad_id]
+    dimensions: [sucursales.nombre, facturas.canal, promociones.nombre, promociones.tipo, ciudades.nombre, regiones.nombre]
 
   - name: clientes_activos
     label: Clientes activos
@@ -347,7 +352,8 @@ metrics:
     filters: ["estado = 'PAGADA'"]
     format: integer
     additive: false
-    dimensions: [sucursales.nombre, clientes.segmento]
+    joins: [clientes.ciudad_id]
+    dimensions: [sucursales.nombre, clientes.segmento, ciudades.nombre, regiones.nombre]
 
   - name: unidades_vendidas
     label: Unidades vendidas
@@ -357,7 +363,8 @@ metrics:
     time_column: facturas.fecha
     filters: ["facturas.estado = 'PAGADA'"]
     format: integer
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+    joins: [sucursales.ciudad_id]
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: margen_bruto
     label: Margen bruto
@@ -368,7 +375,8 @@ metrics:
     time_column: facturas.fecha
     filters: ["facturas.estado = 'PAGADA'"]
     format: currency
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+    joins: [sucursales.ciudad_id]
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: margen_porcentual
     label: Margen bruto porcentual
@@ -380,7 +388,8 @@ metrics:
     filters: ["facturas.estado = 'PAGADA'"]
     format: percent
     additive: false
-    dimensions: [productos.marca, categorias.nombre, sucursales.nombre, facturas.canal]
+    joins: [sucursales.ciudad_id]
+    dimensions: [productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: valor_devuelto
     label: Valor devuelto
@@ -390,7 +399,8 @@ metrics:
     expression: SUM(valor)
     time_column: fecha
     format: currency
-    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, facturas.canal]
+    joins: [sucursales.ciudad_id]
+    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: unidades_devueltas
     label: Unidades devueltas
@@ -399,7 +409,8 @@ metrics:
     expression: SUM(cantidad)
     time_column: fecha
     format: integer
-    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre]
+    joins: [sucursales.ciudad_id]
+    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, ciudades.nombre, regiones.nombre]
 
   - name: recaudo
     label: Recaudo
@@ -409,7 +420,8 @@ metrics:
     expression: SUM(valor)
     time_column: fecha
     format: currency
-    dimensions: [medios_pago.nombre, medios_pago.tipo, sucursales.nombre]
+    joins: [sucursales.ciudad_id]
+    dimensions: [medios_pago.nombre, medios_pago.tipo, sucursales.nombre, ciudades.nombre, regiones.nombre]
 
   - name: salidas_inventario
     label: Salidas de inventario
@@ -420,7 +432,7 @@ metrics:
     time_column: fecha
     filters: ["tipo = 'SALIDA'"]
     format: integer
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre]
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
 
   - name: entradas_inventario
     label: Entradas de inventario
@@ -431,7 +443,7 @@ metrics:
     time_column: fecha
     filters: ["tipo = 'ENTRADA'"]
     format: integer
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre]
+    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
 
   - name: meta_ventas
     label: Meta de ventas
@@ -441,7 +453,7 @@ metrics:
     expression: SUM(meta)
     time_column: mes
     format: currency
-    dimensions: [sucursales.nombre, sucursales.tipo]
+    dimensions: [sucursales.nombre, sucursales.tipo, ciudades.nombre, regiones.nombre]
 
 security:
   default_role: gerencia_general

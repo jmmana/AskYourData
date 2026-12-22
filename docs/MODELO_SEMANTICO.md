@@ -118,7 +118,17 @@ relationships:
   - { from: factura_detalle.factura_id, to: facturas.id }
 ```
 
-El motor busca el camino más corto entre la tabla de la métrica y la de cada dimensión. Si hay dos caminos posibles del mismo largo, el modelo no valida: hay que desambiguar.
+El motor busca el camino más corto entre la tabla de la métrica y la de cada dimensión. Si hay dos caminos del mismo largo, cada uno puede dar una cifra distinta, así que el motor nunca elige: con una dimensión el modelo no valida, y con un filtro la pregunta se rechaza. La métrica dice cuál usar con `joins`:
+
+```yaml
+metrics:
+  - name: ventas_netas
+    table: facturas
+    joins: [sucursales.ciudad_id]     # la ciudad es la de la sucursal, no la del cliente
+    dimensions: [ciudades.nombre, regiones.nombre]
+```
+
+Cada entrada es el `from` de una relación. Desde esa métrica, a la tabla de destino solo se llega por ahí.
 
 ## Métricas
 
@@ -135,6 +145,7 @@ Una métrica es una **definición oficial** del negocio. Cuando una pregunta coi
 | `time_column` | sí | Columna para el período; puede estar en otra tabla (`facturas.fecha`) |
 | `filters` | no | Condiciones que **siempre** aplican (`estado = 'PAGADA'`) |
 | `dimensions` | no | Por qué se puede desglosar (`tabla.columna`) |
+| `joins` | no | Llave foránea (`tabla.columna`) que se usa para llegar a una tabla con varios caminos posibles (ver [Relaciones](#relaciones)) |
 | `format` | no | `currency`, `integer`, `number`, `percent` |
 | `requires_period` | no | `true` (por defecto): si no hay período, se pregunta |
 | `default_period` | no | Período que se asume tras 2 aclaraciones sin respuesta |

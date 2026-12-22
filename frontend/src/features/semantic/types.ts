@@ -46,6 +46,8 @@ export interface SemanticMetric {
   time_column: string;
   filters?: string[];
   dimensions?: string[];
+  /** Llaves foráneas por las que se llega a una tabla con varias rutas. */
+  joins?: string[];
   format?: MetricFormat | null;
   requires_period?: boolean;
   default_period?: string | null;

@@ -291,6 +291,20 @@ export function MetricsTab({ model, errors, datasourceId, dialect, onChange }: P
                   <Plus aria-hidden /> Agregar dimensión
                 </Button>
               </div>
+              <div className="md:col-span-2">
+                <span className="text-sm font-medium">Rutas de unión</span>
+                <p className="mb-2 text-xs text-muted-foreground">
+                  Solo si hay más de un camino a una tabla: la llave foránea que se debe usar, p.
+                  ej. <code>sucursales.ciudad_id</code>
+                </p>
+                <StringList
+                  label="Ruta de la métrica"
+                  addLabel="Agregar ruta"
+                  values={metric.joins ?? []}
+                  onChange={(joins) => patch({ joins })}
+                  renderError={(i) => <FieldError errors={errors} path={`${at}.joins[${i}]`} />}
+                />
+              </div>
               <Field label="Formato" path={`${at}.format`} errors={errors}>
                 <SelectField
                   aria-label="Formato de la métrica"
