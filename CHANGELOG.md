@@ -11,6 +11,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
   - un texto con otras mayúsculas o tildes (`'director comercial'`) se cambia por el valor real de la base, sin usar IA;
   - `CURRENT_DATE` y `DATE('now')` usan el día en la zona horaria del modelo, no el reloj de la base;
   - dividir dos totales enteros conserva los decimales en SQLite, PostgreSQL y SQL Server.
+- Al pedir un dato oculto (cédula, correo), el agente responde que no está disponible en vez de mostrar otro dato. Lo reconoce por el nombre o los sinónimos de la columna.
+- «Ventas por gerente regional» desglosa por esas personas; antes filtraba por el cargo y daba un total vacío.
+- Demo omnicanal: los descuentos por campaña ya no traen una fila vacía.
 
 ## [1.1.0] - 2026-12-22
 

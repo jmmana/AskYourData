@@ -40,7 +40,7 @@ from app.agent.clarify import (
     should_assume_default,
     trailing_clarifications,
 )
-from app.agent.dimensions import unrequested_dimensions
+from app.agent.dimensions import level_as_filter, unrequested_dimensions
 from app.agent.entities import EntityQuestion, resolve_filters, single_entity_field
 from app.agent.events import (
     Analysis,
@@ -61,6 +61,7 @@ from app.agent.events import (
     UsageData,
 )
 from app.agent.free_sql import RepairError, repair_sql
+from app.agent.hidden import hidden_term
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
@@ -138,6 +139,11 @@ _NO_PERIOD = "Esta cifra no depende de un período"
 _GUARD_OK = "Consulta revisada: solo lee datos permitidos"
 _REPLAN = "La primera interpretación no encajaba con los datos: se reintenta"
 _NO_METRIC = "Ninguna cifra predefinida responde: se arma una consulta a la medida"
+_HIDDEN_STEP = "La pregunta pide un dato oculto: no se consulta"
+_HIDDEN = (
+    "No puedo mostrar ese dato ({term}): está oculto en esta fuente. Puedo responder con el resto "
+    "de los datos disponibles."
+)
 _REPAIR_PROBLEM = {
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
@@ -762,6 +768,7 @@ class Orchestrator:
         try:
             self._check_ambiguous(catalog, plan, question, prior_plan)
             verified = catalog.verify(plan.metric, plan.dimensions, filters, self.role)
+            self._check_level(catalog, plan, verified, question)
             if self.datasource.execute and verified.filters:
                 hidden = catalog.hidden_dimensions(verified.metric, self.role)
                 others = [d for d in verified.metric.dimensions if d not in hidden]
@@ -788,6 +795,28 @@ class Orchestrator:
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
         except CatalogError as exc:
             raise _Fail("verify", "invalid_plan", exc.message) from exc
+
+    def _check_level(
+        self, catalog: Catalog, plan: Plan, verified: VerifiedPlan, question: str
+    ) -> None:
+        """«Por gerente regional» pide un desglose: como filtro daría un total vacío."""
+        found = level_as_filter(self.model, verified.filters, question)
+        if found is None or verified.dimensions:
+            return
+        item, parent = found
+        # Si el reintento no da una consulta, se pregunta por otro desglose, ya sin ese filtro.
+        plan.filters.pop(verified.filters.index(item))
+        hidden = catalog.hidden_dimensions(verified.metric, self.role)
+        allowed = [d for d in verified.metric.dimensions if d not in hidden]
+        ask = dimension_question(verified.metric.name, str(item.value), allowed)
+        either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
+        either.reason = (
+            f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada "
+            f"registro con {item.field} = '{item.value}'. Responde con `intent = \"sql\"`, con el "
+            "cálculo, los filtros y el período de la métrica, y sube por la jerarquía uniendo la "
+            f"tabla consigo misma por {parent}, una unión por nivel, hasta llegar a ese nivel"
+        )
+        raise either
 
     def _single_entities(
         self, plan: Plan, verified: VerifiedPlan, question: str, others: list[str]
@@ -937,6 +966,13 @@ class Orchestrator:
             yield _step("guard", "running")
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             if guarded.allowed:
+                # El guardián ya rechaza el SQL que usa la columna oculta; este no la usa, así que
+                # respondería con otro dato.
+                if self.saved_plan is None and (term := hidden_term(t.question, self.model)):
+                    t.run.status, t.last_plan = "rejected", None
+                    yield _step("guard", "warning", _HIDDEN_STEP)
+                    yield from self._say(t, _HIDDEN.format(term=term))
+                    return
                 guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
