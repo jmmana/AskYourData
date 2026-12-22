@@ -34,7 +34,7 @@ AskYourData es un chat de IA que **razona tu pregunta, te pide lo que falta y es
 </div>
 
 > [!NOTE]
-> **La v1.0.0 está publicada; los SDKs están en beta.** La app es usable de punta a punta ([Estado del proyecto](#estado-del-proyecto)). Los tres SDKs salieron por primera vez el 2026-12-10 como `0.1.0b1` / `0.1.0-beta.1`; los registros muestran la última beta. La imagen de Docker es `ghcr.io/jmmana/askyourdata:1.0.0`.
+> **La v1.0.0 está publicada; los SDKs están en beta.** La app es usable de punta a punta ([Estado del proyecto](#estado-del-proyecto)). Los tres SDKs salieron por primera vez el 2026-12-10 como `0.1.0b1` / `0.1.0-beta.1`; los registros muestran la última beta. No hay imagen de Docker publicada: clona el repositorio y Compose la construye.
 
 ## Por qué existe
 

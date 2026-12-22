@@ -285,12 +285,13 @@ Revocar la API key invalida al instante todos sus tokens.
 
 ## Desplegar junto a tu app
 
-Una sola imagen, `ghcr.io/jmmana/askyourdata`, trae la API, el motor, el agente, la interfaz completa y el script del widget ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). Si solo integras por API o widget, la interfaz sigue ahí para administrar fuentes, proveedores y API keys. Un fragmento para tu `docker-compose.yml`:
+Una sola imagen, que se construye desde este repositorio, trae la API, el motor, el agente, la interfaz completa y el script del widget ([ADR 0008](adr/0008-imagen-unica-con-sqlite.md)). Si solo integras por API o widget, la interfaz sigue ahí para administrar fuentes, proveedores y API keys. Un fragmento para tu `docker-compose.yml`:
 
 ```yaml
 services:
   askyourdata:
-    image: ghcr.io/jmmana/askyourdata:1
+    build: https://github.com/jmmana/AskYourData.git#v1.0.0
+    image: askyourdata:1.0.0
     environment:
       ASKYOURDATA_SECRET_KEY: ${ASKYOURDATA_SECRET_KEY}
       ASKYOURDATA_CONFIG: /config/askyourdata.yaml
@@ -309,7 +310,14 @@ La base de la app es SQLite en `/data`, suficiente para una réplica. Con varias
 
 ### Kubernetes con Helm
 
-El chart en [`deploy/helm/askyourdata`](../deploy/helm/askyourdata) despliega la imagen única, publica la API mediante un Service y puede crear un Ingress. Crea antes un Secret en el namespace de destino; no guardes credenciales en `values.yaml` ni en el repositorio. El archivo, protegido fuera del repositorio, contiene una línea por variable, por ejemplo `ASKYOURDATA_SECRET_KEY`, `ANTHROPIC_API_KEY` y `VENTAS_DB_URL`:
+El chart en [`deploy/helm/askyourdata`](../deploy/helm/askyourdata) despliega la imagen única, publica la API mediante un Service y puede crear un Ingress. No hay imagen publicada: constrúyela desde el repositorio y súbela a un registro que tu clúster pueda leer:
+
+```bash
+docker build -t registro.tuempresa.com/askyourdata:1.0.0 .
+docker push registro.tuempresa.com/askyourdata:1.0.0
+```
+
+Crea antes un Secret en el namespace de destino; no guardes credenciales en `values.yaml` ni en el repositorio. El archivo, protegido fuera del repositorio, contiene una línea por variable, por ejemplo `ASKYOURDATA_SECRET_KEY`, `ANTHROPIC_API_KEY` y `VENTAS_DB_URL`:
 
 ```bash
 kubectl create namespace analytics
@@ -322,6 +330,7 @@ La configuración y el modelo semántico de ejemplo se incluyen en el ConfigMap 
 ```bash
 helm upgrade --install askyourdata ./deploy/helm/askyourdata \
   --namespace analytics \
+  --set image.repository=registro.tuempresa.com/askyourdata \
   --set existingSecret=askyourdata-secrets \
   --set app.publicUrl=https://chat.tuempresa.com \
   --set ingress.enabled=true \

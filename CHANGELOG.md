@@ -8,7 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien el 93 % de las 141 preguntas de la demo «Ventas» y el 91 a 92 % de las 90 del comercio omnicanal ([detalle](https://github.com/jmmana/AskYourData/blob/main/docs/PROVEEDORES_IA.md#modelo-recomendado)).
 
-**Si usas la v0.1.0 con usuarios que no son administradores, actualiza:** podían cambiar los proveedores de IA desde la API. Antes de actualizar, respalda la base de la app y lee los cambios de nombre en «Cambiado»: variables de entorno, archivo de configuración, imagen y API keys.
+**Si usas la v0.1.0 con usuarios que no son administradores, actualiza:** podían cambiar los proveedores de IA desde la API. Antes de actualizar, respalda la base de la app y lee los cambios de nombre en «Cambiado»: variables de entorno, archivo de configuración, imagen y API keys. Ya no se publica imagen de Docker: se construye desde el repositorio.
 
 ### Añadido
 
@@ -29,7 +29,6 @@ Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien
 
 ### Corregido
 
-- El chart de Helm usa por defecto la imagen `1.0.0`; antes pedía la etiqueta `1`, que nunca se publica.
 - Al corregir un SQL rechazado, la IA ya sabe qué día es: antes podía tomar otro año como «el año pasado» (#325).
 - Un filtro sobre una tabla con dos caminos igual de cortos ya no elige uno en silencio: la pregunta se rechaza y explica qué falta en el modelo. En la demo omnicanal, «ventas en Medellín» usaba la ciudad del cliente y ahora usa la de la sucursal (#326).
 - «Noviembre del año pasado», «primer trimestre del año pasado» y sus formas en inglés se entienden sin volver a preguntar el período (#325).
@@ -48,6 +47,7 @@ Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien
 
 ### Cambiado
 
+- La imagen de Docker ya no se publica en GHCR: `docker compose up --build` la construye desde el repositorio. El chart de Helm usa por defecto `askyourdata:1.0.0`; indica en `image.repository` el registro donde subas la tuya.
 - Los gráficos de la app completa (barras, apiladas, líneas, área y torta) los dibuja WarUI 2.0.0; el chat embebido sigue con recharts por su límite de tamaño (#260).
 - Los detalles de los pasos del razonamiento hablan en lenguaje de negocio: «Entender» describe la intención («Pregunta por una cifra», «Falta un dato para responder») en vez de su código; «Construir» y «Comparar» dicen qué datos se usan («Usa el resumen diario: el mensual no incluye el mes en curso», «Consulta las tablas de origen») sin nombres de tablas ni números de regla; «Validar» dice «Consulta revisada: solo lee datos permitidos», y el reintento del plan y la reparación del SQL libre ya no muestran el mensaje interno. El motivo técnico del enrutamiento sigue en la vista previa del editor del modelo y pasa al log del turno; el SQL, la tabla resumida elegida, `QUERY_RUN` y el contrato de eventos no cambian.
 - sqlguardllm pasa de `>=0.3.0a1,<0.4` a la versión estable **1.1.x** (`>=1.1,<2`, lockfile actualizado; sin cambios de API en `Guard`, `Policy`, `check` ni en los códigos de violación). Se añaden pruebas de ataque permanentes (`backend/tests/engine/test_guard_attacks.py`) y `docs/SEGURIDAD.md` indica la versión y las garantías (#236).
@@ -57,7 +57,7 @@ Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien
 - El proyecto se llama ahora **AskYourData** (antes ChatWithData, y antes ChatIApp) y vive en [jmmana/AskYourData](https://github.com/jmmana/AskYourData). Al ser un proyecto sin publicar, solo se leen los nombres nuevos. Si venías de una versión anterior:
   - Variables de entorno: `CHATWITHDATA_*` (y `CHATIAPP_*` de la v0.1.0) pasan a `ASKYOURDATA_*` (por ejemplo `ASKYOURDATA_SECRET_KEY`).
   - Archivo de configuración: `chatwithdata.yaml` pasa a `askyourdata.yaml`.
-  - Imagen: `ghcr.io/jmmana/chatwithdata` pasa a `ghcr.io/jmmana/askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
+  - Imagen: se llama `askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
   - API keys: las nuevas empiezan por `ayd_`. Las `cwd_` ya emitidas se siguen verificando; las `chia_` de la v0.1.0 dejan de valer y hay que crearlas de nuevo.
   - Chat embebido: `<chatwithdata-chat>` pasa a `<askyourdata-chat>`, el script a `/embed/v1/askyourdata.js` y las variables CSS a `--askyourdata-*`.
   - SDKs: `chatwithdata` (PyPI) pasa a `askyourdata` y `@chatwithdata/client` (npm) a `@askyourdata/client`.
