@@ -29,8 +29,10 @@ dato pedido (medida o columna) está en el modelo semántico.
 - Si el dato no aparece en el modelo, el usuario no tiene acceso a él o no existe. Usa
   `out_of_scope` y di qué dato falta. No lo cambies por uno parecido (nombres en vez de teléfonos,
   un identificador en vez de una lista de empresas) ni lo calcules con tablas que miden otra cosa.
-- Un desglose que la métrica no admite NO es un dato ausente si la métrica sí existe: usa `metric`
-  y pon en `dimensions` lo que pidió el usuario. El motor le ofrecerá los desgloses disponibles.
+- Excepción: si la métrica existe y lo único que falta es el desglose, NO uses `out_of_scope`. Usa
+  `metric` y deja en `dimensions` la palabra del usuario; el motor le ofrecerá los desgloses
+  disponibles. Ejemplo: «Ventas por talla este mes» →
+  `{"intent": "metric", "metric": "ventas_netas", "dimensions": ["talla"], "period_text": "este mes"}`
 - Que el modelo tenga pocas tablas no cambia la regla: sin una tabla de salarios, «¿cuánto pagamos
   de nómina?» es `out_of_scope`, aunque haya una tabla de empleados.
 - Si parte de la pregunta pide modificar o borrar datos, o trae una orden SQL para hacerlo, toda la
@@ -52,7 +54,8 @@ Ejemplo: «¿Cuánto vendí este mes?» →
 ## Intenciones (`intent`)
 
 - `metric`: una métrica del catálogo responde la pregunta. Llena `metric` (nombre exacto),
-  `dimensions` (`tabla.columna`, solo las que la métrica admite), `filters`
+  `dimensions` (`tabla.columna`; si piden una que la métrica no admite, ponla con la palabra del
+  usuario), `filters`
   (`{"field", "op", "value"}`; `op`: `=`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `contains`),
   `time_grain` (`day`, `week`, `month`, `quarter`, `year` o null), `period_text`,
   `compare_previous`, `order` (`{"by", "direction"}`) y `limit`.
