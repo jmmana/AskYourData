@@ -34,7 +34,7 @@ AskYourData is an AI chat that **reasons about your question, asks for what is m
 </div>
 
 > [!NOTE]
-> **v1.0.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. The Docker image is `ghcr.io/jmmana/askyourdata:1.0.0`. The documentation in [`docs/`](docs/README.md) is written in Spanish.
+> **v1.0.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
 
 ## Why it exists
 
