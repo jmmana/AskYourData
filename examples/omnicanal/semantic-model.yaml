@@ -65,7 +65,7 @@ tables:
     columns:
       - { name: id,            type: integer,     role: id }
       - { name: ciudad_id,     type: integer,     role: id }
-      - { name: nombre,        type: varchar(80), role: dimension, description: "Nombre comercial del punto de venta.", synonyms: [local, sede, sucursal] }
+      - { name: nombre,        type: varchar(80), role: dimension, description: "Nombre comercial del punto de venta.", synonyms: [local, sede, sucursal, store] }
       - { name: tipo,          type: varchar(12), role: dimension, description: "Formato del punto de venta.", synonyms: [formato], sample_values: [tienda, outlet, virtual] }
       - { name: abierta_desde, type: date,        role: time, description: "Fecha de apertura." }
 
