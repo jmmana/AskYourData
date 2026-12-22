@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Seguridad
+
+- El límite de turnos por usuario no se aplicaba en el chat de la app, solo en `POST /chat` sin streaming. Ahora se aplica en los dos.
+- Los límites de turnos por usuario y por API key se cuentan en la base de la app y valen igual con varias réplicas. Añade la migración `0010`.
+
+### Corregido
+
+- Cuando la API rechaza una pregunta, el chat muestra el motivo («Reintenta en 40 s.») en vez de «Error 429».
+
 ## [1.0.0] - 2026-12-22
 
 Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien el 93 % de las 141 preguntas de la demo «Ventas» y el 91 a 92 % de las 90 del comercio omnicanal ([detalle](https://github.com/jmmana/AskYourData/blob/main/docs/PROVEEDORES_IA.md#modelo-recomendado)).

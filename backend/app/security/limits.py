@@ -3,7 +3,7 @@
 Contrato en docs/SEGURIDAD.md.
 
 - Turnos por minuto y por día, por usuario; peticiones por minuto, por API key. Ventana deslizante
-  en memoria, por proceso. Al superarlo: 429 con
+  en la base de la app: vale igual con una réplica o con varias. Al superarlo: 429 con
   `Retry-After` y el tiempo de espera en el mensaje.
 - Presupuesto mensual en USD por proveedor (`params["monthly_budget_usd"]`) y por API key
   (`monthly_budget_usd`). Se mide con el costo de `QueryRun` del mes en curso (UTC). Al 80 % queda
@@ -13,20 +13,18 @@ Contrato en docs/SEGURIDAD.md.
 import logging
 import math
 import os
-import threading
 import time
 import uuid
-from collections import defaultdict, deque
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.db.models import ApiKey, Provider, QueryRun
+from app.db.models import ApiKey, Provider, QueryRun, TurnHit
 from app.integrations.api_keys import Principal
 from app.security.auth import AuthError
 
@@ -84,50 +82,34 @@ def _env_limit(name: str, default: int) -> int | None:
     return value or None
 
 
-class RateLimiter:
-    """Ventana deslizante por clave (en memoria, por proceso)."""
+def _acquire(session: Session, key: str, rules: list[tuple[int, float]], now: float) -> int:
+    """Cuenta un turno de `key` contra todas las reglas `(máximo, ventana_s)`.
 
-    def __init__(self) -> None:
-        self._hits: dict[str, deque[float]] = defaultdict(deque)
-        self._lock = threading.Lock()
-
-    def _prune(self, key: str, window: float, now: float) -> deque[float]:
-        hits = self._hits[key]
-        while hits and now - hits[0] >= window:
-            hits.popleft()
-        return hits
-
-    def acquire(self, rules: Iterable[tuple[str, int, float]], *, now: float | None = None) -> int:
-        """Cuenta una petición contra todas las reglas `(clave, máximo, ventana_s)`.
-
-        Si alguna está agotada no cuenta nada y devuelve los segundos de espera (la mayor); si
-        no, cuenta en todas y devuelve 0. Todo ocurre bajo un candado: las peticiones en
-        paralelo no consiguen más cupo.
-        """
-        now = time.monotonic() if now is None else now
-        rules = list(rules)
-        with self._lock:
-            wait = 0
-            for key, maximum, window in rules:
-                hits = self._prune(key, window, now)
-                if len(hits) >= maximum:
-                    wait = max(wait, max(1, math.ceil(hits[0] + window - now)))
-            if wait:
-                return wait
-            for key, _maximum, _window in rules:
-                self._hits[key].append(now)
-            return 0
-
-    def reset(self) -> None:
-        with self._lock:
-            self._hits.clear()
-
-
-_limiter = RateLimiter()
-
-
-def get_limiter() -> RateLimiter:
-    return _limiter
+    Devuelve 0 si cabe en todas o los segundos de espera (la mayor) si alguna está agotada; un
+    turno rechazado no cuenta. Primero lo guarda y después cuenta: de varias peticiones en
+    paralelo, en una réplica o en varias, nunca pasan más de `máximo`.
+    """
+    hit_id = uuid.uuid4()
+    session.execute(delete(TurnHit).where(TurnHit.at <= now - DAY))
+    session.add(TurnHit(id=hit_id, key=key, at=now))
+    session.commit()
+    wait = 0
+    for maximum, window in rules:
+        # Del más reciente al más antiguo, sin este: el que ocupa el último lugar disponible es
+        # el que debe salir de la ventana para que quepa otro.
+        blocking = session.scalar(
+            select(TurnHit.at)
+            .where(TurnHit.key == key, TurnHit.id != hit_id, TurnHit.at > now - window)
+            .order_by(TurnHit.at.desc())
+            .offset(maximum - 1)
+            .limit(1)
+        )
+        if blocking is not None:
+            wait = max(wait, max(1, math.ceil(blocking + window - now)))
+    if wait:
+        session.execute(delete(TurnHit).where(TurnHit.id == hit_id))
+        session.commit()
+    return wait
 
 
 def _format_wait(seconds: int) -> str:
@@ -135,8 +117,8 @@ def _format_wait(seconds: int) -> str:
 
 
 def check_turn(
+    session: Session,
     principal: Principal,
-    limiter: RateLimiter | None = None,
     limits: UsageLimits | None = None,
     *,
     now: float | None = None,
@@ -146,19 +128,19 @@ def check_turn(
     Usuario: turnos por minuto y por día. API key: sus peticiones por minuto
     (`rate_limit_per_minute`; sin valor, sin límite propio).
     """
-    limiter = limiter or get_limiter()
-    rules: list[tuple[str, int, float]] = []
     if principal.api_key is not None:
-        per_minute = principal.api_key.rate_limit_per_minute
-        if per_minute is not None:
-            rules.append((f"key:{principal.api_key.id}:min", per_minute, MINUTE))
+        key = f"key:{principal.api_key.id}"
+        candidates = [(principal.api_key.rate_limit_per_minute, MINUTE)]
     elif principal.user is not None:
         limits = limits or UsageLimits.from_env()
-        if limits.turns_per_minute is not None:
-            rules.append((f"user:{principal.user.id}:min", limits.turns_per_minute, MINUTE))
-        if limits.turns_per_day is not None:
-            rules.append((f"user:{principal.user.id}:day", limits.turns_per_day, DAY))
-    wait = limiter.acquire(rules, now=now)
+        key = f"user:{principal.user.id}"
+        candidates = [(limits.turns_per_minute, MINUTE), (limits.turns_per_day, DAY)]
+    else:
+        return
+    rules = [(maximum, window) for maximum, window in candidates if maximum is not None]
+    if not rules:
+        return
+    wait = _acquire(session, key, rules, time.time() if now is None else now)
     if wait:
         raise LimitError(
             "rate_limited", f"Límite de uso superado. {_format_wait(wait)}", retry_after=wait

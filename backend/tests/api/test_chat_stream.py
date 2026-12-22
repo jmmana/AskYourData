@@ -447,3 +447,21 @@ def test_un_rol_con_permiso_sigue_recibiendo_el_evento_sql(
     turno = Sse(_chat(client, datasource_id, "Ventas de este mes").text)
 
     assert "sql" in turno.types
+
+
+def test_el_limite_de_turnos_se_aplica_al_chat_de_la_app(
+    client: TestClient,
+    factory: sessionmaker[Session],
+    datasource_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ASKYOURDATA_LIMIT_TURNS_PER_MINUTE", "1")
+    _provider(factory, "aclara", SIN_PERIODO, SIN_PERIODO, default=True)
+
+    first = _chat(client, datasource_id, "¿Cuánto vendí?")
+    second = _chat(client, datasource_id, "¿Cuánto vendí?")
+
+    assert first.status_code == 200
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "rate_limited"
+    assert int(second.headers["Retry-After"]) > 0

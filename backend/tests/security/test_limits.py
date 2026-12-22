@@ -1,12 +1,13 @@
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -17,13 +18,13 @@ from app.db.models import (
     Message,
     Provider,
     QueryRun,
+    TurnHit,
     User,
 )
 from app.db.session import make_engine
 from app.integrations.api_keys import Principal
 from app.security.limits import (
     LimitError,
-    RateLimiter,
     UsageLimits,
     api_key_status,
     budget_alerts,
@@ -44,45 +45,51 @@ def _key_principal(per_minute: int | None) -> Principal:
     return Principal("api_key", frozenset({"chat"}), api_key=key)
 
 
+@pytest.fixture
+def session(tmp_path: Path) -> Iterator[Session]:
+    engine: Engine = make_engine(f"sqlite:///{tmp_path / 'app.db'}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as s:
+        yield s
+    engine.dispose()
+
+
 # --- Turnos por minuto y por día --------------------------------------------------------------
 
 
-def test_turnos_por_minuto_responde_429_con_espera() -> None:
-    limiter = RateLimiter()
+def test_turnos_por_minuto_responde_429_con_espera(session: Session) -> None:
     principal = _user_principal()
     limits = UsageLimits(turns_per_minute=2, turns_per_day=None)
-    check_turn(principal, limiter, limits, now=100.0)
-    check_turn(principal, limiter, limits, now=110.0)
+    check_turn(session, principal, limits, now=100.0)
+    check_turn(session, principal, limits, now=110.0)
     with pytest.raises(LimitError) as info:
-        check_turn(principal, limiter, limits, now=120.0)
+        check_turn(session, principal, limits, now=120.0)
     assert info.value.status_code == 429
     assert info.value.retry_after == 40  # el primer turno sale de la ventana en t=160
     assert "40 s" in info.value.message
-    check_turn(principal, limiter, limits, now=160.0)
+    check_turn(session, principal, limits, now=160.0)
 
 
-def test_turnos_por_dia() -> None:
-    limiter = RateLimiter()
+def test_turnos_por_dia(session: Session) -> None:
     principal = _user_principal()
     limits = UsageLimits(turns_per_minute=None, turns_per_day=3)
     for i in range(3):
-        check_turn(principal, limiter, limits, now=1000.0 + i * 3600)
+        check_turn(session, principal, limits, now=1000.0 + i * 3600)
     with pytest.raises(LimitError) as info:
-        check_turn(principal, limiter, limits, now=1000.0 + 3 * 3600)
+        check_turn(session, principal, limits, now=1000.0 + 3 * 3600)
     assert info.value.retry_after == 86_400 - 3 * 3600
-    check_turn(principal, limiter, limits, now=1000.0 + 86_400)
+    check_turn(session, principal, limits, now=1000.0 + 86_400)
 
 
-def test_el_rechazo_no_consume_cupo_y_los_usuarios_son_independientes() -> None:
-    limiter = RateLimiter()
+def test_el_rechazo_no_consume_cupo_y_los_usuarios_son_independientes(session: Session) -> None:
     ana, beto = _user_principal(), _user_principal()
     limits = UsageLimits(turns_per_minute=1, turns_per_day=10)
-    check_turn(ana, limiter, limits, now=0.0)
+    check_turn(session, ana, limits, now=0.0)
     for t in (1.0, 2.0):
         with pytest.raises(LimitError):
-            check_turn(ana, limiter, limits, now=t)
-    check_turn(beto, limiter, limits, now=3.0)
-    check_turn(ana, limiter, limits, now=60.0)
+            check_turn(session, ana, limits, now=t)
+    check_turn(session, beto, limits, now=3.0)
+    check_turn(session, ana, limits, now=60.0)
 
 
 def test_limites_desde_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,28 +101,51 @@ def test_limites_desde_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
         UsageLimits.from_env()
 
 
-def test_api_key_aplica_su_limite_por_minuto() -> None:
-    limiter = RateLimiter()
+def test_api_key_aplica_su_limite_por_minuto(session: Session) -> None:
     limited, free = _key_principal(2), _key_principal(None)
-    check_turn(limited, limiter, now=0.0)
-    check_turn(limited, limiter, now=1.0)
+    check_turn(session, limited, now=0.0)
+    check_turn(session, limited, now=1.0)
     with pytest.raises(LimitError) as info:
-        check_turn(limited, limiter, now=2.0)
+        check_turn(session, limited, now=2.0)
     assert info.value.retry_after == 58
     for t in range(50):
-        check_turn(free, limiter, now=float(t))
+        check_turn(session, free, now=float(t))
+
+
+def test_el_limite_vale_entre_replicas(session: Session) -> None:
+    principal = _user_principal()
+    limits = UsageLimits(turns_per_minute=1, turns_per_day=None)
+    check_turn(session, principal, limits, now=0.0)
+    with Session(session.get_bind()) as otra_replica, pytest.raises(LimitError):
+        check_turn(otra_replica, principal, limits, now=1.0)
+
+
+def test_en_paralelo_no_pasan_mas_del_maximo(session: Session) -> None:
+    principal = _user_principal()
+    limits = UsageLimits(turns_per_minute=3, turns_per_day=None)
+
+    def _try(_: int) -> bool:
+        with Session(session.get_bind()) as own:
+            try:
+                check_turn(own, principal, limits, now=10.0)
+            except LimitError:
+                return False
+            return True
+
+    with ThreadPoolExecutor(8) as pool:
+        passed = sum(pool.map(_try, range(16)))
+
+    assert 1 <= passed <= 3
+
+
+def test_los_turnos_viejos_se_borran(session: Session) -> None:
+    limits = UsageLimits(turns_per_minute=1, turns_per_day=None)
+    check_turn(session, _user_principal(), limits, now=0.0)
+    check_turn(session, _user_principal(), limits, now=86_400.0)
+    assert len(session.scalars(select(TurnHit)).all()) == 1
 
 
 # --- Presupuesto mensual ----------------------------------------------------------------------
-
-
-@pytest.fixture
-def session(tmp_path: Path) -> Iterator[Session]:
-    engine: Engine = make_engine(f"sqlite:///{tmp_path / 'app.db'}")
-    Base.metadata.create_all(engine)
-    with Session(engine) as s:
-        yield s
-    engine.dispose()
 
 
 def _provider(session: Session, name: str, **params: Any) -> Provider:

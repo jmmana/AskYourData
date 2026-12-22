@@ -119,10 +119,14 @@ export async function* streamTurn(
     let message = `Error ${response.status}`;
     let code: string | undefined;
     try {
-      const body = (await response.json()) as { detail?: unknown; code?: unknown; message?: unknown };
-      if (typeof body.detail === "string") message = body.detail;
-      else if (typeof body.message === "string") message = body.message;
-      if (typeof body.code === "string") code = body.code;
+      const body = (await response.json()) as {
+        detail?: unknown;
+        error?: { code?: unknown; message?: unknown };
+      };
+      // La API responde `{error: {code, message}}`; `detail` es el formato propio de FastAPI.
+      if (typeof body.error?.message === "string") message = body.error.message;
+      else if (typeof body.detail === "string") message = body.detail;
+      if (typeof body.error?.code === "string") code = body.error.code;
     } catch {
       // cuerpo sin JSON: se deja el mensaje genérico
     }

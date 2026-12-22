@@ -105,6 +105,14 @@ describe("streamTurn", () => {
     ).rejects.toBeInstanceOf(SseHttpError);
   });
 
+  it("muestra el mensaje y el código que manda la API", async () => {
+    const error = { code: "rate_limited", message: "Límite de uso superado. Reintenta en 40 s." };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error }), { status: 429 }));
+    await expect(
+      collect(streamTurn(request, { fetchImpl: fetchImpl as typeof fetch })),
+    ).rejects.toMatchObject({ status: 429, ...error });
+  });
+
   it("propaga los errores de red", async () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
