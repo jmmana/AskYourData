@@ -256,7 +256,7 @@ AskYourData no tiene que ser otra pestaña: puede vivir dentro de tu producto.
 
 Tu backend dice en nombre de qué usuario se pregunta (`id`, `role`, `attributes`) y AskYourData aplica los filtros de ese rol, dentro del techo que fija la API key. El flujo, ejemplos de backend y despliegue junto a tu app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
 
-**Widget embebido** (106,3 KB de un presupuesto de 150 KB comprimidos con gzip, que el CI comprueba con [`check-size.mjs`](embed/scripts/check-size.mjs)):
+**Widget embebido** (141,5 KB de un presupuesto de 150 KB comprimidos con gzip, que el CI comprueba con [`check-size.mjs`](embed/scripts/check-size.mjs)):
 
 ```html
 <script src="https://askyourdata.tuempresa.com/embed/v1/askyourdata.js" defer></script>

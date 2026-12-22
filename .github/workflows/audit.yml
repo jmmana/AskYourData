@@ -1,0 +1,56 @@
+name: Auditoría de dependencias
+
+# Avisa de vulnerabilidades conocidas en lo que se instala en producción. No forma parte de
+# «CI completo»: un aviso publicado hoy no debe bloquear un cambio que no lo causó.
+on:
+  pull_request:
+    paths:
+      - "**/pnpm-lock.yaml"
+      - backend/uv.lock
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+jobs:
+  node:
+    name: ${{ matrix.package }} (pnpm audit)
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [frontend, embed, sdks/typescript]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dependencias de producción (moderadas o peores)
+        run: corepack enable && pnpm audit --prod --audit-level moderate
+
+  python:
+    name: backend (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Dependencias de producción, con los drivers opcionales
+        run: |
+          uv export --locked --no-dev --all-extras --no-emit-project --quiet > /tmp/requirements.txt
+          uvx pip-audit --requirement /tmp/requirements.txt --require-hashes --disable-pip
