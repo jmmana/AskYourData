@@ -155,6 +155,9 @@ erDiagram
     PROVIDER ||--o{ QUERY_RUN : atiende
     USER ||--o{ SAVED_QUESTION : guarda
     DATASOURCE ||--o{ SAVED_QUESTION : "se pregunta a"
+    USER ||--o{ DASHBOARD : crea
+    DASHBOARD ||--o{ DASHBOARD_ITEM : contiene
+    SAVED_QUESTION ||--o{ DASHBOARD_ITEM : "se ve en"
     PROVIDER ||--o{ EVAL_RUN : "evalúa"
     API_KEY ||--o{ CONVERSATION : "abre en nombre de un usuario final"
     API_KEY ||--o{ QUERY_RUN : origina
@@ -224,6 +227,7 @@ erDiagram
         uuid datasource_id FK
         string title
         json last_plan "para preguntas de seguimiento"
+        bool hidden "la abrió un panel de un tablero"
     }
     MESSAGE {
         uuid id PK
@@ -256,6 +260,17 @@ erDiagram
         string name
         json plan "sin datos ni permisos"
         datetime created_at
+    }
+    DASHBOARD {
+        uuid id PK
+        uuid user_id FK
+        string name
+        datetime created_at
+    }
+    DASHBOARD_ITEM {
+        uuid dashboard_id PK, FK
+        uuid saved_question_id PK, FK
+        int position
     }
     EVAL_RUN {
         uuid id PK

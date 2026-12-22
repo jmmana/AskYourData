@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 BUDGET_WARNING_RATIO = Decimal("0.8")
 DEFAULT_TURNS_PER_MINUTE = 20
 DEFAULT_TURNS_PER_DAY = 500
+SAVED_FACTOR = 6  # un tablero ejecuta hasta 12 preguntas guardadas de una vez
 MINUTE = 60.0
 DAY = 86_400.0
 
@@ -121,11 +122,13 @@ def check_turn(
     principal: Principal,
     limits: UsageLimits | None = None,
     *,
+    saved: bool = False,
     now: float | None = None,
 ) -> None:
     """Cuenta un turno del principal o lanza `LimitError` 429 con el tiempo de espera.
 
-    Usuario: turnos por minuto y por día. API key: sus peticiones por minuto
+    Usuario: turnos por minuto y por día; repetir una pregunta guardada (`saved`) no usa IA y se
+    cuenta aparte, con `SAVED_FACTOR` veces esos máximos. API key: sus peticiones por minuto
     (`rate_limit_per_minute`; sin valor, sin límite propio).
     """
     if principal.api_key is not None:
@@ -133,8 +136,12 @@ def check_turn(
         candidates = [(principal.api_key.rate_limit_per_minute, MINUTE)]
     elif principal.user is not None:
         limits = limits or UsageLimits.from_env()
-        key = f"user:{principal.user.id}"
-        candidates = [(limits.turns_per_minute, MINUTE), (limits.turns_per_day, DAY)]
+        key = f"{'saved' if saved else 'user'}:{principal.user.id}"
+        factor = SAVED_FACTOR if saved else 1
+        candidates = [
+            (maximum and maximum * factor, window)
+            for maximum, window in ((limits.turns_per_minute, MINUTE), (limits.turns_per_day, DAY))
+        ]
     else:
         return
     rules = [(maximum, window) for maximum, window in candidates if maximum is not None]

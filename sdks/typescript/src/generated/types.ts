@@ -117,6 +117,7 @@ export interface CancelOut {
 export interface ChatRequest {
   conversation_id?: string | null;
   datasource_id: string;
+  in_history?: boolean;
   message: string;
   provider_override?: string | null;
   saved_question_id?: string | null;
@@ -171,6 +172,23 @@ export interface ConversationOut {
 
 export interface ConversationUpdate {
   title: string;
+}
+
+export interface DashboardIn {
+  name: string;
+  question_ids?: Array<string>;
+}
+
+export interface DashboardOut {
+  created_at: string;
+  id: string;
+  name: string;
+  question_ids: Array<string>;
+}
+
+export interface DashboardPatch {
+  name?: string | null;
+  question_ids?: Array<string> | null;
 }
 
 /** Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base. */
