@@ -133,8 +133,8 @@ tables:
       - { name: id,        type: integer,      role: id }
       - { name: ciudad_id, type: integer,      role: id }
       - { name: nombre,    type: varchar(120), role: dimension, synonyms: [cliente] }
-      - { name: documento, type: varchar(20),  role: id, hidden: true, description: "Cédula o NIT. Dato personal." }
-      - { name: email,     type: varchar(160), role: other, hidden: true, description: "Correo electrónico. Dato personal." }
+      - { name: documento, type: varchar(20),  role: id, hidden: true, synonyms: [cédula, NIT], description: "Cédula o NIT. Dato personal." }
+      - { name: email,     type: varchar(160), role: other, hidden: true, synonyms: [correo, correo electrónico], description: "Correo electrónico. Dato personal." }
       - { name: segmento,  type: varchar(20),  role: dimension, description: "Tipo de comprador.", sample_values: [PERSONA, EMPRESA] }
       - { name: creado_en, type: date,         role: time, description: "Fecha de registro del cliente." }
 
@@ -351,7 +351,8 @@ metrics:
     table: facturas
     expression: SUM(descuento)
     time_column: fecha
-    filters: ["estado = 'PAGADA'"]
+    # Sin campaña no hay descuento: sin este filtro, «por campaña» trae una fila vacía en cero.
+    filters: ["estado = 'PAGADA'", "promocion_id IS NOT NULL"]
     format: currency
     joins: [sucursales.ciudad_id]
     dimensions: [sucursales.nombre, facturas.canal, promociones.nombre, promociones.tipo, ciudades.nombre, regiones.nombre]

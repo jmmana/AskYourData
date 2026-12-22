@@ -1224,3 +1224,69 @@ def test_si_el_reintento_no_da_sql_ofrece_los_desgloses(
     assert _of(events, "clarification")[0]["slot"] == "dimension"
     assert conversation.last_plan is not None
     assert conversation.last_plan["dimensions"] == ["productos.marca"]
+
+
+def test_pedir_un_dato_oculto_no_responde_con_otro(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway({"intent": "sql", "sql": "SELECT id, nombre FROM clientes WHERE id = 15"})
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuál es la cédula del cliente 15?")
+
+    assert not {"sql", "result", "error"} & set(_types(events))
+    assert "cédula" in _of(events, "answer")[0]["text"]
+    assert session.scalars(select(QueryRun)).one().status == "rejected"
+    assert conversation.last_plan is None
+
+
+def _regional_managers(
+    session: Session, tmp_path: Path, query_executor: QueryExecutor, retry: dict[str, Any]
+) -> tuple[list[Event], Conversation]:
+    yaml = importlib.import_module("yaml")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    datasource = _datasource(session, execute=False)
+    conversation = _conversation(session, datasource)
+    plan = {
+        **METRIC_PLAN,
+        "period_text": "el año pasado",
+        "filters": [{"field": "empleados.cargo", "op": "=", "value": "Gerente regional"}],
+    }
+    gateway = _gateway(plan, retry, "Listo.")
+    url = f"sqlite:///{tmp_path / 'vacia.db'}"
+    role = omni.security.default_role
+    assert role is not None
+    orchestrator = _orchestrator(session, omni, datasource, gateway, url, query_executor, role=role)
+    return _turn(orchestrator, conversation, "Ventas del año pasado por gerente regional"), (
+        conversation
+    )
+
+
+def test_por_un_nivel_de_la_jerarquia_se_responde_con_sql(
+    session: Session, tmp_path: Path, query_executor: QueryExecutor
+) -> None:
+    retry = {
+        "intent": "sql",
+        "sql": "SELECT g.nombre, SUM(f.total) AS ventas FROM facturas f "
+        "JOIN empleados a ON a.id = f.empleado_id JOIN empleados s ON s.id = a.jefe_id "
+        "JOIN empleados g ON g.id = s.jefe_id GROUP BY g.nombre",
+    }
+
+    events, _ = _regional_managers(session, tmp_path, query_executor, retry)
+
+    assert "error" not in _types(events)
+    assert _of(events, "sql")[0]["origin"] == "llm"
+
+
+def test_por_un_nivel_sin_sql_pregunta_y_suelta_el_filtro(
+    session: Session, tmp_path: Path, query_executor: QueryExecutor
+) -> None:
+    retry = {"intent": "out_of_scope", "answer": "No puedo."}
+
+    events, conversation = _regional_managers(session, tmp_path, query_executor, retry)
+
+    assert _of(events, "clarification")[0]["slot"] == "dimension"
+    assert conversation.last_plan is not None and conversation.last_plan["filters"] == []
