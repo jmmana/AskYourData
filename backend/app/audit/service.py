@@ -45,6 +45,8 @@ CSV_COLUMNS = [
     "tokens_out",
     "cost_usd",
     "elapsed_ms",
+    "rating",
+    "rating_comment",
 ]
 
 
@@ -57,6 +59,7 @@ class AuditFilters:
     status: str | None = None
     date_from: date | None = None
     date_to: date | None = None  # inclusiva
+    rating: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,8 @@ def _query(filters: AuditFilters) -> Any:
         stmt = stmt.where(QueryRun.api_key_id == filters.api_key_id)
     if filters.status:
         stmt = stmt.where(QueryRun.status == filters.status)
+    if filters.rating:
+        stmt = stmt.where(QueryRun.rating == filters.rating)
     if filters.date_from is not None:
         stmt = stmt.where(QueryRun.created_at >= _day_start(filters.date_from))
     if filters.date_to is not None:
@@ -160,6 +165,8 @@ def to_csv(entries: list[AuditEntry]) -> str:
             "tokens_out": run.tokens_out,
             "cost_usd": run.cost_usd,
             "elapsed_ms": run.elapsed_ms,
+            "rating": run.rating,
+            "rating_comment": run.rating_comment,
         }
         writer.writerow([_safe(values[c]) for c in CSV_COLUMNS])
     return buffer.getvalue()

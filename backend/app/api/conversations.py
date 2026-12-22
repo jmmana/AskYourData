@@ -4,12 +4,12 @@ Cada usuario ve solo las suyas; una conversación ajena responde 404, igual que 
 Los mensajes del asistente guardan sus eventos para reconstruir la conversación en la interfaz.
 
 Un token de sesión del chat embebido solo lista y lee las conversaciones de su usuario final
-(las de su API key y su `external_user_id`); renombrar y eliminar exigen sesión de usuario.
+(las de su API key y su `external_user_id`); renombrar, eliminar y valorar exigen sesión de usuario.
 """
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,7 +17,7 @@ from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import Conversation, Message, User
+from app.db.models import Conversation, Message, QueryRun, User
 from app.db.session import get_session
 from app.integrations.embed_sessions import Caller, get_caller
 from app.security.auth import get_current_user
@@ -43,6 +43,8 @@ class MessageOut(BaseModel):
     content: str
     events: list[Any] | None
     created_at: datetime
+    rating: str | None = Field(default=None, description="`up`, `down` o nada")
+    rating_comment: str | None = None
 
 
 class ConversationDetail(ConversationOut):
@@ -53,6 +55,13 @@ class ConversationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=255)
+
+
+class RatingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rating: Literal["up", "down"] | None = Field(description="`null` quita la valoración")
+    comment: str | None = Field(default=None, max_length=1000, description="Qué falló, si algo")
 
 
 def _out(conversation: Conversation) -> ConversationOut:
@@ -97,8 +106,9 @@ def get_conversation(
     conversation_id: uuid.UUID, session: SessionDep, caller: CallerDep
 ) -> ConversationDetail:
     conversation = _get_own(session, caller, conversation_id)
-    messages = session.scalars(
-        select(Message)
+    messages = session.execute(
+        select(Message, QueryRun.rating, QueryRun.rating_comment)
+        .outerjoin(QueryRun, QueryRun.message_id == Message.id)
         .where(Message.conversation_id == conversation.id)
         .order_by(Message.created_at, Message.role.desc())
     ).all()
@@ -106,11 +116,44 @@ def get_conversation(
         **_out(conversation).model_dump(),
         messages=[
             MessageOut(
-                id=m.id, role=m.role, content=m.content, events=m.events, created_at=m.created_at
+                id=m.id,
+                role=m.role,
+                content=m.content,
+                events=m.events,
+                created_at=m.created_at,
+                rating=rating,
+                rating_comment=comment,
             )
-            for m in messages
+            for m, rating, comment in messages
         ],
     )
+
+
+@router.put(
+    "/{conversation_id}/messages/{message_id}/rating",
+    status_code=204,
+    summary="Valora una respuesta (👍/👎)",
+)
+def rate_message(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    body: RatingIn,
+    session: SessionDep,
+    user: UserDep,
+) -> Response:
+    """Queda en la auditoría del turno. Reemplaza la valoración anterior; `null` la quita."""
+    conversation = _get_own(session, Caller(user=user), conversation_id)
+    run = session.scalar(
+        select(QueryRun)
+        .join(Message, Message.id == QueryRun.message_id)
+        .where(Message.id == message_id, Message.conversation_id == conversation.id)
+    )
+    if run is None:
+        raise ApiError(404, "message_not_found", "La respuesta no existe")
+    run.rating = body.rating
+    run.rating_comment = ((body.comment or "").strip() or None) if body.rating else None
+    session.commit()
+    return Response(status_code=204)
 
 
 @router.patch("/{conversation_id}", summary="Renombrar")

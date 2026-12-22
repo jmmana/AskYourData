@@ -138,6 +138,15 @@ export interface StoredMessage {
   content: string;
   events?: { type: string; data: unknown }[] | null;
   created_at: string;
+  rating?: RatingValue | null;
+  rating_comment?: string | null;
+}
+
+export type RatingValue = "up" | "down";
+
+export interface Rating {
+  value: RatingValue | null;
+  comment: string | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {
@@ -164,6 +173,21 @@ export async function getConversation(id: string): Promise<ConversationDetail> {
     "No se pudo abrir la conversación.",
   );
   return (await response.json()) as ConversationDetail;
+}
+
+export async function rateAnswer(
+  conversationId: string,
+  messageId: string,
+  rating: Rating,
+): Promise<void> {
+  expectOk(
+    await apiFetch(`/api/v1/conversations/${conversationId}/messages/${messageId}/rating`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: rating.value, comment: rating.comment }),
+    }),
+    "No se pudo guardar la valoración.",
+  );
 }
 
 export async function renameConversation(id: string, title: string): Promise<void> {

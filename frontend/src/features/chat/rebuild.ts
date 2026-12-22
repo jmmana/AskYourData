@@ -1,4 +1,4 @@
-import type { StoredMessage } from "./api";
+import type { Rating, StoredMessage } from "./api";
 import { requestedView } from "./results/requestedView";
 import type { ViewKind } from "./results/shape";
 import { initialTurnState, turnReducer } from "./turnReducer";
@@ -46,6 +46,18 @@ export function messagesFromStored(messages: StoredMessage[]): Message[] {
     result.push({ question: message.content, turn });
   });
   return result;
+}
+
+/** Valoraciones guardadas, por id de respuesta (el `turn_id` del turno es el id de su mensaje). */
+export function ratingsFromStored(messages: StoredMessage[]): Record<string, Rating> {
+  return Object.fromEntries(
+    messages
+      .filter((message) => message.rating)
+      .map((message) => [
+        message.id,
+        { value: message.rating ?? null, comment: message.rating_comment ?? null },
+      ]),
+  );
 }
 
 /**

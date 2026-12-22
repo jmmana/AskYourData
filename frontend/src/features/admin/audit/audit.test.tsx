@@ -40,6 +40,8 @@ const entry: AuditEntry = {
   tokens_out: 30,
   cost_usd: "0.0031",
   elapsed_ms: 85,
+  rating: null,
+  rating_comment: null,
 };
 
 function json(body: unknown, status = 200) {
