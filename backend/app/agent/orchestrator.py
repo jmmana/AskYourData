@@ -743,7 +743,14 @@ class Orchestrator:
         """
         assert plan.metric is not None
         inherited = prior_plan.dimensions if prior_plan is not None else []
-        removed = unrequested_dimensions(catalog, plan.metric, plan.dimensions, question, inherited)
+        values = [
+            str(value)
+            for f in plan.filters
+            for value in (f.value if isinstance(f.value, list) else [f.value])
+        ]
+        removed = unrequested_dimensions(
+            catalog, plan.metric, plan.dimensions, question, inherited, values
+        )
         if not removed:
             return
         plan.dimensions = [d for d in plan.dimensions if d not in removed]
