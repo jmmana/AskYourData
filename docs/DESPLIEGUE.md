@@ -7,6 +7,7 @@ Lista de lo que debes resolver antes de exponer AskYourData a usuarios reales. P
 AskYourData escucha en HTTP (`8080`) y no termina TLS. Publícalo siempre detrás de un proxy inverso o balanceador que lo haga (Caddy, Nginx, Traefik, un Ingress, un balanceador de la nube):
 
 - Redirige HTTP a HTTPS y envía `X-Forwarded-Proto`/`X-Forwarded-For`.
+- Agrega `Strict-Transport-Security` en el proxy, que es quien termina TLS. La app ya envía el resto de cabeceras de seguridad (`frame-ancestors`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).
 - Define `ASKYOURDATA_PUBLIC_URL` con la URL `https://…` pública.
 - No expongas el puerto `8080` directamente a Internet.
 - En Helm, activa el Ingress y rellena `ingress.tls` en `values.yaml` con el Secret del certificado.
