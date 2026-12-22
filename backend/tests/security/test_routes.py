@@ -46,6 +46,9 @@ USER_WRITES = {
     ("PUT", f"{API_PREFIX}/conversations/{{conversation_id}}/messages/{{message_id}}/rating"),
     ("POST", f"{API_PREFIX}/saved-questions"),
     ("DELETE", f"{API_PREFIX}/saved-questions/{{question_id}}"),
+    ("POST", f"{API_PREFIX}/dashboards"),
+    ("PATCH", f"{API_PREFIX}/dashboards/{{dashboard_id}}"),
+    ("DELETE", f"{API_PREFIX}/dashboards/{{dashboard_id}}"),
     # Solo API key con alcance `embed`: una sesión de usuario no sirve.
     ("POST", f"{API_PREFIX}/embed/sessions"),
 }

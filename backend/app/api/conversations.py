@@ -96,7 +96,9 @@ def _get_own(session: Session, caller: Caller, conversation_id: uuid.UUID) -> Co
 @router.get("", summary="Conversaciones del usuario, las más recientes primero")
 def list_conversations(session: SessionDep, caller: CallerDep) -> list[ConversationOut]:
     rows = session.scalars(
-        select(Conversation).where(*_owned_by(caller)).order_by(Conversation.created_at.desc())
+        select(Conversation)
+        .where(*_owned_by(caller), Conversation.hidden.is_(False))
+        .order_by(Conversation.created_at.desc())
     ).all()
     return [_out(c) for c in rows]
 

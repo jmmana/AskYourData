@@ -9,6 +9,7 @@ import { RequireAdmin } from "@/features/auth/RequireAdmin";
 import { RequireAuth } from "@/features/auth/RequireAuth";
 import { SemanticStudio } from "@/features/semantic/SemanticStudio";
 import { ChatPage } from "@/features/chat/ChatPage";
+import { DashboardsPage } from "@/features/dashboards/DashboardsPage";
 import { DatasourcesPage } from "@/features/datasources/DatasourcesPage";
 import { EvaluationPage } from "@/features/evals/EvaluationPage";
 import { IntegrationsPage } from "@/features/integrations/IntegrationsPage";
@@ -43,6 +44,8 @@ export function App() {
                               <SemanticStudio />
                             ) : route.path === "/chat" ? (
                               <ChatPage />
+                            ) : route.path === "/tableros" ? (
+                              <DashboardsPage />
                             ) : route.path === "/integraciones" ? (
                               <IntegrationsPage />
                             ) : route.path === "/auditoria" ? (

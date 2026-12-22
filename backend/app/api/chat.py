@@ -20,12 +20,12 @@ import threading
 import uuid
 from collections.abc import AsyncIterator, Callable, Generator
 from dataclasses import dataclass, field
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Self, cast
 
 from cryptography.fernet import MultiFernet
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -103,8 +103,19 @@ class ChatRequest(BaseModel):
         default=None,
         description="Ejecuta una pregunta guardada, sin IA; `message` se ignora. Solo con sesión",
     )
+    in_history: bool = Field(
+        default=True,
+        description="`false` (solo con `saved_question_id` y sin `conversation_id`): el turno no "
+        "sale en la lista de conversaciones ni guarda el resultado. Lo usan los tableros",
+    )
     # Obligatorio con API key; con sesión se ignora.
     user: EndUser | None = None
+
+    @model_validator(mode="after")
+    def _only_saved_outside_history(self) -> Self:
+        if not self.in_history and (self.saved_question_id is None or self.conversation_id):
+            raise ValueError("in_history=false requiere saved_question_id y una conversación nueva")
+        return self
 
 
 class CancelOut(BaseModel):
@@ -199,6 +210,7 @@ def _conversation(
             external_user_id=external,
             datasource_id=datasource.id,
             title=body.message.strip()[:TITLE_LENGTH],
+            hidden=not body.in_history,
         )
         session.add(conversation)
         session.commit()
@@ -307,6 +319,8 @@ def _run_turn(plan: _Plan, turn: _Turn) -> None:
                 events.close()  # el orquestador guarda lo que haya al cerrarse
             if cancelled or turn.cancel.is_set():
                 _mark_cancelled(session, turn_id)
+            if conversation.hidden:
+                _forget_result(session, turn_id)
     except Exception:
         logger.exception("Falló el turno de chat")
         failure = ErrorData(code="internal_error", message="Error inesperado.", recoverable=True)
@@ -314,6 +328,14 @@ def _run_turn(plan: _Plan, turn: _Turn) -> None:
     finally:
         _unregister(turn_id)
         turn.post(_Done())
+
+
+def _forget_result(session: Session, turn_id: str | None) -> None:
+    """Quita el resultado de un turno fuera del historial; su registro de auditoría se queda."""
+    message = session.get(Message, uuid.UUID(turn_id)) if turn_id else None
+    if message is not None:
+        message.events, message.content = None, ""
+        session.commit()
 
 
 def _mark_cancelled(session: Session, turn_id: str | None) -> None:
@@ -410,7 +432,8 @@ async def chat_stream(
         user = credential.user
         turn_owner = credential.owner
         role, context = resolve_identity(session, user, datasource, model, body.view_as)
-        check_turn(session, Principal("user", frozenset(), user=user))
+        replays = body.saved_question_id is not None
+        check_turn(session, Principal("user", frozenset(), user=user), saved=replays)
     body, replay = _saved(session, user, datasource, body)
     provider = _provider(session, override) if replay is None else None
     try:
@@ -521,7 +544,7 @@ async def chat(
         raise ApiError(exc.status_code, exc.code, exc.message) from exc
 
     # Nada se ejecuta hasta aquí: la identidad ya está validada.
-    check_turn(session, principal)
+    check_turn(session, principal, saved=body.saved_question_id is not None)
     if principal.api_key is not None:
         check_api_key_budget(session, principal.api_key)
     body, replay = _saved(session, principal.user, datasource, body)
