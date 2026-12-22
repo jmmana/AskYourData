@@ -21,7 +21,7 @@ app.use(cookieParser());
 
 const api = express.Router();
 api.get("/health", (_req, res) => {
-  res.json({ status: "ok", version: "0.1.0" });
+  res.json({ status: "ok", version: "1.0.0" });
 });
 api.use("/auth", authRouter);
 api.use("/datasources", datasourcesRouter);
