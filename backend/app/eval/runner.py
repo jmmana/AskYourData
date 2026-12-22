@@ -146,7 +146,8 @@ class Evaluador:
                 return False, "ejecutó una consulta en vez de preguntar"
             if not aclaraciones:
                 return False, "no hizo la aclaración esperada"
-            slot = aclaraciones[0].get("slot")
+            # Una entidad ambigua llega como «entity:tabla.columna»; el set solo declara «entity».
+            slot = str(aclaraciones[0].get("slot")).partition(":")[0]
             if slot != caso.expect_clarification.slot:
                 return False, f"aclaró «{slot}» en vez de «{caso.expect_clarification.slot}»"
             return True, None
