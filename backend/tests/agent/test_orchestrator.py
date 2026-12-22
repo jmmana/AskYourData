@@ -339,6 +339,27 @@ def test_sql_libre_rechazado_se_repara_una_vez(
     assert run.origin == "llm" and run.status == "ok"
 
 
+def test_sql_libre_que_repite_una_suma_se_repara(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, privacy="schema")
+    conversation = _conversation(session, datasource)
+    lines = "FROM facturas f JOIN factura_detalle d ON d.factura_id = f.id"
+    gateway = _gateway(
+        {"intent": "sql", "sql": f"SELECT SUM(f.total) AS v {lines}"},
+        f"```sql\nSELECT SUM(d.cantidad) AS v {lines}\n```",
+    )
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuánto vendimos por línea?")
+
+    assert "error" not in _types(events)
+    statuses = [(e.data.id, e.data.status) for e in events if isinstance(e.data, Step)]
+    assert ("repair", "done") in statuses
+    assert "d.cantidad" in _of(events, "sql")[0]["sql"]
+    assert session.scalars(select(QueryRun)).one().status == "ok"
+
+
 def test_sql_libre_que_sigue_rechazado_termina_con_error(
     session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
 ) -> None:

@@ -27,6 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - «Noviembre del año pasado», «primer trimestre del año pasado» y sus formas en inglés se entienden sin volver a preguntar el período (#325).
 - El planificador rechaza lo que pide un dato que no está en el modelo, en vez de responder con otro parecido (#325).
 - «Sales by channel» o «top 3 brands» ya no responden solo el total cuando el modelo semántico tiene los nombres en español (#325).
+- El SQL que escribe la IA ya no puede sumar un valor repetido por una unión: «ventas por región del proveedor» contaba cada factura una vez por línea (#325).
 - Una consulta que cruza tablas sin una condición que las relacione se rechaza: multiplicaba las filas y daba una cifra falsa (#325).
 
 ### Seguridad
