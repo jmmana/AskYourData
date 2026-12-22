@@ -208,6 +208,49 @@ export async function deleteConversation(id: string): Promise<void> {
   );
 }
 
+export interface SavedQuestion {
+  id: string;
+  name: string;
+  datasource_id: string;
+  /** `metric`: el período se recalcula al repetirla; `sql`: lleva las fechas escritas. */
+  kind: "metric" | "sql";
+  created_at: string;
+}
+
+export async function listSavedQuestions(): Promise<SavedQuestion[]> {
+  const response = expectOk(
+    await apiFetch("/api/v1/saved-questions"),
+    "No se pudieron cargar las preguntas guardadas.",
+  );
+  const data: unknown = await response.json();
+  return Array.isArray(data) ? (data as SavedQuestion[]) : [];
+}
+
+export async function saveQuestion(
+  conversationId: string,
+  messageId: string,
+  name: string,
+): Promise<void> {
+  const response = await apiFetch("/api/v1/saved-questions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ conversation_id: conversationId, message_id: messageId, name }),
+  });
+  if (response.ok) return;
+  // El motivo lo dice la API (por ejemplo, que se llegó al máximo).
+  const body = (await response.json().catch(() => null)) as {
+    error?: { message?: string };
+  } | null;
+  throw new Error(body?.error?.message ?? "No se pudo guardar la pregunta.");
+}
+
+export async function deleteSavedQuestion(id: string): Promise<void> {
+  expectOk(
+    await apiFetch(`/api/v1/saved-questions/${id}`, { method: "DELETE" }),
+    "No se pudo eliminar la pregunta guardada.",
+  );
+}
+
 /** Pide al servidor que detenga el turno; si ya terminó (404) no hay nada que hacer. */
 export async function cancelTurnOnServer(turnId: string): Promise<void> {
   await apiFetch(`/api/v1/chat/${turnId}/cancel`, { method: "POST" }).catch(() => undefined);
