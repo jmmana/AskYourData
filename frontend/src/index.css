@@ -79,6 +79,14 @@
   --war-color-border: var(--input);
   --war-color-border-subtle: var(--border);
   --war-color-focus-ring: var(--ring);
+  /* Los gráficos se apoyan en el fondo del chat, sin tarjeta propia. */
+  --war-linechart-bg: transparent;
+  --war-chart-background: transparent;
+}
+
+/* Las palabras clave del visor SQL usan el color primario, que en oscuro no alcanza AA sobre la tarjeta. */
+war-code-view {
+  --war-color-primary: var(--accent-foreground);
 }
 
 @theme inline {

@@ -13,7 +13,7 @@ export interface ChartAdapterProps extends FormatOptions {
 }
 
 /**
- * Contrato de la capa de gráficos: cualquier librería (recharts hoy, WarUI después) se conecta
+ * Contrato de la capa de gráficos: cada librería (WarUI en la app, recharts en el embed) se conecta
  * implementando este componente. No debe importar nada de `shape.ts` salvo tipos y `toNumber`.
  */
 export type ChartAdapter = ComponentType<ChartAdapterProps>;

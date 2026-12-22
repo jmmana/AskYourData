@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { CHARTS, findChart } from "@/test/findChart";
 import { I18nProvider } from "@/lib/i18n";
 import { Exchange } from "../Exchange";
 import { initialTurnState, turnReducer, type TurnAction } from "../turnReducer";
@@ -38,7 +39,7 @@ describe("Exchange", () => {
     const answer = screen.getByText("Vendiste 25.");
     const result = screen.getByRole("region", { name: /resultado/i });
     const sql = screen.getByRole("button", { name: /SQL/ });
-    await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 });
+    await findChart(/barras/);
     const after = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after(answer, result)).toBe(true);
@@ -62,7 +63,7 @@ describe("Exchange", () => {
     );
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("img", { name: /barras/ })).not.toBeInTheDocument();
+    expect(document.querySelector(CHARTS)).toBeNull();
   });
 
   it("la vista ya resuelta (p. ej. desde las aclaraciones previas) se impone a la pregunta", () => {
