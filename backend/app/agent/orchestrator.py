@@ -74,7 +74,7 @@ from app.engine.catalog import (
     VerifiedPlan,
 )
 from app.engine.compare import CompareError, compare_previous
-from app.engine.dialects import Dialect
+from app.engine.dialects import SQLGLOT_DIALECT, Dialect
 from app.engine.executor import (
     QueryExecutionError,
     QueryExecutor,
@@ -82,8 +82,16 @@ from app.engine.executor import (
     QueryTimeoutError,
     executor,
 )
-from app.engine.guard import GuardCache, GuardResult, check_sql, guards
+from app.engine.guard import (
+    REPEATED_MEASURE,
+    GuardCache,
+    GuardResult,
+    Violation,
+    check_sql,
+    guards,
+)
 from app.engine.guard import UnknownRoleError as GuardRoleError
+from app.engine.joins import repeated_measure
 from app.engine.periods import PeriodConfig, PeriodRange, resolve_period
 from app.engine.rls import role_row_filters
 from app.engine.summary import plan_for_summary, route_summary
@@ -849,7 +857,7 @@ class Orchestrator:
         repaired = False
         while True:
             yield _step("guard", "running")
-            guarded = self._validate(t, sql)
+            guarded = self._check_measures(t, sql, self._validate(t, sql))
             if guarded.allowed:
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
@@ -921,6 +929,26 @@ class Orchestrator:
             run.sql_final, run.status = result.sql, "ok"
             t.tables = list(result.tables)
         return result
+
+    def _check_measures(self, t: _Turn, sql: str, guarded: GuardResult) -> GuardResult:
+        """Rechaza el SQL de la IA que suma un valor repetido por una unión de uno a muchos.
+
+        Solo aplica al SQL libre: las métricas del catálogo son definiciones oficiales.
+        """
+        if not guarded.allowed:
+            return guarded
+        found = repeated_measure(sql, self.model, SQLGLOT_DIALECT[self.dialect])
+        if found is None:
+            return guarded
+        assert t.run is not None
+        t.run.sql_final, t.run.status = sql, "rejected"
+        message = (
+            f"La consulta cuenta «{found.table}.{found.column}» una vez por cada fila de "
+            f"«{found.by}», así que la cifra sale inflada. Usa una columna de «{found.by}» que "
+            f"mida lo mismo por fila, agrega «{found.table}» antes de unirla o, si solo cuentas "
+            "registros, usa COUNT(DISTINCT ...)."
+        )
+        return GuardResult(False, None, guarded.tables, (Violation(REPEATED_MEASURE, message),))
 
     @staticmethod
     def _rejection(guarded: GuardResult, step: str = "guard") -> _Fail:

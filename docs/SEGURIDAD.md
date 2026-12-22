@@ -65,7 +65,7 @@ Reglas:
 6. **Límite de filas** aplicado o reducido al máximo de la fuente, y **tiempo máximo** de ejecución.
 7. Se **regenera** el SQL desde el árbol en el dialecto de la fuente: lo que se ejecuta es exactamente lo que se validó.
 
-Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite.
+Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite. En el SQL que escribe la IA también se rechaza sumar o contar un valor que una unión de uno a muchos repite, como `SUM(facturas.total)` con las líneas de la factura unidas.
 
 ### Filtro por rol
 

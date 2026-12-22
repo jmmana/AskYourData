@@ -26,6 +26,7 @@ from app.semantic.schema import SemanticModel
 
 LANGUAGE = "es"
 UNRELATED_JOIN = "unrelated_join"
+REPEATED_MEASURE = "repeated_measure"
 
 
 class UnknownRoleError(ValueError):
@@ -34,7 +35,7 @@ class UnknownRoleError(ValueError):
 
 @dataclass(frozen=True)
 class Violation:
-    # código de sqlguardllm (not_a_query, write_operation, hidden_column...) o `unrelated_join`
+    # código de sqlguardllm (not_a_query, write_operation, hidden_column...) o de `joins.py`
     code: str
     message: str  # en el idioma del usuario
 
