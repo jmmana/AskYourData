@@ -11,8 +11,8 @@ columna se llama `canal`), no se descarta nada: responder el total sería contes
 import re
 from collections.abc import Sequence
 
-from app.engine.catalog import Catalog, CatalogError, normalize
-from app.semantic.schema import Metric
+from app.engine.catalog import Catalog, CatalogError, PlanFilter, normalize
+from app.semantic.schema import Metric, SemanticModel
 
 _WORD = re.compile(r"\w+")
 
@@ -128,6 +128,52 @@ def _asks_unknown_breakdown(question: str, known_terms: Sequence[str]) -> bool:
         if not any(mentions(following[: len(tokens(term))], term) for term in known_terms):
             return True
     return False
+
+
+def _follows_marker(question: str, value: str) -> bool:
+    """Si el valor va justo después de un anuncio de desglose: «por gerente regional»."""
+    raw = _WORD.findall(normalize(question))
+    size = len(tokens(value))
+    for i, word in enumerate(raw):
+        if word not in _MARKERS:
+            continue
+        start = i + 1
+        while start < len(raw) and raw[start] in _ARTICLES:
+            start += 1
+        if mentions([_forms(w) for w in raw[start : start + size]], value):
+            return True
+    return False
+
+
+def level_as_filter(
+    model: SemanticModel, filters: Sequence[PlanFilter], question: str
+) -> tuple[PlanFilter, str] | None:
+    """El filtro que en realidad es un desglose por un nivel de una jerarquía, y su llave.
+
+    En «ventas por gerente regional», «Gerente regional» es un valor de `empleados.cargo`; usarlo
+    como filtro da un total vacío, porque quien vende está dos niveles más abajo. Solo cuenta si la
+    tabla se relaciona consigo misma y el modelo declara el valor en `sample_values`: en «ventas por
+    WhatsApp» o «vendido por Ana» el filtro es correcto.
+    """
+    parents = {
+        rel.from_.partition(".")[0]: rel.from_
+        for rel in model.relationships
+        if rel.from_.partition(".")[0] == rel.to.partition(".")[0]
+    }
+    levels = {
+        f"{table.name}.{column.name}": {normalize(str(v)) for v in column.sample_values}
+        for table in model.tables
+        if table.name in parents
+        for column in table.columns
+    }
+    for item in filters:
+        if not isinstance(item.value, str) or item.op not in ("=", "contains"):
+            continue
+        if normalize(item.value) in levels.get(item.field, ()) and _follows_marker(
+            question, item.value
+        ):
+            return item, parents[item.field.partition(".")[0]]
+    return None
 
 
 def unrequested_dimensions(

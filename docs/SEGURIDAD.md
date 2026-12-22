@@ -67,6 +67,8 @@ Reglas:
 
 Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite. En el SQL que escribe la IA también se rechaza sumar o contar un valor que una unión de uno a muchos repite, como `SUM(facturas.total)` con las líneas de la factura unidas. Lo mismo pasa si une identificadores que el modelo relaciona con cosas distintas (`producto_id = categoria_id`).
 
+Si la pregunta nombra una columna oculta (por su nombre o sus sinónimos) y la IA propone un SQL que no la usa, no se ejecuta y se responde que ese dato está oculto. Sin esto, la IA a veces mostraba otro dato en su lugar. Si la palabra también nombra algo visible, la consulta sigue y la protege el guardián.
+
 Antes de ejecutar el SQL de la IA se corrigen, sin otra llamada, tres detalles que darían una cifra falsa. El resultado pasa otra vez por el guardián:
 
 - un texto que no existe se cambia por el único valor igual salvo tildes, mayúsculas o plural. Lo busca una consulta con los permisos del rol, máximo cinco por pregunta, y el valor leído no se envía a la IA para reparar;

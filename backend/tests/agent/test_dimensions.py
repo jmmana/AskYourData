@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.agent.dimensions import unrequested_dimensions
-from app.engine.catalog import Catalog
-from app.semantic.schema import parse_semantic_model
+from app.agent.dimensions import level_as_filter, unrequested_dimensions
+from app.engine.catalog import Catalog, PlanFilter
+from app.semantic.schema import SemanticModel, parse_semantic_model
 
 MODEL_FILE = Path(__file__).parents[3] / "examples" / "omnicanal" / "semantic-model.yaml"
 CANAL = "facturas.canal"
@@ -16,8 +16,13 @@ MARCA = "productos.marca"
 
 
 @pytest.fixture(scope="module")
-def catalog() -> Catalog:
-    return Catalog(parse_semantic_model(yaml.safe_load(MODEL_FILE.read_text(encoding="utf-8"))))
+def model() -> SemanticModel:
+    return parse_semantic_model(yaml.safe_load(MODEL_FILE.read_text(encoding="utf-8")))
+
+
+@pytest.fixture(scope="module")
+def catalog(model: SemanticModel) -> Catalog:
+    return Catalog(model)
 
 
 @pytest.mark.parametrize(
@@ -67,3 +72,29 @@ def test_un_valor_filtrado_no_es_un_desglose(catalog: Catalog) -> None:
     assert unrequested_dimensions(
         catalog, "ventas_netas", [SUCURSAL], question, filter_values=["Ana López"]
     ) == [SUCURSAL]
+
+
+def test_un_nivel_de_la_jerarquia_tras_por_es_un_desglose(model: SemanticModel) -> None:
+    item = PlanFilter("empleados.cargo", "=", "Gerente regional")
+
+    found = level_as_filter(model, [item], "Ventas del año pasado por gerente regional")
+
+    assert found == (item, "empleados.jefe_id")
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "question"),
+    [
+        (
+            "empleados.cargo",
+            "Gerente regional",
+            "¿Cuántos empleados tienen cargo gerente regional?",
+        ),
+        ("empleados.nombre", "Ana López", "Lo vendido por Ana López"),
+        ("facturas.canal", "whatsapp", "Ventas por WhatsApp este mes"),
+    ],
+)
+def test_un_filtro_de_verdad_no_es_un_desglose(
+    model: SemanticModel, field: str, value: str, question: str
+) -> None:
+    assert level_as_filter(model, [PlanFilter(field, "=", value)], question) is None
