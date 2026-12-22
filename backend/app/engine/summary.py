@@ -21,7 +21,7 @@ from sqlglot.errors import SqlglotError
 from app.engine.catalog import VerifiedPlan
 from app.engine.dialects import GRANULARITIES, Granularity
 from app.engine.periods import PeriodRange
-from app.semantic.schema import SemanticModel, SummaryTable
+from app.semantic.schema import Metric, SemanticModel, SummaryTable, metric_relationships
 
 _WEEKDAYS: Final = (
     "monday",
@@ -230,7 +230,7 @@ def _why_not(
         return _Why(f"no declara la métrica «{metric.name}» (regla 1)", f"no incluye {label}")
 
     # Regla 2: dimensiones y filtros cubiertos.
-    reachable = _reachable_tables(model, summary.table)
+    reachable = _reachable_tables(model, metric, summary.table)
     for field in (*plan.dimensions, *(f.field for f in plan.filters)):
         qualified = _qualify(plan, field)
         table = qualified.rpartition(".")[0]
@@ -359,10 +359,10 @@ def _qualify(plan: VerifiedPlan, field: str) -> str:
     return field if "." in field else f"{plan.metric.table}.{field}"
 
 
-def _reachable_tables(model: SemanticModel, source: str) -> set[str]:
-    """Tablas alcanzables desde `source` siguiendo las relaciones `from` → `to`."""
+def _reachable_tables(model: SemanticModel, metric: Metric, source: str) -> set[str]:
+    """Tablas alcanzables desde `source` por las relaciones `from` → `to` que usa la métrica."""
     edges: dict[str, list[str]] = {}
-    for rel in model.relationships:
+    for rel in metric_relationships(model.relationships, metric):
         edges.setdefault(rel.from_.rpartition(".")[0], []).append(rel.to.rpartition(".")[0])
     seen = {source}
     queue = deque([source])

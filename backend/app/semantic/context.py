@@ -88,7 +88,7 @@ def _render_table(table: Table, privacy: Privacy) -> str:
     return "\n".join(lines)
 
 
-def _render_metric(metric: Metric, dimensions: list[str]) -> str:
+def _render_metric(metric: Metric, dimensions: list[str], joins: list[str]) -> str:
     line = f"- {_clean(metric.name)} «{_clean(metric.label)}»"
     if metric.description:
         line += f" — {_clean(metric.description)}"
@@ -97,6 +97,8 @@ def _render_metric(metric: Metric, dimensions: list[str]) -> str:
     line += f" (tabla: {_clean(metric.table)})"
     if dimensions:
         line += f" dimensiones: {', '.join(_clean(d) for d in dimensions)}"
+    if joins:
+        line += f" (se une por: {', '.join(_clean(j) for j in joins)})"
     return line
 
 
@@ -132,8 +134,9 @@ def build_context(
     metric_items: dict[str, _Item] = {}
     for m in metrics:
         dims = [d for d in m.dimensions if d in columns]
+        joins = [j for j in m.joins if j in columns]
         score = _score(question_words, [m.name, m.label, *m.synonyms], [m.description])
-        metric_items[m.name] = _Item(f"m:{m.name}", _render_metric(m, dims), score)
+        metric_items[m.name] = _Item(f"m:{m.name}", _render_metric(m, dims, joins), score)
     table_items: dict[str, _Item] = {}
     for t in tables.values():
         names = [t.name, *t.synonyms]
