@@ -20,8 +20,9 @@ import math
 import re
 import sqlite3
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import date
+from itertools import permutations
 from pathlib import Path
 from typing import Any, Literal
 
@@ -170,6 +171,9 @@ def _ejecutar(conn: sqlite3.Connection, sql: str) -> tuple[list[str], list[Fila]
     return columnas, [list(f) for f in cursor.fetchall()]
 
 
+_MAX_COLUMNAS_A_REORDENAR = 6
+
+
 def _clave(fila: Fila) -> str:
     return json.dumps(fila, ensure_ascii=False, default=str)
 
@@ -180,9 +184,37 @@ def _iguales(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def _es_numero(valor: Any) -> bool:
+    return isinstance(valor, int | float) and not isinstance(valor, bool)
+
+
+def _ordenes_de_columnas(filas: list[Fila]) -> Iterator[tuple[int, ...]]:
+    """Órdenes que solo mueven columnas de texto: «categoría, región» es «región, categoría».
+
+    Las numéricas conservan su orden entre sí: ventas y meta no son intercambiables.
+    """
+    ancho = len(filas[0]) if filas else 0
+    if ancho > _MAX_COLUMNAS_A_REORDENAR or any(len(f) != ancho for f in filas):
+        yield tuple(range(ancho))
+        return
+    numericas = [i for i in range(ancho) if any(_es_numero(f[i]) for f in filas)]
+    for orden in permutations(range(ancho)):
+        if [i for i in orden if i in numericas] == numericas:
+            yield orden
+
+
 def _coinciden(obtenido: list[Fila], esperado: list[Fila], ordenado: bool) -> bool:
     if len(obtenido) != len(esperado):
         return False
+    if any(len(a) != len(b) for a, b in zip(obtenido, esperado, strict=True)):
+        return False
+    return any(
+        _mismas_filas([[f[i] for i in orden] for f in obtenido], esperado, ordenado)
+        for orden in _ordenes_de_columnas(obtenido)
+    )
+
+
+def _mismas_filas(obtenido: list[Fila], esperado: list[Fila], ordenado: bool) -> bool:
     if not ordenado:
         obtenido = sorted(obtenido, key=_clave)
         esperado = sorted(esperado, key=_clave)
