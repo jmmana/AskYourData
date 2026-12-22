@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.ambiguity import ambiguous_metrics
 from app.agent.analysis import AnalysisWriter, facts_payload
 from app.agent.answer import AnswerWriter
 from app.agent.answer import Outcome as _Outcome
@@ -162,6 +163,15 @@ class _Ask(Exception):
         self.options = list(options)
         self.slot = slot
         self.step = step
+
+
+class _AskOrSql(_Ask):
+    """Desglose que la métrica no admite pero que sí existe en el modelo: se intenta con SQL.
+
+    Si el reintento no da una consulta, el turno termina con la aclaración.
+    """
+
+    reason: str = ""
 
 
 class _Fail(Exception):
@@ -622,6 +632,17 @@ class Orchestrator:
                 except _Ask:
                     t.last_plan = plan.model_dump(mode="json")
                     raise
+        except _AskOrSql as ask:
+            t.last_plan = plan.model_dump(mode="json")
+            retry = _Fail("verify", "invalid_plan", ask.reason)
+            try:
+                plan = yield from self._replan(t, plan, retry)
+            except _Fail as fail:
+                if fail is not retry:
+                    raise
+                raise ask from None
+            if plan.intent != "sql":
+                raise ask from None
         except _Ask:
             t.last_plan = plan.model_dump(mode="json")  # queda pendiente para la respuesta
             raise
@@ -724,9 +745,12 @@ class Orchestrator:
         self._drop_unrequested_dimensions(catalog, plan, question, prior_plan)
         filters = [PlanFilter(f.field, f.op, f.value) for f in plan.filters]
         try:
+            self._check_ambiguous(catalog, plan, question, prior_plan)
             verified = catalog.verify(plan.metric, plan.dimensions, filters, self.role)
             if self.datasource.execute and verified.filters:
-                found = resolve_filters(self.model, verified.filters, self._search_values)
+                hidden = catalog.hidden_dimensions(verified.metric, self.role)
+                others = [d for d in verified.metric.dimensions if d not in hidden]
+                found = resolve_filters(self.model, verified.filters, self._search_values, others)
                 verified = replace(verified, filters=found)
             return verified
         except EntityQuestion as exc:
@@ -737,9 +761,30 @@ class Orchestrator:
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
         except DimensionNotAllowedError as exc:
             ask = dimension_question(exc.metric, exc.dimension, exc.allowed)
+            if catalog.is_visible_column(exc.dimension, self.role):
+                either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
+                either.reason = (
+                    f"{exc.message}. Esa columna sí existe en el modelo: responde con "
+                    '`intent = "sql"`, con el cálculo y los filtros de la métrica y la unión que '
+                    "haga falta"
+                )
+                raise either from exc
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
         except CatalogError as exc:
             raise _Fail("verify", "invalid_plan", exc.message) from exc
+
+    def _check_ambiguous(
+        self, catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
+    ) -> None:
+        """Pregunta si el texto usa una palabra que el modelo asocia a más de una métrica."""
+        assert plan.metric is not None
+        chosen = catalog.find_metric(plan.metric)
+        previous = prior_plan.metric if prior_plan is not None else None
+        visible = [m for m in catalog.metrics if catalog.is_metric_allowed(m, self.role)]
+        candidates = ambiguous_metrics(visible, chosen, question, previous)
+        if candidates:
+            ask = metric_question(candidates)
+            raise _Ask(ask.question, ask.options, ask.slot, "verify")
 
     @staticmethod
     def _drop_unrequested_dimensions(

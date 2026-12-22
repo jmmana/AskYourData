@@ -303,6 +303,24 @@ class Catalog:
 
     # ------------------------------------------------------------------ seguridad
 
+    def is_metric_allowed(self, metric: Metric, role: str | None = None) -> bool:
+        return metric.table not in self._hidden_tables(role or self._model.security.default_role)
+
+    def hidden_dimensions(self, metric: Metric, role: str | None = None) -> set[str]:
+        """Dimensiones de la métrica que el rol no puede ver."""
+        hidden = self._hidden_tables(role or self._model.security.default_role)
+        return {d for d in metric.dimensions if self._is_hidden(d, hidden)}
+
+    def is_visible_column(self, ref: str, role: str | None = None) -> bool:
+        """Si `tabla.columna` existe en el modelo y el rol puede verla."""
+        table_name, _, column_name = ref.rpartition(".")
+        table = self._tables.get(table_name)
+        if table is None or not any(c.name == column_name for c in table.columns):
+            return False
+        return not self._is_hidden(
+            ref, self._hidden_tables(role or self._model.security.default_role)
+        )
+
     def _hidden_tables(self, role: str | None) -> set[str]:
         if role is None:
             return set()

@@ -92,12 +92,14 @@ def _forms(word: str) -> frozenset[str]:
     return frozenset(forms)
 
 
-def _tokens(text: str) -> list[frozenset[str]]:
+def tokens(text: str) -> list[frozenset[str]]:
+    """Las palabras del texto, sin tildes ni mayúsculas, cada una con su singular y plural."""
     return [_forms(word) for word in _WORD.findall(normalize(text))]
 
 
-def _mentions(question: list[frozenset[str]], term: str) -> bool:
-    wanted = _tokens(term)
+def mentions(question: list[frozenset[str]], term: str) -> bool:
+    """Si el término (una o varias palabras seguidas) aparece en la pregunta."""
+    wanted = tokens(term)
     if not wanted:
         return False
     for start in range(len(question) - len(wanted) + 1):
@@ -123,7 +125,7 @@ def _asks_unknown_breakdown(question: str, known_terms: Sequence[str]) -> bool:
         if start == len(raw) or raw[start] in _NOT_DIMENSIONS:
             continue
         following = [_forms(w) for w in raw[start:]]
-        if not any(_mentions(following[: len(_tokens(term))], term) for term in known_terms):
+        if not any(mentions(following[: len(tokens(term))], term) for term in known_terms):
             return True
     return False
 
@@ -148,7 +150,7 @@ def unrequested_dimensions(
         metric = catalog.find_metric(metric_name)
     except CatalogError:
         return []
-    words = _tokens(question)
+    words = tokens(question)
     own_terms = _metric_terms(metric)
     removed: list[str] = []
     for dimension in dimensions:
@@ -159,7 +161,7 @@ def unrequested_dimensions(
         terms = [column.name, *column.synonyms]
         if table.name != metric.table:
             terms += [table.name, *table.synonyms]
-        if not any(normalize(term) not in own_terms and _mentions(words, term) for term in terms):
+        if not any(normalize(term) not in own_terms and mentions(words, term) for term in terms):
             removed.append(dimension)
     if removed:
         known = [*own_terms, *filter_values]

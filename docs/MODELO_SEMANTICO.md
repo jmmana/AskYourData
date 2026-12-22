@@ -236,5 +236,6 @@ El esquema vive en `backend/app/semantic/schema.py`. Su JSON Schema, para autoco
 - Describe **qué es una fila**: «Una fila por factura», no «Tabla de facturas».
 - Escribe las **trampas**: «`total` incluye IVA», «las anuladas no se borran, cambian de estado».
 - Usa las **palabras del negocio** como sinónimos: si en la empresa dicen «tiquetes», agrégalo.
+- Si una palabra puede ser **dos métricas**, declárala en las dos: cuando alguien la use, el agente pregunta cuál en vez de elegir. En la demo, «facturé» está en *Ventas netas* y en *Ventas sin IVA*.
 - Da **valores de ejemplo** en columnas de categorías: así «ventas en línea» se traduce a `canal = 'ONLINE'` sin adivinar.
 - Si dos columnas se parecen, explica **cuándo usar cada una**.

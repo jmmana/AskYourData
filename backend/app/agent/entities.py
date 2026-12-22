@@ -6,6 +6,8 @@ por el guardián y el filtro de rol (`Runner`), así este módulo no ve más de 
 Es código puro: sin IA ni red.
 
 - Una coincidencia: el filtro usa el valor real.
+- Ninguna en esa columna, pero sí una igual en otra dimensión de la métrica («mayoristas» es un
+  canal, no un segmento): el filtro pasa a esa columna.
 - Varias: aclaración con las opciones más «Todas».
 - Ninguna: mensaje con valores parecidos.
 
@@ -17,6 +19,7 @@ import difflib
 from collections.abc import Callable, Sequence
 
 from app.agent.clarify import ALL_OPTION, ENTITY_SLOT_PREFIX, Question
+from app.agent.dimensions import tokens
 from app.engine.catalog import PlanFilter, normalize
 from app.semantic.schema import Column, SemanticModel
 
@@ -97,6 +100,41 @@ def similar_values(field: str, term: str, run: Runner) -> list[str]:
     return [by_norm[c] for c in close]
 
 
+def _same_words(value: str, term: str) -> bool:
+    """Iguales salvo tildes, mayúsculas y plural: «mayoristas» ~ «MAYORISTA»."""
+    left, right = tokens(value), tokens(term)
+    return len(left) == len(right) > 0 and all(a & b for a, b in zip(left, right, strict=True))
+
+
+def _equal_values(field: str, term: str, run: Runner) -> list[str]:
+    """Valores de `field` iguales a `term`, también si uno está en singular y el otro en plural."""
+    found: dict[str, None] = {}
+    for text in dict.fromkeys([term, *_singulars(term)]):
+        found.update(dict.fromkeys(v for v in find_matches(field, text, run)))
+    return [value for value in found if _same_words(value, term)]
+
+
+def _singulars(term: str) -> list[str]:
+    words = tokens(term)
+    return sorted(words[0], key=len, reverse=True) if len(words) == 1 else []
+
+
+def _relocate(
+    model: SemanticModel, item: PlanFilter, term: str, others: Sequence[str], run: Runner
+) -> PlanFilter | None:
+    """El filtro con el valor real, en su columna o en la única otra que lo tiene."""
+    own = _equal_values(item.field, term, run)
+    if own:
+        return PlanFilter(item.field, "=", own[0]) if len(own) == 1 else None
+    hits = [
+        PlanFilter(field, "=", value)
+        for field in others
+        if field != item.field and _text_column(model, field) is not None
+        for value in _equal_values(field, term, run)
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
 def _no_match(label: str, term: str, similar: Sequence[str], field: str) -> Question:
     slot = f"{ENTITY_SLOT_PREFIX}{field}"
     if similar:
@@ -107,12 +145,16 @@ def _no_match(label: str, term: str, similar: Sequence[str], field: str) -> Ques
 
 
 def resolve_filters(
-    model: SemanticModel, filters: Sequence[PlanFilter], run: Runner
+    model: SemanticModel,
+    filters: Sequence[PlanFilter],
+    run: Runner,
+    dimensions: Sequence[str] = (),
 ) -> tuple[PlanFilter, ...]:
     """Reemplaza el texto de los filtros `=` y `contains` sobre dimensiones por valores reales.
 
     Espera filtros ya verificados (`field` es `tabla.columna`). Lanza `EntityQuestion` si hay que
-    preguntar. Los demás filtros pasan sin cambios.
+    preguntar. Los demás filtros pasan sin cambios. `dimensions` son las otras columnas donde se
+    puede buscar un valor que la IA puso en la columna equivocada.
     """
     resolved: list[PlanFilter] = []
     for item in filters:
@@ -132,6 +174,8 @@ def resolve_filters(
             text = f"«{term}» coincide con {len(matches)} valores de {label}. ¿Cuál quieres?"
             slot = f"{ENTITY_SLOT_PREFIX}{item.field}"
             raise EntityQuestion(Question(text, [*matches, ALL_OPTION], slot))
+        elif (moved := _relocate(model, item, term, dimensions, run)) is not None:
+            resolved.append(moved)
         else:
             similar = similar_values(item.field, term, run)
             raise EntityQuestion(_no_match(label, term, similar, item.field))
