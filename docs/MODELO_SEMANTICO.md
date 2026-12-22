@@ -130,6 +130,8 @@ metrics:
 
 Cada entrada es el `from` de una relación. Desde esa métrica, a la tabla de destino solo se llega por ahí.
 
+El motor une cada tabla una sola vez, así que no sube por una relación de una tabla consigo misma (`categorias.padre_id`). Para agrupar por un nivel superior, expón una **vista** con un nivel por columna y modélala como una tabla más; la demo omnicanal lo hace con `catalogo`.
+
 ## Métricas
 
 Una métrica es una **definición oficial** del negocio. Cuando una pregunta coincide con una métrica, el SQL lo arma el motor, siempre igual, sin depender de la interpretación de la IA.

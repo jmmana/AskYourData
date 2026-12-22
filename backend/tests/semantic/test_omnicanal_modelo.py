@@ -41,9 +41,9 @@ def _tipo(texto: str) -> str:
     return re.sub(r"\s+", "", texto).lower()
 
 
-def test_cubre_las_18_tablas_sin_sobrar_ninguna(modelo: SemanticModel) -> None:
-    assert {t.name for t in modelo.tables} == set(TABLAS)
-    assert len(modelo.tables) == 18
+def test_cubre_las_18_tablas_y_la_vista_sin_sobrar_ninguna(modelo: SemanticModel) -> None:
+    assert {t.name for t in modelo.tables} == {*TABLAS, "catalogo"}
+    assert len(modelo.tables) == 19
 
 
 def test_cada_tabla_y_columna_existe_con_su_tipo(
@@ -66,6 +66,8 @@ def test_las_llaves_foraneas_son_exactamente_las_relaciones(
     for tabla in TABLAS:
         for f in db.execute(f"PRAGMA foreign_key_list({tabla})"):
             fks.add((f"{tabla}.{f[3]}", f"{f[2]}.{f[4]}"))
+    # Una vista no tiene llaves foráneas: su relación solo existe en el modelo.
+    fks.add(("productos.categoria_id", "catalogo.categoria_id"))
     relaciones = {(r.from_, r.to) for r in modelo.relationships}
     assert relaciones == fks
     assert len(relaciones) == len(modelo.relationships)
