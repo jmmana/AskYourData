@@ -85,7 +85,14 @@ def _run_task(
         assert isinstance(plan, Plan)
     elif task == "sql":
         repair_sql(
-            gateway, model, "ventas por canal", "SELECT 1", "error", dialect="sqlite", privacy=level
+            gateway,
+            model,
+            "ventas por canal",
+            "SELECT 1",
+            "error",
+            dialect="sqlite",
+            now=NOW,
+            privacy=level,
         )
     elif task == "answer":
         outcome = Outcome(columns=["valor"], rows=[[ROW_VALUE]])

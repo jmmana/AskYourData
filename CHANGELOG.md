@@ -23,6 +23,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Corregido
 
+- Al corregir un SQL rechazado, la IA ya sabe qué día es: antes podía tomar otro año como «el año pasado» (#325).
 - Un filtro sobre una tabla con dos caminos igual de cortos ya no elige uno en silencio: la pregunta se rechaza y explica qué falta en el modelo. En la demo omnicanal, «ventas en Medellín» usaba la ciudad del cliente y ahora usa la de la sucursal (#326).
 - «Noviembre del año pasado», «primer trimestre del año pasado» y sus formas en inglés se entienden sin volver a preguntar el período (#325).
 - El planificador rechaza lo que pide un dato que no está en el modelo, en vez de responder con otro parecido (#325).
