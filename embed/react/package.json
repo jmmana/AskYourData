@@ -1,6 +1,6 @@
 {
   "name": "@askyourdata/react",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "El chat de AskYourData como componente de React (envoltorio de <askyourdata-chat>)",
   "license": "Apache-2.0",
   "type": "module",

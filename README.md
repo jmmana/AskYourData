@@ -34,7 +34,7 @@ AskYourData is an AI chat that **reasons about your question, asks for what is m
 </div>
 
 > [!NOTE]
-> **v1.0.2 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
+> **v1.1.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
 
 ## Why it exists
 
@@ -69,7 +69,7 @@ curl -s http://localhost:8080/api/v1/health
 ```
 
 ```json
-{"status":"ok","version":"1.0.2"}
+{"status":"ok","version":"1.1.0"}
 ```
 
 Open <http://localhost:8080> and sign in with that email and password. On first use, as the administrator, you will see **"Load sample data?"**: pick **Ventas (demo)** (7 tables) or **Comercio omnicanal (demo)** (18 tables) and press load. It takes a few seconds, uses no internet (the fictional data is generated on your server) and creates the data source with its semantic model and roles. Prefer scripts or an unattended deploy? Run `POST /api/v1/demos/omnicanal` or set `ASKYOURDATA_DEMO=true|ventas|omnicanal` in `.env` (empty = no demo). To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*. The SDKs do not include the demo: it lives in the server image. More: [demo guide](docs/DEMO.md) (in Spanish).
@@ -121,6 +121,7 @@ The demo data and the model's wording are Spanish, so the answer is too. The exa
 | 🛡️ | **Safe SQL** with [sqlguardllm](https://github.com/jmmana/sqlguardllm): one read-only statement, allowlisted tables and columns, denied functions, row limit | [`backend/app/engine/guard.py`](backend/app/engine/guard.py), [security](docs/SEGURIDAD.md) | stable |
 | 🔑 | **Roles and row filters** injected as derived tables, with attributes of the signed-in user | [`backend/app/engine/rls.py`](backend/app/engine/rls.py), [ADR 0004](docs/adr/0004-filtro-por-rol-como-tabla-derivada.md) | stable |
 | 🗂️ | **Semantic model studio**: import DDL, an Excel/CSV dictionary or the live schema; describe your business; AI suggestions you approve | [`backend/app/semantic`](backend/app/semantic), [semantic model](docs/MODELO_SEMANTICO.md) | stable |
+| 📌 | **Saved questions and dashboards**: repeat a question, or see up to 12 together, on today's data without using AI | [API](docs/API.md#preguntas-guardadas), [`frontend/src/features/dashboards`](frontend/src/features/dashboards) | new in 1.1.0 |
 | 📐 | **Metric catalog and summary tables**: define "net sales" once; the engine uses a summary table when it answers equally well | [`backend/app/engine/catalog.py`](backend/app/engine/catalog.py), [`summary.py`](backend/app/engine/summary.py) | stable |
 | 📅 | **Dates that do not fail**: "this month", "last quarter", "March 2025", "Q1", in Spanish and English, with your time zone and fiscal year | [`backend/app/engine/periods.py`](backend/app/engine/periods.py) | stable |
 | 🔌 | **AI provider hub** with per-task routing and automatic fallback | [`backend/app/llm`](backend/app/llm), [providers](docs/PROVEEDORES_IA.md) | stable |
@@ -256,7 +257,7 @@ AskYourData does not have to be another tab: it can live inside your product.
 
 Your backend says on behalf of which user the question is asked (`id`, `role`, `attributes`) and AskYourData applies that role's filters, inside the ceiling set by the API key. The flow, backend examples and deployment next to your app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
 
-**Embedded widget** (141.5 KB of a 150 KB gzip budget, checked in CI by [`check-size.mjs`](embed/scripts/check-size.mjs)):
+**Embedded widget** (142.1 KB of a 150 KB gzip budget, checked in CI by [`check-size.mjs`](embed/scripts/check-size.mjs)):
 
 ```html
 <script src="https://askyourdata.yourcompany.com/embed/v1/askyourdata.js" defer></script>
@@ -336,7 +337,7 @@ The Python package needs `"httpx<1"` for now: pip's `--pre` also accepts `httpx 
 
 ## Project status
 
-AskYourData is in **active development**. [v1.0.2](https://github.com/jmmana/AskYourData/releases/tag/v1.0.2) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 18-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
+AskYourData is in **active development**. [v1.1.0](https://github.com/jmmana/AskYourData/releases/tag/v1.1.0) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 18-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
 
 | Milestone | Delivers | State |
 |---|---|---|
