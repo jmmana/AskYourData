@@ -693,6 +693,28 @@
             ],
             "title": "Question"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "rating_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Comment"
+          },
           "role": {
             "anyOf": [
               {
@@ -836,7 +858,9 @@
           "tokens_in",
           "tokens_out",
           "cost_usd",
-          "elapsed_ms"
+          "elapsed_ms",
+          "rating",
+          "rating_comment"
         ],
         "title": "AuditEntryOut",
         "type": "object"
@@ -2574,6 +2598,29 @@
             "title": "Id",
             "type": "string"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`up`, `down` o nada",
+            "title": "Rating"
+          },
+          "rating_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Comment"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -3441,6 +3488,45 @@
           "model"
         ],
         "title": "PublishRequest",
+        "type": "object"
+      },
+      "RatingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Qué falló, si algo",
+            "title": "Comment"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "enum": [
+                  "up",
+                  "down"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` quita la valoración",
+            "title": "Rating"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "RatingIn",
         "type": "object"
       },
       "Relationship": {
@@ -4621,6 +4707,26 @@
               ],
               "title": "Date To"
             }
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "up",
+                    "down"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
+            }
           }
         ],
         "responses": {
@@ -4775,6 +4881,26 @@
                 }
               ],
               "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "up",
+                    "down"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
             }
           }
         ],
@@ -5201,6 +5327,63 @@
           }
         },
         "summary": "Renombrar",
+        "tags": [
+          "conversaciones"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages/{message_id}/rating": {
+      "put": {
+        "description": "Queda en la auditoría del turno. Reemplaza la valoración anterior; `null` la quita.",
+        "operationId": "rate_message_api_v1_conversations__conversation_id__messages__message_id__rating_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Valora una respuesta (👍/👎)",
         "tags": [
           "conversaciones"
         ]

@@ -30,6 +30,8 @@ export interface AuditEntry {
   tokens_out: number | null;
   cost_usd: string | number | null;
   elapsed_ms: number | null;
+  rating: "up" | "down" | null;
+  rating_comment: string | null;
 }
 
 export interface AuditPage {
@@ -47,6 +49,7 @@ export interface AuditFilters {
   status: "" | AuditStatus;
   date_from: string;
   date_to: string;
+  rating: "" | "up" | "down";
 }
 
 export const emptyFilters: AuditFilters = {
@@ -57,6 +60,7 @@ export const emptyFilters: AuditFilters = {
   status: "",
   date_from: "",
   date_to: "",
+  rating: "",
 };
 
 export const PAGE_SIZE = 25;

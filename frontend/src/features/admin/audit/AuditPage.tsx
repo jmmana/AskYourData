@@ -33,6 +33,7 @@ const STATUS_LABELS: Record<AuditStatus, string> = {
   rejected: "Rechazado",
   error: "Error",
 };
+const RATING_LABELS = { up: "👍 Correcta", down: "👎 Incorrecta" };
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm disabled:opacity-50";
 
@@ -120,8 +121,12 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
           <Detail label="Filas devueltas" value={text(entry.row_count)} />
           <Detail label="Origen del SQL" value={entry.origin === "llm" ? "IA" : "Catálogo"} />
           <Detail label="Tabla resumida" value={text(entry.summary_table)} />
+          <Detail label="Valoración" value={entry.rating ? RATING_LABELS[entry.rating] : none} />
         </dl>
         <Code title="Pregunta" code={entry.question} />
+        {entry.rating_comment && (
+          <Code title="Comentario de quien preguntó" code={entry.rating_comment} />
+        )}
         <Code title="Plan" code={entry.plan ? JSON.stringify(entry.plan, null, 2) : null} />
         <Code title="SQL candidato" code={entry.sql_candidate} />
         <Code title="SQL final" code={entry.sql_final} />
@@ -235,6 +240,17 @@ export function AuditPage() {
             ))}
           </SelectField>
         </Field>
+        <Field label="Valoración">
+          <SelectField
+            className={selectClass}
+            value={draft.rating}
+            onChange={(e) => set("rating")(e.target.value)}
+          >
+            <option value="">Todas</option>
+            <option value="up">{RATING_LABELS.up}</option>
+            <option value="down">{RATING_LABELS.down}</option>
+          </SelectField>
+        </Field>
         <Field label="Desde">
           <Input
             type="date"
@@ -296,6 +312,11 @@ export function AuditPage() {
                   <TableCell className="max-w-xs truncate px-3 py-2">{text(entry.question)}</TableCell>
                   <TableCell className="px-3 py-2">
                     <StatusBadge status={entry.status} />
+                    {entry.rating && (
+                      <span className="ml-2" title={RATING_LABELS[entry.rating]}>
+                        {entry.rating === "up" ? "👍" : "👎"}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="px-3 py-2">{text(entry.row_count)}</TableCell>
                   <TableCell className="px-3 py-2">

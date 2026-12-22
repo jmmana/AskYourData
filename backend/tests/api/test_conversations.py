@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import Base, Conversation, Datasource, Message, User
+from app.db.models import Base, Conversation, Datasource, Message, QueryRun, User
 from app.db.session import get_session, make_engine
 from app.integrations.embed_sessions import Caller, get_caller
 from app.main import app
@@ -103,3 +104,56 @@ def test_eliminar_borra_la_conversacion_y_sus_mensajes(
     assert client.get(f"/api/v1/conversations/{ids['own']}").status_code == 404
     with factory() as session:
         assert session.query(Message).count() == 0
+
+
+@pytest.fixture
+def answer_id(factory: sessionmaker[Session], ids: dict[str, uuid.UUID]) -> uuid.UUID:
+    with factory() as session:
+        answer = session.scalars(select(Message).where(Message.role == "assistant")).one()
+        session.add(QueryRun(message_id=answer.id, origin="catalog", status="ok"))
+        session.commit()
+        return answer.id
+
+
+def _rate(
+    client: TestClient, conversation: uuid.UUID, message: uuid.UUID, **body: str | None
+) -> int:
+    url = f"/api/v1/conversations/{conversation}/messages/{message}/rating"
+    return client.put(url, json=body).status_code
+
+
+def test_valorar_guarda_reemplaza_y_quita(
+    client: TestClient, ids: dict[str, uuid.UUID], answer_id: uuid.UUID
+) -> None:
+    def saved() -> tuple[str | None, str | None]:
+        message = client.get(f"/api/v1/conversations/{ids['own']}").json()["messages"][1]
+        return message["rating"], message["rating_comment"]
+
+    assert saved() == (None, None)
+    assert _rate(client, ids["own"], answer_id, rating="down", comment=" Faltó Cali ") == 204
+    assert saved() == ("down", "Faltó Cali")
+    assert _rate(client, ids["own"], answer_id, rating="up") == 204
+    assert saved() == ("up", None)
+    assert _rate(client, ids["own"], answer_id, rating=None, comment="x") == 204
+    assert saved() == (None, None)
+
+
+def test_solo_se_valoran_respuestas_propias(
+    client: TestClient,
+    factory: sessionmaker[Session],
+    ids: dict[str, uuid.UUID],
+    answer_id: uuid.UUID,
+) -> None:
+    with factory() as session:
+        question = session.scalars(select(Message).where(Message.role == "user")).one()
+        foreign = Message(conversation_id=ids["foreign"], role="assistant", content="")
+        session.add(foreign)
+        session.flush()
+        session.add(QueryRun(message_id=foreign.id, origin="catalog", status="ok"))
+        session.commit()
+
+    assert _rate(client, ids["foreign"], foreign.id, rating="up") == 404
+    assert _rate(client, ids["own"], foreign.id, rating="up") == 404  # de otra conversación
+    assert _rate(client, ids["own"], question.id, rating="up") == 404  # no es una respuesta
+    assert _rate(client, ids["own"], answer_id, rating="regular") == 422
+    assert _rate(client, ids["own"], answer_id, rating="down", comment="x" * 1001) == 422
