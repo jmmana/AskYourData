@@ -456,6 +456,26 @@ def _parse_dates(s: str, ctx: _Ctx) -> PeriodRange | None:
     return None
 
 
+_NAMED_YEARS = {
+    "ano pasado": -1, "ano anterior": -1, "last year": -1, "previous year": -1, "prior year": -1,
+    "este ano": 0, "ano actual": 0, "presente ano": 0, "this year": 0, "current year": 0,
+}  # fmt: skip
+_NAMED_YEAR_ALT = _alt(_NAMED_YEARS)
+_YEAR_LAST = re.compile(rf"(.+?)\s+(?:del?\s+|of\s+)?({_NAMED_YEAR_ALT})")
+_YEAR_FIRST = re.compile(rf"({_NAMED_YEAR_ALT})\s+(.+)")
+
+
+def _with_year_number(s: str, today: date) -> str:
+    """«noviembre del año pasado» → «noviembre 2025», que ya entienden los demás analizadores."""
+    if m := _YEAR_LAST.fullmatch(s):
+        rest, name = m[1], m[2]
+    elif m := _YEAR_FIRST.fullmatch(s):
+        name, rest = m[1], m[2]
+    else:
+        return s
+    return f"{rest} {today.year + _NAMED_YEARS[name]}"
+
+
 _PARSERS = (
     _parse_day,
     _parse_relative,
@@ -481,9 +501,12 @@ def resolve_period(
     s = _normalize(expression)
     ctx = _Ctx(_today(cfg, now), cfg, _language(s, cfg))
     try:
-        for parser in _PARSERS:
-            if result := parser(s, ctx):
-                return result
+        # La segunda forma solo se intenta si la primera no se entiende: «en lo que va de este año»
+        # también termina en un año con nombre.
+        for candidate in dict.fromkeys((s, _with_year_number(s, ctx.today))):
+            for parser in _PARSERS:
+                if result := parser(candidate, ctx):
+                    return result
     except (ValueError, OverflowError):
         return None  # fecha inexistente (31/02) o fuera de rango: no se adivina
     return None

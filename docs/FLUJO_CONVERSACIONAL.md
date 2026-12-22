@@ -124,6 +124,7 @@ Ejemplos con **hoy = miércoles 25 de noviembre de 2026**, semana desde el lunes
 | marzo · *March* | 2026-03-01 | 2026-04-01 | Marzo 2026 (el marzo más reciente que no está en el futuro) |
 | diciembre | 2025-12-01 | 2026-01-01 | Diciembre 2025 (diciembre de 2026 todavía no llega) |
 | marzo de 2025 · *March 2025* | 2025-03-01 | 2025-04-01 | Marzo 2025 |
+| noviembre del año pasado · *November last year* | 2025-11-01 | 2025-12-01 | Noviembre 2025 (también con trimestres y semestres) |
 | 2024 · en 2024 | 2024-01-01 | 2025-01-01 | 2024 |
 | Q1 · primer trimestre | 2026-01-01 | 2026-04-01 | T1 2026 |
 | primer semestre de 2025 | 2025-01-01 | 2025-07-01 | S1 2025 |
