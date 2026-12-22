@@ -65,6 +65,8 @@ Reglas:
 6. **Límite de filas** aplicado o reducido al máximo de la fuente, y **tiempo máximo** de ejecución.
 7. Se **regenera** el SQL desde el árbol en el dialecto de la fuente: lo que se ejecuta es exactamente lo que se validó.
 
+Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite.
+
 ### Filtro por rol
 
 Cada aparición de una tabla con filtro se reemplaza por una **tabla derivada** ya filtrada que conserva el alias ([ADR 0004](adr/0004-filtro-por-rol-como-tabla-derivada.md)). Salidas reales de sqlglot:
