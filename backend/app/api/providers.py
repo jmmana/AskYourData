@@ -15,13 +15,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import Provider
+from app.db.models import Provider, User
 from app.db.session import get_session
 from app.llm.catalog import CATALOG, ProviderField, ProviderSpec
 from app.llm.fake import FAKE_KIND
 from app.llm.gateway import ProviderConfig
 from app.llm.probe import ModelsResult, ProbeResult, list_models, probe_connection
-from app.security.auth import require_admin
+from app.security.auth import get_current_user, require_admin
 from app.security.crypto import decrypt, encrypt, mask
 
 router = APIRouter(prefix="/providers", tags=["proveedores"])
@@ -186,9 +186,16 @@ def get_catalog() -> list[ProviderSpec]:
 
 
 @router.get("", summary="Proveedores configurados (secretos enmascarados)")
-def list_providers(session: SessionDep) -> list[ProviderOut]:
+def list_providers(
+    session: SessionDep, user: Annotated[User, Depends(get_current_user)]
+) -> list[ProviderOut]:
     rows = session.scalars(select(Provider).order_by(Provider.name)).all()
-    return [_to_out(p) for p in rows]
+    providers = [_to_out(p) for p in rows]
+    if user.is_admin:
+        return providers
+    # El chat solo necesita saber qué modelos hay: la URL interna, los parámetros y el final de
+    # las claves son de administración. Misma forma, para no cambiar el contrato.
+    return [p.model_copy(update={"config": {}, "secrets": {}, "params": {}}) for p in providers]
 
 
 @router.post("", status_code=201, summary="Crea un proveedor", dependencies=ADMIN)

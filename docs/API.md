@@ -108,7 +108,7 @@ Todas las rutas exigen sesión y acceso a la fuente (403 `no_access`); la fuente
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/v1/providers/catalog` | Catálogo: tipos, categoría, campos (nombre, tipo, obligatorio, secreto), modelos sugeridos, enlace a documentación |
-| `GET` | `/api/v1/providers` | Proveedores configurados (secretos enmascarados) |
+| `GET` | `/api/v1/providers` | Proveedores configurados (secretos enmascarados). Sin ser administrador, `config`, `secrets` y `params` llegan vacíos |
 | `POST` | `/api/v1/providers` | Crea: `name`, `kind`, `model`, `config`, `secrets`, `params`, `tasks`. Solo administradores |
 | `PATCH` | `/api/v1/providers/{id}` | Actualiza; un secreto solo cambia si se envía. Solo administradores |
 | `DELETE` | `/api/v1/providers/{id}` | Elimina. Solo administradores |
