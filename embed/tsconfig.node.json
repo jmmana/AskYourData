@@ -13,5 +13,5 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["vite.config.ts", "vite.react.config.ts", "vite.shared.ts", "playwright.config.ts", "e2e"]
+  "include": ["vite.config.ts", "vite.react.config.ts", "vite.shared.ts", "playwright.config.ts", "playwright.integracion.config.ts", "e2e", "e2e-integracion"]
 }
