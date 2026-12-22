@@ -112,7 +112,13 @@ export async function saveSemanticDiagramAnnotations(
   const response = await apiFetch(`/api/v1/datasources/${datasourceId}/semantic/annotations`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    // `undefined` no viaja en el JSON: el backend deja ese campo como estaba.
+    body: JSON.stringify({
+      table: payload.tableName,
+      description: payload.description,
+      color: payload.color,
+      column_descriptions: payload.columnComments,
+    }),
   });
   if (!response.ok) {
     throw new Error("No se pudieron guardar los comentarios del modelo.");

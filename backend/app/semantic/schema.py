@@ -72,13 +72,20 @@ class Column(_Base):
     sample_values: list[str | int | float] = []
 
 
-class Table(_Base):
+class TableStructure(_Base):
+    """Lo que se sabe de una tabla al leer la base; es también la respuesta de introspección."""
+
     name: str = Field(min_length=1)
     description: str | None = None
     synonyms: list[str] = []
     primary_key: list[str] = []
     time_column: str | None = None
     columns: list[Column] = []
+
+
+class Table(TableStructure):
+    # Color con que se dibuja en los diagramas. No llega a la IA ni cambia ninguna consulta.
+    color: str | None = Field(default=None, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class Relationship(_Base):

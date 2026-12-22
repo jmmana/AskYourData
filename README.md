@@ -256,7 +256,7 @@ AskYourData does not have to be another tab: it can live inside your product.
 
 Your backend says on behalf of which user the question is asked (`id`, `role`, `attributes`) and AskYourData applies that role's filters, inside the ceiling set by the API key. The flow, backend examples and deployment next to your app: [docs/INTEGRACION.md](docs/INTEGRACION.md).
 
-**Embedded widget** (106.3 KB of a 150 KB gzip budget, checked in CI by [`check-size.mjs`](embed/scripts/check-size.mjs)):
+**Embedded widget** (141.5 KB of a 150 KB gzip budget, checked in CI by [`check-size.mjs`](embed/scripts/check-size.mjs)):
 
 ```html
 <script src="https://askyourdata.yourcompany.com/embed/v1/askyourdata.js" defer></script>

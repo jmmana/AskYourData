@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Corregido
 
 - Cuando la API rechaza una pregunta, el chat muestra el motivo («Reintenta en 40 s.») en vez de «Error 429».
+- Guardar comentarios o colores de una tabla desde el diagrama del chat daba error: la API no tenía esa ruta. Ahora existe `PATCH /api/v1/datasources/{id}/semantic/annotations`.
+- Elegir un color de tabla en el editor del modelo impedía publicarlo. Las tablas aceptan ahora `color`, que solo se usa en los diagramas.
 
 ## [1.0.0] - 2026-12-22
 
