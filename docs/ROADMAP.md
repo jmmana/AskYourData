@@ -37,9 +37,9 @@ Visión: respuesta en lenguaje natural, **análisis** anclado en cifras calculad
 | [#255](https://github.com/jmmana/AskYourData/issues/255) | Frontend · Modal dentro del Shadow DOM del chat embebido y `showSql` | pendiente |
 | [#256](https://github.com/jmmana/AskYourData/issues/256) | Frontend · Exportar a XLSX | hecho |
 | [#257](https://github.com/jmmana/AskYourData/issues/257) | Frontend · Aviso de resultado truncado y descarga de resultados grandes | hecho |
-| [#258](https://github.com/jmmana/AskYourData/issues/258) | Frontend · Capa de gráficos intercambiable y nuevos tipos | pendiente |
+| [#258](https://github.com/jmmana/AskYourData/issues/258) | Frontend · Capa de gráficos intercambiable y nuevos tipos | hecho |
 | [#259](https://github.com/jmmana/AskYourData/issues/259) | Seguridad · Quién puede ver el SQL | pendiente |
-| [#260](https://github.com/jmmana/AskYourData/issues/260) | Frontend · Migrar a WarCodeView, WarLineChart y WarBarChart | pendiente (espera un release de WarUI) |
+| [#260](https://github.com/jmmana/AskYourData/issues/260) | Frontend · Migrar a WarCodeView, WarLineChart y WarBarChart | hecho en la app; el embed sigue con recharts (WarUI#3884) |
 
 ### [#261](https://github.com/jmmana/AskYourData/issues/261) Demo ampliada: base de ejemplo con semilla y activación a elección
 

@@ -1,9 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { findChart } from "@/test/findChart";
 import type { ResultData } from "../../types";
+import { buildChartData, pieSlices } from "../chartData";
 import { toCsv } from "../csv";
 import { formatNumber, variation } from "../format";
+import { RechartsChart } from "../RechartsChart";
 import { ResultView } from "../ResultView";
 import { detectShape, selectView } from "../shape";
 import { sortRows } from "../sort";
@@ -89,7 +92,7 @@ describe("ResultView con tiempo constante", () => {
       />,
     );
     expect(screen.getByText("periodo: 2026-11-01")).toBeInTheDocument();
-    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/barras/)).toBeInTheDocument();
   });
 });
 
@@ -173,7 +176,7 @@ describe("ResultView", () => {
         locale="en-US"
       />,
     );
-    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/barras/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tabla" }));
     const header = screen.getByRole("columnheader", { name: /ventas/ });
     expect(header).toHaveAttribute("aria-sort", "none");
@@ -205,7 +208,7 @@ describe("ResultView", () => {
         locale="en-US"
       />,
     );
-    expect(await screen.findByRole("img", { name: /torta/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/torta/)).toBeInTheDocument();
 
     rerender(
       <ResultView
@@ -216,7 +219,7 @@ describe("ResultView", () => {
         locale="en-US"
       />,
     );
-    expect(await screen.findByRole("img", { name: /área/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/área/)).toBeInTheDocument();
   });
 
   it("hacer clic en una fila de la tabla abre el modal con la grilla completa y permite buscar", async () => {
@@ -275,7 +278,7 @@ describe("ResultView: vista pedida en la pregunta", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Barras" }));
-    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/barras/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -283,7 +286,7 @@ describe("ResultView: vista pedida en la pregunta", () => {
     render(
       <ResultView result={{ ...byStore, preferred_view: "pie" }} requestedView="table" locale="en-US" />,
     );
-    expect(await screen.findByRole("img", { name: /torta/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/torta/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -305,7 +308,7 @@ describe("ResultView: vista pedida en la pregunta", () => {
     );
     expect(screen.getByRole("table")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Barras" }));
-    expect(await screen.findByRole("img", { name: /barras/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/barras/)).toBeInTheDocument();
   });
 });
 
@@ -325,7 +328,36 @@ describe("barras apiladas", () => {
   it("dibuja el gráfico apilado y conserva la tabla equivalente", async () => {
     render(<ResultView result={multi} />);
     await userEvent.click(screen.getByRole("button", { name: /Apiladas/ }));
-    expect(await screen.findByRole("img", { name: /barras apiladas/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await findChart(/barras apiladas/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Tabla/ })).toBeInTheDocument();
+  });
+});
+
+describe("datos del gráfico", () => {
+  const options = { locale: "en-US", currency: null };
+
+  it("ordena categorías, numera las repetidas y admite columnas llamadas «label» o iguales", () => {
+    const r = result(["label", "ventas", "ventas"], [["Norte", null, 1], ["Sur", "5.5", 2], ["Sur", 9, 3]]);
+    const chart = buildChartData({ result: r, shape: detectShape(r), kind: "bar", ...options });
+    expect(chart.points).toEqual([
+      { label: "Sur", m0: 9, m1: 3 },
+      { label: "Sur (2)", m0: 5.5, m1: 2 },
+      { label: "Norte", m0: null, m1: 1 },
+    ]);
+    expect(chart.measures.map((m) => m.name)).toEqual(["ventas", "ventas"]);
+    expect(chart.title).toBe("Gráfico de barras de ventas, ventas por label");
+  });
+
+  it("la torta usa solo la primera medida y descarta lo que no es positivo", () => {
+    const r = result(["sucursal", "ventas", "costos"], [["Norte", 10, 4], ["Sur", -2, 8], ["Este", 0, 1]]);
+    const chart = buildChartData({ result: r, shape: detectShape(r), kind: "pie", ...options });
+    expect(pieSlices(chart)).toEqual([{ name: "Norte", value: 10 }]);
+    expect(chart.title).toBe("Gráfico de torta de ventas por sucursal");
+  });
+
+  it("el adaptador de recharts (chat embebido) conserva su nombre accesible", () => {
+    const r = result(["sucursal", "ventas"], [["Norte", 10], ["Sur", 20]]);
+    render(<RechartsChart result={r} shape={detectShape(r)} kind="bar" {...options} />);
+    expect(screen.getByRole("img", { name: "Gráfico de barras de ventas por sucursal" })).toBeInTheDocument();
   });
 });
