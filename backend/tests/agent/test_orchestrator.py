@@ -1159,3 +1159,68 @@ def test_modo_solo_sql_lo_dice_sin_jerga(
     details = _details(events)
     assert details[("execute", "warning")] == "Esta fuente no ejecuta consultas"
     _sin_jerga(details)
+
+
+def test_metrica_ambigua_pregunta_y_la_respuesta_retoma_el_plan(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    """La IA eligió «ventas netas» para «facturé», que también puede ser sin IVA."""
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(METRIC_PLAN, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    first = _turn(orchestrator, conversation, "¿Cuánto facturé este mes?")
+    asked = _of(first, "clarification")[0]
+    assert asked["slot"] == "metric"
+    assert asked["options"] == ["Ventas netas", "Ventas sin IVA"]
+    assert "sql" not in _types(first)
+
+    second = _turn(orchestrator, conversation, "Ventas sin IVA")
+    assert "clarification" not in _types(second)
+    assert _of(second, "sql")[0]["metric"] == "ventas_sin_iva"
+
+
+UNSUPPORTED_BREAKDOWN = {**METRIC_PLAN, "dimensions": ["productos.marca"]}
+
+
+def test_desglose_que_la_metrica_no_admite_pero_existe_se_responde_con_sql(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    sql_plan = {
+        "intent": "sql",
+        "sql": "SELECT p.marca, SUM(d.total_linea) AS ventas FROM factura_detalle d "
+        "JOIN productos p ON p.id = d.producto_id GROUP BY p.marca",
+    }
+    gateway = _gateway(UNSUPPORTED_BREAKDOWN, sql_plan, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Ventas por marca este mes")
+
+    assert "error" not in _types(events) and "clarification" not in _types(events)
+    assert "result" in _types(events)
+
+
+@pytest.mark.parametrize(
+    "retry", [UNSUPPORTED_BREAKDOWN, {"intent": "out_of_scope", "answer": "No puedo."}]
+)
+def test_si_el_reintento_no_da_sql_ofrece_los_desgloses(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    retry: dict[str, Any],
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(UNSUPPORTED_BREAKDOWN, retry)
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Ventas por marca este mes")
+
+    assert "error" not in _types(events)
+    assert _of(events, "clarification")[0]["slot"] == "dimension"
+    assert conversation.last_plan is not None
+    assert conversation.last_plan["dimensions"] == ["productos.marca"]

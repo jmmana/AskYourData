@@ -88,9 +88,11 @@ La IA **no** calcula fechas, **no** elige tablas resumidas y **no** decide permi
 |---|---|---|
 | Falta el período en una métrica con `requires_period` | «¿Cuánto vendí?» | Pregunta con opciones: Hoy · Esta semana · Este mes · Mes pasado · Este año · Últimos 30 días |
 | El período no se reconoce | «Desde la temporada alta» | Explica que no lo entendió y ofrece opciones o un rango de fechas |
-| Dos o más métricas plausibles | «¿Cuánto facturé?» con *ventas netas* y *ventas sin IVA* | Ofrece las candidatas con su descripción |
+| Dos o más métricas plausibles | «¿Cuánto facturé?» con *ventas netas* y *ventas sin IVA* | Ofrece las candidatas con su descripción. Lo decide el código cuando la pregunta usa un sinónimo que el modelo declara en más de una métrica |
 | Entidad ambigua | «Ventas en Bogotá» con 3 tiendas en Bogotá | Busca valores coincidentes con una consulta validada y ofrece: las 3 juntas o una de ellas |
-| Dimensión no permitida | «Ventas por color» sin columna de color | Dice qué dimensiones sí hay para esa métrica |
+| Dimensión no permitida | «Ventas por color» sin columna de color | Dice qué dimensiones sí hay para esa métrica. Si la columna sí existe en el modelo, primero se intenta responder con SQL |
+
+Si un valor no está en la columna que propuso la IA, pero sí uno igual en otra dimensión de la métrica (y solo en una), el filtro pasa a esa columna sin preguntar: «ventas a mayoristas» filtra por canal aunque la IA haya dicho segmento. El filtro aplicado se ve en la respuesta.
 
 Reglas:
 

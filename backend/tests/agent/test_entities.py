@@ -240,3 +240,25 @@ def test_ventas_en_bogota_pregunta_y_la_respuesta_retoma(
     assert "error" not in types and "clarification" not in types and "result" in types
     sql = [e.payload() for e in second if e.type == "sql"][0]["sql"]
     assert all(name in sql for name in BOGOTA)
+
+
+def test_un_valor_en_la_columna_equivocada_pasa_a_la_que_lo_tiene(
+    model: SemanticModel, runner: Any
+) -> None:
+    """«mayoristas» es un canal, no un segmento de cliente."""
+    wrong = [PlanFilter("clientes.segmento", "=", "mayoristas")]
+    dimensions = next(m for m in model.metrics if m.name == "ventas_netas").dimensions
+    assert resolve_filters(model, wrong, runner, dimensions) == (
+        PlanFilter("facturas.canal", "=", "MAYORISTA"),
+    )
+    # Sin otras columnas donde buscar, o si ninguna lo tiene, se pregunta como siempre.
+    for value, others in (("mayoristas", []), ("gubernamental", dimensions)):
+        with pytest.raises(EntityQuestion):
+            resolve_filters(model, [PlanFilter("clientes.segmento", "=", value)], runner, others)
+
+
+def test_el_plural_encuentra_el_valor_en_su_columna(model: SemanticModel, runner: Any) -> None:
+    plural = [PlanFilter("clientes.segmento", "=", "empresas")]
+    assert resolve_filters(model, plural, runner) == (
+        PlanFilter("clientes.segmento", "=", "EMPRESA"),
+    )
