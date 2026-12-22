@@ -364,7 +364,7 @@ export interface ImportPreview {
 export interface IntrospectPreview {
   relationships: Array<Relationship>;
   schemas: Array<string>;
-  tables: Array<Table>;
+  tables: Array<TableStructure>;
   warnings: Array<IssueOut>;
 }
 
@@ -576,8 +576,8 @@ export interface Suggestion {
   value: string | Array<string>;
 }
 
-export interface Table {
-  color?: string | null;
+/** Lo que se sabe de una tabla al leer la base; es también la respuesta de introspección. */
+export interface TableStructure {
   columns?: Array<Column>;
   description?: string | null;
   name: string;
