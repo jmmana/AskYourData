@@ -134,6 +134,9 @@ Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_ke
 | `PATCH` | `/api/v1/conversations/{id}` | Renombrar |
 | `DELETE` | `/api/v1/conversations/{id}` | Eliminar |
 | `PUT` | `/api/v1/conversations/{id}/messages/{mensaje}/rating` | Valora una respuesta propia: `{rating: "up" \| "down" \| null, comment?}` (hasta 1000 caracteres). `mensaje` es el `turn_id` del turno. Responde 204; `null` la quita |
+| `GET` | `/api/v1/saved-questions` | Preguntas guardadas del usuario ([detalle](#preguntas-guardadas)) |
+| `POST` | `/api/v1/saved-questions` | Guarda la pregunta de una respuesta propia: `{conversation_id, message_id, name}` |
+| `DELETE` | `/api/v1/saved-questions/{id}` | Eliminar |
 
 Cuerpo de `POST /api/v1/chat/stream`:
 
@@ -190,6 +193,16 @@ Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 - `GET /api/v1/conversations` → `[{id, title, datasource_id, created_at}]`, las más recientes primero.
 - `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at, rating, rating_comment}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta` ni `analysis.delta`; el evento `analysis` sí se guarda) para reconstruir la conversación.
 - `PATCH /api/v1/conversations/{id}` con `{"title"}` renombra; `DELETE` responde `204` y borra también sus mensajes.
+
+#### Preguntas guardadas
+
+Guardan el **plan** que ya respondió una pregunta (o su SQL a la medida, ya reparado), nunca sus datos. Para repetirla, manda `saved_question_id` en `POST /chat` o `POST /chat/stream`; `message` se ignora y se usa el nombre guardado.
+
+- **No llama a la IA:** la respuesta sale de una plantilla, no hay análisis y funciona sin proveedor configurado. Si la consulta ya no es válida (por ejemplo, se quitó la métrica), termina con `error` en vez de intentar otra.
+- **Período al día:** `kind: "metric"` recalcula «este mes» en cada ejecución. `kind: "sql"` conserva las fechas escritas en la consulta.
+- **Permisos del momento:** el guardián y los filtros por rol se aplican de nuevo; guardar no conserva accesos.
+- Cada ejecución cuenta para el límite de turnos y queda en la auditoría.
+- Son de cada usuario (máximo 200) y solo con sesión: con API key o token del chat embebido responde **404** `saved_question_not_found`. Guardar una respuesta sin datos, o anterior a esta función, responde **409** `question_not_saveable`; repetirla con otra fuente, **409** `datasource_mismatch`.
 
 ## Administración (M3)
 

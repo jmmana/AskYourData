@@ -61,6 +61,20 @@ export function ratingsFromStored(messages: StoredMessage[]): Record<string, Rat
 }
 
 /**
+ * La pregunta completa de un intercambio, con sus aclaraciones: tras «¿Cuánto vendí?» → «Este mes»,
+ * la respuesta llega con «Este mes», pero lo que se preguntó fue «¿Cuánto vendí? · Este mes».
+ */
+export function fullQuestion(
+  messages: { question: string; turn: { status: TurnStatus } }[],
+  index: number,
+): string {
+  let first = index;
+  while (first > 0 && messages[first - 1].turn.status === "clarifying") first--;
+  const asked = messages.slice(first, index + 1).map((message) => message.question);
+  return asked.join(" · ");
+}
+
+/**
  * Vista pedida para cada intercambio de una conversación. Si su pregunta no pide ninguna, se busca
  * hacia atrás en los turnos inmediatamente anteriores que terminaron en aclaración: en «Muéstrame la
  * tabla de ventas…» → «Ventas netas» → «Este año», el resultado llega con la pregunta «Este año»,

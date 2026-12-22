@@ -168,6 +168,7 @@ class ChatRequest(BaseModel):
     datasource_id: str
     message: str
     provider_override: str | None = None
+    saved_question_id: str | None = None
     user: EndUser | None = None
     view_as: ViewAs | None = None
 
@@ -766,6 +767,24 @@ class RoutingIn(BaseModel):
     tasks: dict[str, str] | None = None
 
 
+class SavedQuestionIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    conversation_id: str
+    message_id: str
+    name: str
+
+
+class SavedQuestionOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    datasource_id: str
+    id: str
+    kind: Literal["metric", "sql"]
+    name: str
+
+
 class SuggestRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -895,7 +914,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RoutingIn, SavedQuestionIn, SavedQuestionOut, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -967,6 +986,8 @@ __all__ = [
     "Relationship",
     "ReplyCreate",
     "RoutingIn",
+    "SavedQuestionIn",
+    "SavedQuestionOut",
     "SuggestRequest",
     "SuggestedMetric",
     "Suggestion",

@@ -119,6 +119,7 @@ export interface ChatRequest {
   datasource_id: string;
   message: string;
   provider_override?: string | null;
+  saved_question_id?: string | null;
   user?: EndUser | null;
   view_as?: ViewAs | null;
 }
@@ -562,6 +563,20 @@ export interface ReplyCreate {
 export interface RoutingIn {
   fallback?: Array<string>;
   tasks?: Record<string, string>;
+}
+
+export interface SavedQuestionIn {
+  conversation_id: string;
+  message_id: string;
+  name: string;
+}
+
+export interface SavedQuestionOut {
+  created_at: string;
+  datasource_id: string;
+  id: string;
+  kind: "metric" | "sql";
+  name: string;
 }
 
 export interface SuggestRequest {

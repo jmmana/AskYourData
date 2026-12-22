@@ -44,17 +44,18 @@ import {
   getMetrics,
   getSemanticChatContext,
   rateAnswer,
+  saveQuestion,
   saveSemanticDiagramAnnotations,
 } from "./api";
-import type { Rating } from "./api";
+import type { Rating, SavedQuestion } from "./api";
 import { Composer } from "./Composer";
 import { AnswerRating } from "./AnswerRating";
 import { Exchange } from "./Exchange";
 import type { ResultFormat } from "./Exchange";
-import { CONVERSATIONS_KEY } from "./queryKeys";
-import { messagesFromStored, ratingsFromStored, requestedViews } from "./rebuild";
+import { CONVERSATIONS_KEY, SAVED_QUESTIONS_KEY } from "./queryKeys";
+import { SaveQuestion } from "./SaveQuestion";
+import { messagesFromStored, fullQuestion, ratingsFromStored, requestedViews } from "./rebuild";
 import type { Message } from "./rebuild";
-import type { TurnState } from "./turnReducer";
 import { Sidebar } from "./Sidebar";
 import { QUESTION_BANK_DEMO_ID, buildQuestionBank, buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
@@ -107,6 +108,8 @@ export function ChatPage() {
   const [question, setQuestion] = useState<string | null>(null);
   /** Valoraciones por turno: aquí y no en cada respuesta, que se vuelve a montar al preguntar más. */
   const [ratings, setRatings] = useState<Record<string, Rating>>({});
+  /** Respuestas cuya pregunta se guardó en esta visita, por turno. */
+  const [savedTurns, setSavedTurns] = useState<ReadonlySet<string>>(new Set());
   /** Conversación abierta desde la barra lateral (los turnos nuevos usan `state.conversationId`). */
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,6 +204,24 @@ export function ChatPage() {
     setLoadError(null);
   }, [reset]);
 
+  /** Repite una pregunta guardada en una conversación nueva, con su fuente y sin IA. */
+  const runSaved = useCallback(
+    (saved: SavedQuestion) => {
+      newConversation();
+      setDatasourceId(saved.datasource_id);
+      setQuestion(saved.name);
+      void send({
+        conversation_id: null,
+        datasource_id: saved.datasource_id,
+        message: saved.name,
+        saved_question_id: saved.id,
+        // Los roles son de cada fuente: el elegido solo vale si es la misma.
+        view_as: isAdmin && role && saved.datasource_id === selectedSource ? { role } : null,
+      });
+    },
+    [newConversation, send, isAdmin, role, selectedSource],
+  );
+
   const openConversation = useCallback(
     async (id: string) => {
       try {
@@ -261,16 +282,34 @@ export function ChatPage() {
     [history, question, state],
   );
 
-  function ratingFor({ status, turnId, conversationId, answer }: TurnState) {
+  const exchanges = question === null ? history : [...history, { question, turn: state }];
+
+  /** Pie de una respuesta: valorarla y, si trajo datos, guardar la pregunta. */
+  function footerFor(index: number) {
+    const { status, turnId, conversationId, answer, result } = exchanges[index].turn;
     if (status !== "completed" || !turnId || !conversationId || !answer) return null;
     return (
-      <AnswerRating
-        rating={ratings[turnId] ?? { value: null, comment: null }}
-        onRate={async (rating) => {
-          await rateAnswer(conversationId, turnId, rating);
-          setRatings((current) => ({ ...current, [turnId]: rating }));
-        }}
-      />
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <AnswerRating
+          rating={ratings[turnId] ?? { value: null, comment: null }}
+          onRate={async (rating) => {
+            await rateAnswer(conversationId, turnId, rating);
+            setRatings((current) => ({ ...current, [turnId]: rating }));
+          }}
+        />
+        {result && (
+          <SaveQuestion
+            key={turnId}
+            suggestedName={fullQuestion(exchanges, index)}
+            saved={savedTurns.has(turnId)}
+            onSave={async (name) => {
+              await saveQuestion(conversationId, turnId, name);
+              setSavedTurns((current) => new Set(current).add(turnId));
+              void queryClient.invalidateQueries({ queryKey: SAVED_QUESTIONS_KEY });
+            }}
+          />
+        )}
+      </div>
     );
   }
 
@@ -296,6 +335,7 @@ export function ChatPage() {
         onCollapse={toggleHistoryCollapsed}
         onSelect={(id) => void openConversation(id)}
         onNew={newConversation}
+        onRunSaved={runSaved}
         onDeleted={(id) => {
           if ((state.conversationId ?? openedId) === id) newConversation();
         }}
@@ -335,6 +375,10 @@ export function ChatPage() {
                 onNew={() => {
                   setHistoryOpen(false);
                   newConversation();
+                }}
+                onRunSaved={(saved) => {
+                  setHistoryOpen(false);
+                  runSaved(saved);
                 }}
                 onDeleted={(id) => {
                   if ((state.conversationId ?? openedId) === id) newConversation();
@@ -517,7 +561,7 @@ export function ChatPage() {
                   format={format}
                   requestedView={views[index]}
                   diagramTabs={SqlTabs}
-                  footer={ratingFor(message.turn)}
+                  footer={footerFor(index)}
                 />
               ))}
               {question !== null && (
@@ -530,7 +574,7 @@ export function ChatPage() {
                   thinkingLabel={t("chat.thinking")}
                   requestedView={views[history.length]}
                   diagramTabs={SqlTabs}
-                  footer={ratingFor(state)}
+                  footer={footerFor(history.length)}
                   live
                 />
               )}

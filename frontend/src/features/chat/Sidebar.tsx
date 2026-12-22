@@ -16,9 +16,10 @@ import { Input } from "@/components/ui/input";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { deleteConversation, listConversations, renameConversation } from "./api";
-import type { ConversationSummary } from "./api";
+import type { ConversationSummary, SavedQuestion } from "./api";
 import { groupConversations, type GroupLabel } from "./grouping";
 import { CONVERSATIONS_KEY } from "./queryKeys";
+import { SavedQuestions } from "./SavedQuestions";
 
 const GROUP_LABEL_KEY: Record<GroupLabel, TranslationKey> = {
   Hoy: "chat.group.today",
@@ -33,6 +34,7 @@ interface Props {
   onNew: () => void;
   /** Se llama tras borrar, para que el chat deje de mostrar la conversación eliminada. */
   onDeleted: (id: string) => void;
+  onRunSaved: (question: SavedQuestion) => void;
   /** `sheet`: dentro del menú de pantallas estrechas (siempre visible, a todo el ancho). */
   variant?: "fixed" | "sheet";
   /** Estado contraído en escritorio (`variant === "fixed"`). */
@@ -46,6 +48,7 @@ export function Sidebar({
   onSelect,
   onNew,
   onDeleted,
+  onRunSaved,
   variant = "fixed",
   collapsed = false,
   onCollapse,
@@ -113,6 +116,8 @@ export function Sidebar({
           </Button>
         )}
       </div>
+
+      <SavedQuestions onRun={onRunSaved} />
 
       {conversations.isError && (
         <Alert variant="error" className="text-sm">

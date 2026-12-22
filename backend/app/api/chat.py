@@ -32,9 +32,11 @@ from starlette.concurrency import run_in_threadpool
 
 from app.agent.events import ErrorData, Event
 from app.agent.orchestrator import Orchestrator
+from app.agent.plan import Plan
 from app.api.datasources import get_request_cipher
 from app.api.errors import ApiError
 from app.api.preview import ViewAs, load_model, resolve_identity
+from app.api.saved_questions import get_own_question, saved_plan
 from app.db.models import ApiKey, Conversation, Datasource, Message, Provider, User
 from app.db.session import get_session
 from app.integrations.api_keys import (
@@ -97,6 +99,10 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     provider_override: str | None = Field(default=None, description="UUID o `id` del archivo")
     view_as: ViewAs | None = None
+    saved_question_id: uuid.UUID | None = Field(
+        default=None,
+        description="Ejecuta una pregunta guardada, sin IA; `message` se ignora. Solo con sesión",
+    )
     # Obligatorio con API key; con sesión se ignora.
     user: EndUser | None = None
 
@@ -217,8 +223,8 @@ class _Plan:
     engine: Engine
     conversation_id: uuid.UUID
     datasource_id: uuid.UUID
-    provider_id: uuid.UUID
-    provider: ProviderConfig
+    provider_id: uuid.UUID | None
+    provider: ProviderConfig | None  # None: pregunta guardada, no usa IA
     model: SemanticModel
     version: int
     url: str
@@ -228,6 +234,21 @@ class _Plan:
     api_key_id: uuid.UUID | None = None
     provider_name: str = ""
     override: bool = False  # el administrador eligió el proveedor: manda sobre el enrutamiento
+    saved_plan: Plan | None = None
+
+
+def _saved(
+    session: Session, user: User | None, datasource: Datasource, body: ChatRequest
+) -> tuple[ChatRequest, Plan | None]:
+    """La petición con el nombre de la pregunta guardada como mensaje, y su plan."""
+    if body.saved_question_id is None:
+        return body, None
+    if user is None:  # una API key o el chat embebido no tienen preguntas guardadas
+        raise ApiError(404, "saved_question_not_found", "La pregunta guardada no existe")
+    saved = get_own_question(session, user, body.saved_question_id)
+    if saved.datasource_id != datasource.id:
+        raise ApiError(409, "datasource_mismatch", "La pregunta es de otra fuente de datos")
+    return body.model_copy(update={"message": saved.name}), saved_plan(saved)
 
 
 # --------------------------------------------------------------------------- el hilo del turno
@@ -238,6 +259,8 @@ def _build_llm(session: Session, plan: _Plan) -> Router:
 
     Sin enrutamiento configurado la cadena es solo el proveedor elegido, como antes.
     """
+    if plan.provider is None:
+        return Router({})
     routing = load_router(session)
     chosen = Candidate(plan.provider_name, Gateway(plan.provider))
     if plan.override:
@@ -265,6 +288,7 @@ def _run_turn(plan: _Plan, turn: _Turn) -> None:
                 context=plan.context,
                 provider_id=plan.provider_id,
                 api_key_id=plan.api_key_id,
+                saved_plan=plan.saved_plan,
             )
             events = cast(
                 Generator[Event, None, None], orchestrator.run(conversation, plan.message)
@@ -387,7 +411,8 @@ async def chat_stream(
         turn_owner = credential.owner
         role, context = resolve_identity(session, user, datasource, model, body.view_as)
         check_turn(session, Principal("user", frozenset(), user=user))
-    provider = _provider(session, override)
+    body, replay = _saved(session, user, datasource, body)
+    provider = _provider(session, override) if replay is None else None
     try:
         url = decrypt(datasource.url_encrypted, cipher)
     except SecretKeyError as exc:
@@ -399,9 +424,9 @@ async def chat_stream(
         engine=engine,
         conversation_id=conversation.id,
         datasource_id=datasource.id,
-        provider_id=provider.id,
-        provider=ProviderConfig.from_provider(provider),
-        provider_name=provider.name,
+        provider_id=provider.id if provider else None,
+        provider=ProviderConfig.from_provider(provider) if provider else None,
+        provider_name=provider.name if provider else "",
         override=override is not None,
         model=model,
         version=version,
@@ -410,6 +435,7 @@ async def chat_stream(
         context=context,
         message=body.message,
         api_key_id=api_key.id if api_key is not None else None,
+        saved_plan=replay,
     )
     turn = _Turn(owner=turn_owner, loop=asyncio.get_running_loop())
     threading.Thread(target=_run_turn, args=(plan, turn), daemon=True).start()
@@ -498,21 +524,22 @@ async def chat(
     check_turn(session, principal)
     if principal.api_key is not None:
         check_api_key_budget(session, principal.api_key)
+    body, replay = _saved(session, principal.user, datasource, body)
     conversation = _conversation(
         session, datasource, body, user=principal.user, api_key=principal.api_key, owner=owner
     )
     # Una API key no elige proveedor: solo la configuración del administrador.
     override = body.provider_override if principal.api_key is None else None
-    provider = _provider(session, override)
+    provider = _provider(session, override) if replay is None else None
     engine = session.get_bind()
     assert isinstance(engine, Engine)
     plan = _Plan(
         engine=engine,
         conversation_id=conversation.id,
         datasource_id=datasource.id,
-        provider_id=provider.id,
-        provider=ProviderConfig.from_provider(provider),
-        provider_name=provider.name,
+        provider_id=provider.id if provider else None,
+        provider=ProviderConfig.from_provider(provider) if provider else None,
+        provider_name=provider.name if provider else "",
         override=override is not None,
         model=model,
         version=version,
@@ -521,6 +548,7 @@ async def chat(
         context=context,
         message=body.message,
         api_key_id=principal.api_key_id,
+        saved_plan=replay,
     )
     turn_owner = owner if principal.api_key is None else f"{principal.api_key.id}:{owner}"
     turn = _Turn(owner=turn_owner, loop=asyncio.get_running_loop())
