@@ -7,12 +7,13 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.agent.events import ClarificationData, Event
 from app.db.models import Base, EvalRun, Provider
 from app.db.session import make_engine
 from app.eval import report
 from app.eval.cli import buscar_proveedores, llamadas_previstas, main
-from app.eval.golden import SetDorado, cargar
-from app.eval.runner import ResultadoCaso, cargar_modelo, evaluar
+from app.eval.golden import Caso, SetDorado, cargar
+from app.eval.runner import Evaluador, ResultadoCaso, cargar_modelo, evaluar
 from app.llm.gateway import Gateway, JsonCompletion, ProviderConfig, StreamEvent, Usage
 
 SET_YAML = """
@@ -327,3 +328,14 @@ def test_el_tope_se_hace_cumplir_durante_la_corrida(
     assert Contador.llamadas == 2
     assert "tras 2 llamadas" in capsys.readouterr().err
     assert not (tmp_path / "o").exists()
+
+
+@pytest.mark.parametrize(
+    ("slot", "ok"), [("entity", True), ("entity:sucursales.nombre", True), ("period", False)]
+)
+def test_una_entidad_ambigua_vale_con_o_sin_su_columna(slot: str, ok: bool) -> None:
+    datos = {"id": "x", "lang": "es", "question": "?", "tags": ["aclaracion"]}
+    caso = Caso.model_validate({**datos, "expect_clarification": {"slot": "entity"}})
+    evento = Event(ClarificationData(question="¿Cuál?", options=[], slot=slot))
+    juez: Any = object.__new__(Evaluador)
+    assert juez._juzgar(caso, [evento], None)[0] is ok

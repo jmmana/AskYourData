@@ -35,7 +35,7 @@ En casi cualquier empresa pasa lo mismo:
 | 1 | Gerente | «¿Cuánto vendí?» | Pregunta el período con opciones; con «este mes» responde el total con el rango exacto |
 | 2 | Gerente | «Ventas por sucursal del mes pasado» | Tabla por sucursal + gráfico de barras, desde la tabla resumida si aplica |
 | 3 | Gerente | «¿Cómo vamos contra el mes pasado?» | Comparación con el período anterior equivalente (mismo número de días) |
-| 4 | Gerente | «¿Y solo en Bogotá?» | Seguimiento: mantiene la métrica y el período, agrega el filtro; si hay varias tiendas «Bogotá», pregunta cuál |
+| 4 | Gerente | «¿Y solo en Bogotá?» | Seguimiento: mantiene la métrica y el período, agrega el filtro; suma todas las tiendas de la ciudad (con «la tienda de Bogotá» pregunta cuál) |
 | 5 | Gerente | «¿Qué es el ticket promedio?» | Explica la definición desde el catálogo, sin ejecutar SQL |
 | 6 | Analista | Sube el diccionario de datos en Excel | Vista previa de lo que se agrega o cambia; aplica sin perder descripciones ya escritas |
 | 7 | Analista | Define la métrica «margen bruto» | Prueba la métrica con un período y ve el SQL generado antes de publicarla |

@@ -67,7 +67,7 @@ tables:
     primary_key: [id]
     columns:
       - { name: id,            type: integer,     role: id }
-      - { name: nombre,        type: varchar(80), role: dimension, synonyms: [tienda, sede] }
+      - { name: nombre,        type: varchar(80), role: dimension, synonyms: [tienda, sede, store] }
       - { name: ciudad,        type: varchar(60), role: dimension, sample_values: [Bogotá, Medellín, Cali, Barranquilla] }
       - { name: region,        type: varchar(30), role: dimension, synonyms: [zona] }
       - { name: abierta_desde, type: date,        role: time }
