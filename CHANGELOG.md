@@ -24,6 +24,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Corregido
 
 - Un filtro sobre una tabla con dos caminos igual de cortos ya no elige uno en silencio: la pregunta se rechaza y explica qué falta en el modelo. En la demo omnicanal, «ventas en Medellín» usaba la ciudad del cliente y ahora usa la de la sucursal (#326).
+- «Sales by channel» o «top 3 brands» ya no responden solo el total cuando el modelo semántico tiene los nombres en español (#325).
 - Una consulta que cruza tablas sin una condición que las relacione se rechaza: multiplicaba las filas y daba una cifra falsa (#325).
 
 ### Seguridad
