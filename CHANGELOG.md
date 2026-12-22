@@ -4,6 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-22
+
+Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien el 93 % de las 141 preguntas de la demo «Ventas» y el 91 a 92 % de las 90 del comercio omnicanal ([detalle](https://github.com/jmmana/AskYourData/blob/main/docs/PROVEEDORES_IA.md#modelo-recomendado)).
+
+**Si usas la v0.1.0 con usuarios que no son administradores, actualiza:** podían cambiar los proveedores de IA desde la API. Antes de actualizar, respalda la base de la app y lee los cambios de nombre en «Cambiado»: variables de entorno, archivo de configuración, imagen y API keys.
+
 ### Añadido
 
 - Conectar la base y usarla: `POST /api/v1/datasources` acepta solo `url` (el dialecto sale del motor de la URL y el nombre, de la base) y publica la versión 1 del modelo semántico leyendo el esquema (tablas, columnas, llaves, relaciones y un rol `lectura` que lee todo; sin métricas ni IA). La respuesta trae `model_ready` y `model_error`; `POST /api/v1/datasources/{id}/semantic/auto` reintenta, y el chat lo genera solo cuando pregunta un administrador. El historial marca esa versión con `auto_generated` (migración `0007`). Un modelo existente nunca se reemplaza. En la interfaz, «Nueva fuente» pide solo la URL de conexión (el resto va en «Opciones avanzadas») y lleva al chat con la fuente elegida.
@@ -23,6 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Corregido
 
+- El chart de Helm usa por defecto la imagen `1.0.0`; antes pedía la etiqueta `1`, que nunca se publica.
 - Al corregir un SQL rechazado, la IA ya sabe qué día es: antes podía tomar otro año como «el año pasado» (#325).
 - Un filtro sobre una tabla con dos caminos igual de cortos ya no elige uno en silencio: la pregunta se rechaza y explica qué falta en el modelo. En la demo omnicanal, «ventas en Medellín» usaba la ciudad del cliente y ahora usa la de la sucursal (#326).
 - «Noviembre del año pasado», «primer trimestre del año pasado» y sus formas en inglés se entienden sin volver a preguntar el período (#325).
@@ -55,6 +62,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
   - Chat embebido: `<chatwithdata-chat>` pasa a `<askyourdata-chat>`, el script a `/embed/v1/askyourdata.js` y las variables CSS a `--askyourdata-*`.
   - SDKs: `chatwithdata` (PyPI) pasa a `askyourdata` y `@chatwithdata/client` (npm) a `@askyourdata/client`.
   - Métricas Prometheus: los prefijos `chatiapp_` y `chatwithdata_` pasan a `askyourdata_`.
+
+### Limitaciones conocidas
+
+- Ante una métrica o un lugar ambiguo suele responder en vez de preguntar, y algunas preguntas sobre la jerarquía de empleados dan un resultado equivocado (#325).
+- El límite de turnos por minuto del chat se cuenta por proceso: con varias réplicas, cada una cuenta por separado.
+- La revisión de seguridad previa fue interna; no hubo auditoría externa ni prueba de penetración (#329).
+- Los SDKs siguen en beta.
 
 ## [0.1.0] - 2026-11-27
 
