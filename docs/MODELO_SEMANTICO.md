@@ -108,7 +108,7 @@ settings:
 | `primary_key` | Columnas de la llave primaria |
 | `time_column` | Columna de tiempo por defecto de la tabla |
 | `columns[].role` | `time` (fechas), `measure` (se suma o promedia), `dimension` (se agrupa o filtra), `id` (llaves), `other` |
-| `columns[].hidden` | Dato sensible: **no existe** para la IA ni para el guardián (cualquier SQL que la use se rechaza) |
+| `columns[].hidden` | Dato sensible: **no existe** para la IA ni para el guardián (cualquier SQL que la use se rechaza). Ponle sinónimos (`cédula`, `correo`) para que el agente reconozca cuándo se la piden y diga que está oculta |
 | `columns[].sample_values` | Valores reales de ejemplo; ayudan a filtrar («ventas en línea» → `canal = 'ONLINE'`) |
 
 ## Relaciones

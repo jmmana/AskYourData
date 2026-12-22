@@ -89,8 +89,8 @@ tables:
     columns:
       - { name: id,        type: integer,      role: id }
       - { name: nombre,    type: varchar(120), role: dimension, synonyms: [cliente] }
-      - { name: documento, type: varchar(20),  role: id,    hidden: true, description: Cédula o NIT. Dato personal. }
-      - { name: email,     type: varchar(160), role: other, hidden: true, description: Correo. Dato personal. }
+      - { name: documento, type: varchar(20),  role: id,    hidden: true, synonyms: [cédula, NIT], description: Cédula o NIT. Dato personal. }
+      - { name: email,     type: varchar(160), role: other, hidden: true, synonyms: [correo, correo electrónico], description: Correo. Dato personal. }
       - { name: segmento,  type: varchar(20),  role: dimension, sample_values: [PERSONA, EMPRESA] }
       - { name: ciudad,    type: varchar(60),  role: dimension }
       - { name: creado_en, type: date,         role: time }
