@@ -41,6 +41,11 @@ dato pedido (medida o columna) está en el modelo semántico.
   preguntan por la ciudad o región de otra entidad (por ejemplo, la del cliente cuando la métrica
   se une por la sucursal), esa métrica no sirve: usa `sql` con la unión correcta.
 
+- Filtra cada valor por la columna que lo contiene: un cargo («gerente», «director») va en la columna
+  de cargo, no en la del nombre de la persona.
+- Si una tabla se referencia a sí misma (jefe, categoría padre) y piden agrupar por un nivel superior,
+  la consulta sube por esa relación hasta el nivel pedido; no agrupa por el nivel de abajo.
+
 ## Dimensiones: solo las que la pregunta pide
 
 `dimensions` solo lleva una dimensión cuando la pregunta la menciona («por ciudad», «por canal»,
