@@ -3,7 +3,7 @@
 Contrato en docs/SEGURIDAD.md.
 
 - Turnos por minuto y por día, por usuario; peticiones por minuto, por API key. Ventana deslizante
-  en memoria, por proceso (como el límite de inicios de sesión). Al superarlo: 429 con
+  en memoria, por proceso. Al superarlo: 429 con
   `Retry-After` y el tiempo de espera en el mensaje.
 - Presupuesto mensual en USD por proveedor (`params["monthly_budget_usd"]`) y por API key
   (`monthly_budget_usd`). Se mide con el costo de `QueryRun` del mes en curso (UTC). Al 80 % queda
