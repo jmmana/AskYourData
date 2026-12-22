@@ -16,6 +16,7 @@ from app.db.session import get_session, make_engine
 from app.llm.gateway import Gateway, ProviderConfig
 from app.main import app
 from app.security.auth import get_current_user
+from app.semantic import store
 from app.semantic.importers.model_file import parse_model_text
 from app.semantic.store import dump_model
 
@@ -342,3 +343,103 @@ def test_solo_administradores_piden_sugerencias(
     app.dependency_overrides[get_suggest_llm] = lambda: _fake_llm({"suggestions": []})
 
     assert _suggest(client, datasource_id).status_code == 403
+
+
+def _annotate(client: TestClient, datasource_id: uuid.UUID, **body: Any) -> Any:
+    return client.patch(_url(datasource_id, "/annotations"), json=body)
+
+
+def test_anotar_cambia_solo_lo_enviado_y_publica_version(
+    client: TestClient, datasource_id: uuid.UUID, model: dict[str, Any]
+) -> None:
+    _put(client, datasource_id, model, 0)
+    table = model["tables"][0]
+    column = table["columns"][0]["name"]
+
+    response = _annotate(
+        client,
+        datasource_id,
+        table=table["name"],
+        color="violet",
+        column_descriptions={column: "  Nota nueva  "},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["version"] == 2
+    expected = copy.deepcopy(model)
+    expected["tables"][0]["color"] = "violet"
+    expected["tables"][0]["columns"][0]["description"] = "Nota nueva"
+    assert response.json()["model"] == expected
+
+
+def test_anotar_con_null_borra(
+    client: TestClient, datasource_id: uuid.UUID, model: dict[str, Any]
+) -> None:
+    model["tables"][0]["color"] = "violet"
+    _put(client, datasource_id, model, 0)
+
+    response = _annotate(
+        client, datasource_id, table=model["tables"][0]["name"], color=None, description=" "
+    )
+
+    table = response.json()["model"]["tables"][0]
+    assert table["color"] is None
+    assert table["description"] is None
+
+
+def test_anotar_sin_cambios_no_crea_version(
+    client: TestClient, datasource_id: uuid.UUID, model: dict[str, Any]
+) -> None:
+    _put(client, datasource_id, model, 0)
+
+    response = _annotate(client, datasource_id, table=model["tables"][0]["name"], color=None)
+
+    assert response.status_code == 200
+    assert response.json()["version"] == 1
+
+
+def test_anotar_reintenta_si_alguien_publica_en_medio(
+    client: TestClient,
+    datasource_id: uuid.UUID,
+    model: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _put(client, datasource_id, model, 0)
+    publish = store.publish
+    calls: list[int] = []
+
+    def _publish(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        if len(calls) == 1:
+            raise store.VersionConflictError(2)
+        return publish(*args, **kwargs)
+
+    monkeypatch.setattr(store, "publish", _publish)
+
+    response = _annotate(client, datasource_id, table=model["tables"][0]["name"], color="violet")
+
+    assert response.status_code == 200
+    assert len(calls) == 2
+
+
+def test_anotar_rechaza_lo_que_no_existe(
+    client: TestClient, datasource_id: uuid.UUID, model: dict[str, Any]
+) -> None:
+    assert _annotate(client, datasource_id, table="x").status_code == 404
+    _put(client, datasource_id, model, 0)
+    name = model["tables"][0]["name"]
+
+    table = _annotate(client, datasource_id, table="no_existe", color="violet")
+    columns = _annotate(client, datasource_id, table=name, column_descriptions={"no_existe": "x"})
+    color = _annotate(client, datasource_id, table=name, color="rojo; fondo")
+
+    assert (table.status_code, table.json()["error"]["code"]) == (404, "table_not_found")
+    assert (columns.status_code, columns.json()["error"]["code"]) == (422, "unknown_columns")
+    assert (color.status_code, color.json()["error"]["code"]) == (422, "invalid_semantic_model")
+    assert client.get(_url(datasource_id)).json()["version"] == 1
+
+
+def test_solo_administradores_anotan(client: TestClient, datasource_id: uuid.UUID) -> None:
+    app.dependency_overrides[get_current_user] = lambda: User(email="u@b.co", is_admin=False)
+
+    assert _annotate(client, datasource_id, table="x", color="violet").status_code == 403

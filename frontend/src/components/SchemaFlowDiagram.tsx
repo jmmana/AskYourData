@@ -2124,25 +2124,43 @@ function SchemaFlowInner({
     [resolvedStorageKey, layoutMode],
   );
 
+  const saveTableColor = async (tableName: string, color: string | null) => {
+    try {
+      await onSaveTableAnnotations?.({ tableName, color });
+    } catch {
+      // No se guardó: el diagrama vuelve a mostrar el color que tiene el modelo.
+      setLocalColorOverrides((prev) => {
+        const next = { ...prev };
+        delete next[tableName];
+        return next;
+      });
+    }
+  };
+
   const applyContrastRule = () => {
     const nextOverrides: Record<string, string | null> = {};
+    const pending: string[] = [];
     for (const tbl of tables) {
       nextOverrides[tbl.name] = null;
       if (onTableColorChange) {
         onTableColorChange(tbl.name, null);
-      } else if (onSaveTableAnnotations) {
-        void onSaveTableAnnotations({ tableName: tbl.name, color: null });
+      } else if (localColorOverrides[tbl.name] ?? tbl.color) {
+        pending.push(tbl.name);
       }
     }
     setLocalColorOverrides(nextOverrides);
+    // De una en una: cada cambio publica una versión del modelo y en paralelo chocarían.
+    void (async () => {
+      for (const tableName of pending) await saveTableColor(tableName, null);
+    })();
   };
 
   const handlePickTableColor = (tableName: string, colorId: string | null) => {
     setLocalColorOverrides((prev) => ({ ...prev, [tableName]: colorId }));
     if (onTableColorChange) {
       onTableColorChange(tableName, colorId);
-    } else if (onSaveTableAnnotations) {
-      void onSaveTableAnnotations({ tableName, color: colorId });
+    } else {
+      void saveTableColor(tableName, colorId);
     }
   };
 

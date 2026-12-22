@@ -1,5 +1,6 @@
 """Endpoints del modelo semántico versionado (docs/API.md#fuentes-de-datos)."""
 
+import copy
 import uuid
 from dataclasses import asdict
 from datetime import datetime
@@ -46,6 +47,17 @@ class PublishRequest(BaseModel):
 
     base_version: int = Field(ge=0, description="Versión vigente que vio el cliente (0 si no hay)")
     model: dict[str, Any]
+
+
+class AnnotationsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    table: str = Field(min_length=1, description="Tabla del modelo que se anota")
+    description: str | None = Field(default=None, description="Vacío o `null` la borra")
+    color: str | None = Field(default=None, description="Color en los diagramas; `null` lo quita")
+    column_descriptions: dict[str, str | None] = Field(
+        default_factory=dict, description="Descripción por columna; vacío o `null` la borra"
+    )
 
 
 class ImportPreview(BaseModel):
@@ -125,6 +137,65 @@ def put_semantic(
             {"current_version": exc.current_version},
         ) from exc
     return _out(row)
+
+
+# Otra persona puede publicar entre la lectura y la escritura: se relee y se vuelve a aplicar.
+_ANNOTATION_ATTEMPTS = 5
+
+
+def _annotate(model: dict[str, Any], body: AnnotationsRequest) -> None:
+    """Aplica las notas sobre el documento del modelo. Lo que no viene en el cuerpo no cambia."""
+    table = next((t for t in model["tables"] if t["name"] == body.table), None)
+    if table is None:
+        raise ApiError(404, "table_not_found", f"La tabla «{body.table}» no está en el modelo")
+    columns = {column["name"]: column for column in table["columns"]}
+    unknown = sorted(set(body.column_descriptions) - set(columns))
+    if unknown:
+        raise ApiError(
+            422,
+            "unknown_columns",
+            f"La tabla «{body.table}» no tiene estas columnas: {', '.join(unknown)}",
+        )
+    if "description" in body.model_fields_set:
+        table["description"] = (body.description or "").strip() or None
+    if "color" in body.model_fields_set:
+        table["color"] = (body.color or "").strip() or None
+    for name, text in body.column_descriptions.items():
+        columns[name]["description"] = (text or "").strip() or None
+
+
+@router.patch(
+    "/annotations",
+    summary="Cambia la descripción, el color y las notas de columnas de una tabla",
+    dependencies=ADMIN,
+)
+def patch_annotations(
+    datasource_id: uuid.UUID,
+    body: AnnotationsRequest,
+    session: SessionDep,
+    user: Annotated[User, Depends(require_admin)],
+) -> VersionOut:
+    """Publica una versión nueva con solo ese cambio; si nada cambia, devuelve la vigente."""
+    for _ in range(_ANNOTATION_ATTEMPTS):
+        row = _current_or_404(session, datasource_id)
+        before = store.dump_model(store.load_model(row))
+        after = copy.deepcopy(before)
+        _annotate(after, body)
+        if after == before:
+            return _out(row)
+        try:
+            model = parse_semantic_model(after)
+        except SemanticModelError as exc:
+            raise ApiError(
+                422, "invalid_semantic_model", "El modelo no es válido", _errors_detail(exc)
+            ) from exc
+        try:
+            return _out(store.publish(session, datasource_id, model, row.version, user))
+        except store.VersionConflictError:
+            session.expire_all()
+    raise ApiError(
+        409, "version_conflict", "El modelo está cambiando en este momento: vuelve a intentar"
+    )
 
 
 @router.post(
