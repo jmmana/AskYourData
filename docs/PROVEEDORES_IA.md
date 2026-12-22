@@ -75,20 +75,21 @@ Verificación contra LiteLLM 1.111.0 y lectura de los términos (27 de noviembre
 
 **Gemma 4 31B** (`gemma4:31b`). Es un modelo abierto: puedes correrlo en tu red con Ollama o vLLM, o usarlo en un servicio compatible con OpenAI. Es el único que hemos medido con los dos sets dorados completos, así que «recomendado» significa «comprobado», no «el mejor de todos».
 
-Dos corridas completas de la v1.1.1, el 22 de diciembre de 2026, con todas las tareas en ese modelo y a través de un servicio compatible con OpenAI:
+Dos corridas completas de la v1.1.2, el 22 de diciembre de 2026, con todas las tareas en ese modelo y a través de un servicio compatible con OpenAI:
 
 | Set dorado | Corrida 1 | Corrida 2 | Latencia p50 por pregunta |
 |---|---|---|---|
-| `ventas` (143 preguntas) | 97,2 % | 97,2 % | 2,0 a 2,3 s |
-| `omnicanal` (90 preguntas) | 97,8 % | 95,6 % | 2,0 a 2,2 s |
+| `ventas` (143 preguntas) | 99,3 % | 99,3 % | 1,9 s |
+| `omnicanal` (90 preguntas) | 98,9 % | 97,8 % | 2,0 a 2,1 s |
 
 La latencia depende del servidor: en tu equipo puede ser mayor.
 
-Lo que todavía falla en las dos corridas:
+Lo que todavía falla en alguna de las dos corridas:
 
-- Preguntas como «¿cuál es el producto más caro?» traen el nombre correcto, pero sin el precio.
-- «Ventas por gerente regional» no llega a una respuesta: pregunta por otro desglose o no trae filas.
-- El cumplimiento de la meta «en octubre» usa a veces el año equivocado.
+- «Ventas por gerente regional» a veces no trae filas: la IA filtra por el cargo en vez de subir por la jerarquía.
+- Una lista de tiendas con nombres incompletos («Chipichape y Buenavista») puede dar un total vacío.
+- «¿Qué día de 2025 se vendió más?» respondió una vez el total del año.
+- El cumplimiento de la meta trae las cifras correctas, pero cuenta como fallo por una columna adicional.
 
 Los modelos pequeños (7B) sirven para probar la demo, no para uso real. Para medir otro modelo con tus propios límites de gasto, usa el runner de evaluación ([evals/README.md](../evals/README.md)).
 
