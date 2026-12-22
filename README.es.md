@@ -64,7 +64,7 @@ git clone https://github.com/jmmana/AskYourData && cd AskYourData
 cp .env.example .env
 echo "ASKYOURDATA_ADMIN_EMAIL=tu@correo.com" >> .env
 echo "ASKYOURDATA_ADMIN_PASSWORD=una-clave-larga" >> .env
-docker compose up --build -d
+docker compose up --build -d --wait
 curl -s http://localhost:8080/api/v1/health
 ```
 
