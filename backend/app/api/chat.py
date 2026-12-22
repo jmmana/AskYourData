@@ -357,7 +357,7 @@ async def chat_stream(
         except EndUserError as exc:
             raise ApiError(exc.status_code, exc.code, exc.message) from exc
         role, context, owner = access.role, access.context, access.external_user_id
-        check_turn(credential)
+        check_turn(session, credential)
         check_api_key_budget(session, api_key)
         override = None  # una key no elige proveedor
         turn_owner = f"{api_key.id}:{owner}"
@@ -378,7 +378,7 @@ async def chat_stream(
         except EndUserError as exc:
             raise ApiError(exc.status_code, exc.code, exc.message) from exc
         role, context = access.role, access.context
-        check_turn(Principal("embed", embed.scopes, api_key=embed.api_key))
+        check_turn(session, Principal("embed", embed.scopes, api_key=embed.api_key))
         check_api_key_budget(session, embed.api_key)
         override = None  # como con API key: solo el proveedor del administrador
     else:
@@ -386,6 +386,7 @@ async def chat_stream(
         user = credential.user
         turn_owner = credential.owner
         role, context = resolve_identity(session, user, datasource, model, body.view_as)
+        check_turn(session, Principal("user", frozenset(), user=user))
     provider = _provider(session, override)
     try:
         url = decrypt(datasource.url_encrypted, cipher)
@@ -494,7 +495,7 @@ async def chat(
         raise ApiError(exc.status_code, exc.code, exc.message) from exc
 
     # Nada se ejecuta hasta aquí: la identidad ya está validada.
-    check_turn(principal)
+    check_turn(session, principal)
     if principal.api_key is not None:
         check_api_key_budget(session, principal.api_key)
     conversation = _conversation(

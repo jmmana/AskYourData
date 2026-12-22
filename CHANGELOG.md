@@ -4,8 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Seguridad
+
+- El límite de turnos por usuario no se aplicaba en el chat de la app, solo en `POST /chat` sin streaming. Ahora se aplica en los dos.
+- Los límites de turnos por usuario y por API key se cuentan en la base de la app y valen igual con varias réplicas. Añade la migración `0010`.
+
 ### Corregido
 
+- Cuando la API rechaza una pregunta, el chat muestra el motivo («Reintenta en 40 s.») en vez de «Error 429».
 - Guardar comentarios o colores de una tabla desde el diagrama del chat daba error: la API no tenía esa ruta. Ahora existe `PATCH /api/v1/datasources/{id}/semantic/annotations`.
 - Elegir un color de tabla en el editor del modelo impedía publicarlo. Las tablas aceptan ahora `color`, que solo se usa en los diagramas.
 
