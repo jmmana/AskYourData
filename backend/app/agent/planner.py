@@ -6,7 +6,7 @@ Un JSON inválido o que no cumple el esquema se reintenta una vez con el error (
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -102,11 +102,16 @@ def explain_followup(prev: Plan, new: Plan) -> Plan:
     return new.model_copy(update={"reasoning": f"{new.reasoning.strip()} {note}".strip()})
 
 
+def local_date(model: SemanticModel, now: datetime) -> date:
+    """El día de `now` en la zona horaria del modelo."""
+    zone = _zone(model.settings.timezone)
+    return (now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)).date()
+
+
 def current_date(model: SemanticModel, now: datetime) -> str:
     """Fecha de `now` en la zona horaria del modelo, como se la decimos a la IA."""
-    zone = _zone(model.settings.timezone)
-    local = now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)
-    return f"{_WEEKDAYS[local.weekday()]} {local.date().isoformat()}"
+    day = local_date(model, now)
+    return f"{_WEEKDAYS[day.weekday()]} {day.isoformat()}"
 
 
 def render_prompt(

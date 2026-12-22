@@ -1,0 +1,150 @@
+"""Ajustes deterministas al SQL de la IA: valores reales, la fecha de hoy y divisiones exactas.
+
+Son errores que no dan un fallo sino una cifra falsa: `cargo = 'director comercial'` no encuentra
+«Director comercial», `DATE('now')` usa el reloj UTC de la base y no el día de la empresa, y dos
+enteros divididos pierden los decimales. Se corrigen sin volver a llamar a la IA.
+
+Quien llama valida el SQL con el guardián antes **y** después: esto no es una regla de seguridad.
+"""
+
+from collections.abc import Iterator
+from datetime import date
+
+import sqlglot
+from sqlglot import exp
+from sqlglot.errors import SqlglotError
+
+from app.agent.entities import Runner, equal_values, text_column
+from app.semantic.schema import SemanticModel
+
+MAX_LOOKUPS = 5  # cada valor buscado es una consulta a la base
+_DAY_FUNCTIONS = {"date", "strftime", "julianday"}
+_INTEGER_DIVISION = {"sqlite", "postgres", "tsql"}
+
+
+def adjust_sql(
+    sql: str, model: SemanticModel, dialect: str, today: date, run: Runner | None
+) -> str:
+    """`sql` con los ajustes, o el mismo texto si no hace falta ninguno.
+
+    `run` busca valores en la base; sin él (la fuente no ejecuta consultas) no se tocan los textos.
+    """
+    try:
+        tree = sqlglot.parse_one(sql, read=dialect)
+    except SqlglotError:
+        return sql
+    changed = _fix_today(tree, dialect, today)
+    if dialect in _INTEGER_DIVISION:
+        changed |= _fix_division(tree)
+    if run is not None:
+        changed |= _fix_values(tree, model, run)
+    return tree.sql(dialect=dialect) if changed else sql
+
+
+def _fix_today(tree: exp.Expr, dialect: str, today: date) -> bool:
+    """`CURRENT_DATE` y el `'now'` de SQLite pasan a ser el día de hoy en la zona del modelo."""
+    day = exp.Literal.string(today.isoformat())
+    nodes: list[tuple[exp.Expr, exp.Expr]] = [
+        (node, exp.cast(day.copy(), "date")) for node in tree.find_all(exp.CurrentDate)
+    ]
+    if dialect == "sqlite":
+        # sqlglot lee `DATE('now')` y `STRFTIME(f, 'now')` como la hora actual en UTC.
+        nodes += [
+            (node, day.copy())
+            for node in tree.find_all(exp.AtTimeZone)
+            if isinstance(node.this, exp.CurrentTimestamp)
+        ]
+        # Con más argumentos, la función queda tal cual. Con `'localtime'` la IA ya ajusta la zona,
+        # y `DATETIME('now')` pide también la hora: esas no se tocan.
+        for call in tree.find_all(exp.Anonymous):
+            words = [a for a in call.expressions if isinstance(a, exp.Literal) and a.is_string]
+            names = {word.name.lower() for word in words}
+            if call.name.lower() in _DAY_FUNCTIONS and not names & {"localtime", "utc"}:
+                nodes += [(word, day.copy()) for word in words if word.name.lower() == "now"]
+    for node, value in nodes:
+        node.replace(value)
+    return bool(nodes)
+
+
+def _fix_division(tree: exp.Expr) -> bool:
+    """`SUM(a) / COUNT(*)` con decimales. Solo entre agregados: `(mes - 1) / 3` busca el entero."""
+    changed = False
+    for node in list(tree.find_all(exp.Div)):
+        left, right = node.left, node.right
+        if left.find(exp.AggFunc) is None or right.find(exp.AggFunc) is None:
+            continue
+        if any(_has_decimals(side) for side in (left, right)):
+            continue
+        node.set("this", exp.Mul(this=exp.paren(left.copy()), expression=exp.Literal.number("1.0")))
+        changed = True
+    return changed
+
+
+def _has_decimals(node: exp.Expr) -> bool:
+    return node.find(exp.Cast, exp.Avg) is not None or any(
+        not literal.is_string and "." in literal.name for literal in node.find_all(exp.Literal)
+    )
+
+
+def _fix_values(tree: exp.Expr, model: SemanticModel, run: Runner) -> bool:
+    """Cambia un texto que no existe por el único valor igual salvo tildes, mayúsculas o plural."""
+    names = {t.name.lower(): t.name for t in model.tables}
+    for cte in tree.find_all(exp.CTE):
+        names.pop(cte.alias_or_name.lower(), None)
+    changed = False
+    known: dict[tuple[str, str], list[str]] = {}
+    for column, literal in _text_filters(tree):
+        field = _field(column, names, model)
+        if field is None or text_column(model, field) is None:
+            continue
+        key = (field, literal.name)
+        if key not in known:
+            if len(known) >= MAX_LOOKUPS:
+                break
+            known[key] = equal_values(field, literal.name, run)
+        values = known[key]
+        if len(values) == 1 and values[0] != literal.name:
+            literal.replace(exp.Literal.string(values[0]))
+            changed = True
+    return changed
+
+
+def _text_filters(tree: exp.Expr) -> Iterator[tuple[exp.Column, exp.Literal]]:
+    pairs: list[tuple[exp.Expr, exp.Expr]] = []
+    for node in tree.find_all(exp.EQ, exp.NEQ):
+        pairs += [(node.this, node.expression), (node.expression, node.this)]
+    for listed in tree.find_all(exp.In):
+        pairs += [(listed.this, value) for value in listed.expressions]
+    for column, value in pairs:
+        if not isinstance(column, exp.Column) or not isinstance(value, exp.Literal):
+            continue
+        if value.is_string and value.name.strip():
+            yield column, value
+
+
+def _field(column: exp.Column, names: dict[str, str], model: SemanticModel) -> str | None:
+    """`tabla.columna` del modelo; `None` si no se sabe con certeza de qué tabla sale."""
+    select = column.find_ancestor(exp.Select)
+    if select is None:
+        return None
+    from_ = select.args.get("from_") or select.args.get("from")
+    joins: list[exp.Join] = select.args.get("joins") or []
+    sources = [s.this for s in (from_, *joins) if s is not None]
+    tables = {
+        s.alias_or_name.lower(): names[s.name.lower()]
+        for s in sources
+        if isinstance(s, exp.Table) and s.name.lower() in names
+    }
+    if column.table:
+        owners = [tables[column.table.lower()]] if column.table.lower() in tables else []
+    elif len(tables) == len(sources):
+        wanted = column.name.lower()
+        having = {t.name for t in model.tables if any(c.name.lower() == wanted for c in t.columns)}
+        owners = [table for table in tables.values() if table in having]
+    else:
+        owners = []  # podría ser de una subconsulta o de un CTE
+    if len(owners) != 1:
+        return None
+    table = next(t for t in model.tables if t.name == owners[0])
+    real = next((c.name for c in table.columns if c.name.lower() == column.name.lower()), None)
+    return f"{table.name}.{real}" if real else None

@@ -62,8 +62,9 @@ from app.agent.events import (
 )
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.plan import Intent, Plan
-from app.agent.planner import PlannerError, Turn, plan_question
+from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
+from app.agent.sql_values import adjust_sql
 from app.db.models import Conversation, Datasource, Message, QueryRun, User
 from app.engine.builder import BuilderError, OrderTerm, build_sql
 from app.engine.catalog import (
@@ -84,6 +85,7 @@ from app.engine.executor import (
     executor,
 )
 from app.engine.guard import (
+    MISMATCHED_KEYS,
     REPEATED_MEASURE,
     GuardCache,
     GuardResult,
@@ -92,7 +94,7 @@ from app.engine.guard import (
     guards,
 )
 from app.engine.guard import UnknownRoleError as GuardRoleError
-from app.engine.joins import repeated_measure
+from app.engine.joins import mismatched_keys, repeated_measure
 from app.engine.periods import PeriodConfig, PeriodRange, resolve_period
 from app.engine.rls import role_row_filters
 from app.engine.summary import plan_for_summary, route_summary
@@ -935,6 +937,7 @@ class Orchestrator:
             yield _step("guard", "running")
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             if guarded.allowed:
+                guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
                 yield self._sql_event(t, guarded.sql, None)
@@ -1008,17 +1011,51 @@ class Orchestrator:
             t.tables = list(result.tables)
         return result
 
+    def _adjusted(self, t: _Turn, sql: str, guarded: GuardResult) -> GuardResult:
+        """El SQL con valores reales y la fecha de hoy, validado otra vez; si no, el que ya pasó.
+
+        `t.last_plan` conserva el original: una pregunta guardada se ajusta en cada ejecución. Y
+        si la base falla, a la IA se le manda su propio SQL, sin valores leídos de los datos.
+        """
+
+        def search(query: str) -> list[str]:
+            try:
+                return self._search_values(query)
+            except _Fail:  # columna que el rol no ve, o la base falló: el texto queda como estaba
+                return []
+
+        adjusted = adjust_sql(
+            sql,
+            self.model,
+            SQLGLOT_DIALECT[self.dialect],
+            local_date(self.model, self.now()),
+            search if self.datasource.execute else None,
+        )
+        if adjusted == sql:
+            return guarded
+        checked = self._validate(t, adjusted)
+        return checked if checked.allowed else self._validate(t, sql)
+
     def _check_measures(self, t: _Turn, sql: str, guarded: GuardResult) -> GuardResult:
-        """Rechaza el SQL de la IA que suma un valor repetido por una unión de uno a muchos.
+        """Rechaza el SQL de la IA con una unión que da una cifra falsa.
 
         Solo aplica al SQL libre: las métricas del catálogo son definiciones oficiales.
         """
         if not guarded.allowed:
             return guarded
-        found = repeated_measure(sql, self.model, SQLGLOT_DIALECT[self.dialect])
+        assert t.run is not None
+        dialect = SQLGLOT_DIALECT[self.dialect]
+        if keys := mismatched_keys(sql, self.model, dialect):
+            t.run.sql_final, t.run.status = sql, "rejected"
+            message = (
+                f"La consulta une «{keys.left}» con «{keys.right}», que identifican cosas "
+                "distintas. Une las tablas solo por las relaciones del modelo; si no están "
+                "relacionadas directamente, pasa por la tabla intermedia."
+            )
+            return GuardResult(False, None, guarded.tables, (Violation(MISMATCHED_KEYS, message),))
+        found = repeated_measure(sql, self.model, dialect)
         if found is None:
             return guarded
-        assert t.run is not None
         t.run.sql_final, t.run.status = sql, "rejected"
         message = (
             f"La consulta cuenta «{found.table}.{found.column}» una vez por cada fila de "
