@@ -14,6 +14,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Si piden un desglose que la métrica no admite, pero la columna existe, el agente intenta responder con SQL antes de preguntar.
 - Un valor que la IA puso en la columna equivocada («mayoristas» como segmento en vez de canal) se busca en las demás dimensiones de la métrica antes de preguntar.
 
+### Corregido
+
+- El inicio rápido del README no arrancaba: `.env.example` traía `ASKYOURDATA_DATABASE_URL` vacía y el contenedor se reiniciaba sin parar con «unable to open database file». Una variable vacía cuenta ahora como no definida. En la 1.0.0 y la 1.0.1 se evita borrando esa línea de `.env`.
+- `.env.example` ya no trae un administrador con una clave conocida. **Si copiaste el archivo sin cambiar `ASKYOURDATA_ADMIN_PASSWORD`, cambia la clave de esa cuenta.**
+- `docker compose up` del inicio rápido espera a que la app esté lista antes de seguir.
+
 ## [1.0.1] - 2026-12-22
 
 Correcciones de la v1.0.0. **Efecto al actualizar:** quien pase de 20 turnos por minuto o 500 al día desde la app verá un rechazo. Se ajusta con `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` y `ASKYOURDATA_LIMIT_TURNS_PER_DAY`; `0` lo desactiva.

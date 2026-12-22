@@ -6,6 +6,12 @@ set -eu
 DATA_DIR="${ASKYOURDATA_DATA_DIR:-/data}"
 mkdir -p "$DATA_DIR"
 
+# Una variable vacía (`ASKYOURDATA_DATABASE_URL=` en .env) reemplaza el valor de la imagen:
+# cuenta como no definida y se usa SQLite en el volumen.
+if [ -z "${ASKYOURDATA_DATABASE_URL:-}" ]; then
+    export ASKYOURDATA_DATABASE_URL="sqlite:///$DATA_DIR/askyourdata.db"
+fi
+
 # Llave de cifrado de credenciales. Si no viene del entorno, se genera una vez
 # y se guarda en el volumen, para que las credenciales sobrevivan a reinicios.
 if [ -z "${ASKYOURDATA_SECRET_KEY:-}" ]; then
