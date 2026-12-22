@@ -104,6 +104,7 @@ settings:
 | `name` | Nombre real, con esquema si aplica |
 | `description` | Qué representa **una fila** |
 | `synonyms` | Cómo la llama la gente |
+| `color` | Color de la tabla en los diagramas (opcional). No llega a la IA |
 | `primary_key` | Columnas de la llave primaria |
 | `time_column` | Columna de tiempo por defecto de la tabla |
 | `columns[].role` | `time` (fechas), `measure` (se suma o promedia), `dimension` (se agrupa o filtra), `id` (llaves), `other` |

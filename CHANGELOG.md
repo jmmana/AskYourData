@@ -4,6 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Corregido
+
+- Guardar comentarios o colores de una tabla desde el diagrama del chat daba error: la API no tenía esa ruta. Ahora existe `PATCH /api/v1/datasources/{id}/semantic/annotations`.
+- Elegir un color de tabla en el editor del modelo impedía publicarlo. Las tablas aceptan ahora `color`, que solo se usa en los diagramas.
+
 ## [1.0.0] - 2026-12-22
 
 Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien el 93 % de las 141 preguntas de la demo «Ventas» y el 91 a 92 % de las 90 del comercio omnicanal ([detalle](https://github.com/jmmana/AskYourData/blob/main/docs/PROVEEDORES_IA.md#modelo-recomendado)).

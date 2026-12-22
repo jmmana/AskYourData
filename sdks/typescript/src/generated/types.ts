@@ -3,6 +3,13 @@
 
 export const SPEC_VERSION = "1.0.0";
 
+export interface AnnotationsRequest {
+  color?: string | null;
+  column_descriptions?: Record<string, string | null>;
+  description?: string | null;
+  table: string;
+}
+
 export interface ApiKeyCreate {
   allowed_origins?: Array<string>;
   allowed_roles?: Array<string>;
@@ -357,7 +364,7 @@ export interface ImportPreview {
 export interface IntrospectPreview {
   relationships: Array<Relationship>;
   schemas: Array<string>;
-  tables: Array<Table>;
+  tables: Array<TableStructure>;
   warnings: Array<IssueOut>;
 }
 
@@ -569,7 +576,8 @@ export interface Suggestion {
   value: string | Array<string>;
 }
 
-export interface Table {
+/** Lo que se sabe de una tabla al leer la base; es también la respuesta de introspección. */
+export interface TableStructure {
   columns?: Array<Column>;
   description?: string | null;
   name: string;
