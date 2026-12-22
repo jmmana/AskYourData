@@ -46,7 +46,7 @@
 
 - id: acl-es-entidad-ambigua
   lang: es
-  question: "Ventas del mes pasado en Bogotá"
+  question: "Ventas de la tienda de Bogotá el mes pasado"
   tags: [aclaracion, entidad-ambigua]
   expect_clarification:
     slot: entity
@@ -92,15 +92,15 @@
 
 - id: acl-es-resp-bogota-juntas
   lang: es
-  question: "Ventas del mes pasado en Bogotá"
-  answers: ["Las 3 juntas"]
+  question: "Ventas de la tienda de Bogotá el mes pasado"
+  answers: ["Todas"]
   tags: [aclaracion, respuesta, entidad-ambigua]
   expect:
     sql: "SELECT SUM(f.total) AS ventas_netas FROM facturas f JOIN sucursales s ON s.id = f.sucursal_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' AND s.ciudad = 'Bogotá'"
 
 - id: acl-es-resp-bogota-una
   lang: es
-  question: "Ventas del mes pasado en Bogotá"
+  question: "Ventas de la tienda de Bogotá el mes pasado"
   answers: ["Bogotá Unicentro"]
   tags: [aclaracion, respuesta, entidad-ambigua]
   expect:
@@ -115,7 +115,7 @@
 
 - id: acl-en-ambiguous-city
   lang: en
-  question: "Sales in Bogotá last month"
+  question: "Sales of the Bogotá store last month"
   tags: [aclaracion, entidad-ambigua]
   expect_clarification:
     slot: entity
