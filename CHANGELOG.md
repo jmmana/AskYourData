@@ -7,6 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Añadido
 
 - Guardar una pregunta y repetirla con un clic desde la barra lateral, sin usar IA: el período se pone al día y se aplican los permisos del momento. Añade la migración `0012`.
+- Tableros: hasta 12 preguntas guardadas juntas, con los datos del momento y sin usar IA. Los paneles no llenan la lista de conversaciones. Añade la migración `0013`.
 
 ### Cambiado
 
