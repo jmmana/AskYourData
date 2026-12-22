@@ -1,3 +1,4 @@
+import { codeText } from "@/test/codeText";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -164,7 +165,7 @@ describe("Sidebar", () => {
     expect(screen.getByText("Vendiste 10.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /SQL/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(document.querySelector("code")?.textContent).toMatch(/SELECT\s+1/);
+    expect(codeText(document)).toMatch(/SELECT\s+1/);
   });
 
   it("Ctrl+K vuelve a una conversación nueva", async () => {

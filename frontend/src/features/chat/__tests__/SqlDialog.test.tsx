@@ -1,3 +1,4 @@
+import { codeText } from "@/test/codeText";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -69,7 +70,7 @@ describe("SqlDialog", () => {
     const trigger = screen.getByRole("button", { name: /SQL/ });
     await user.click(trigger);
     const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(dialog.querySelector("code")?.textContent).toContain("SELECT"));
+    await waitFor(() => expect(codeText(dialog)).toContain("SELECT"));
     await user.click(within(dialog).getByRole("button", { name: /Copiar/ }));
     expect(writeText).toHaveBeenCalledWith(formatSql(base.sql, "sqlite"));
     expect(await screen.findByText("Copiado")).toBeInTheDocument();
@@ -93,7 +94,7 @@ describe("SqlDialog", () => {
     expect(await within(dialog).findByTestId("diagrama")).toHaveTextContent("ventas_mensuales,sucursales");
 
     await user.click(within(dialog).getByRole("tab", { name: /SQL/ }));
-    await waitFor(() => expect(dialog.querySelector("code")?.textContent).toContain("SELECT"));
+    await waitFor(() => expect(codeText(dialog)).toContain("SELECT"));
     await user.keyboard("{Escape}");
     expect(trigger).toHaveFocus();
   });
