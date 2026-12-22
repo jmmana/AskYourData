@@ -1,11 +1,13 @@
 #!/bin/sh
 # Prueba de humo de la imagen única: arranca, responde, sirve la interfaz,
-# crea la demo y conserva la llave de cifrado entre reinicios.
+# crea la demo y conserva la llave de cifrado entre reinicios. Usa .env.example, como el
+# inicio rápido del README, y deja vacía la URL de la base: debe contar como no definida.
 #
 #   sh scripts/smoke-image.sh [imagen]      (por defecto askyourdata:local)
 set -eu
 
 IMAGE="${1:-askyourdata:local}"
+ENV_FILE="$(dirname "$0")/../.env.example"
 NAME="askyourdata-smoke-$$"
 VOLUME="askyourdata-smoke-$$"
 PORT="${SMOKE_PORT:-18080}"
@@ -27,6 +29,7 @@ fail() {
 
 start() {
     docker run -d --name "$NAME" -p "$PORT:8080" -v "$VOLUME:/data" \
+        --env-file "$ENV_FILE" -e ASKYOURDATA_DATABASE_URL= \
         -e ASKYOURDATA_DEMO=true -e ASKYOURDATA_ADMIN_EMAIL="$ADMIN_EMAIL" -e ASKYOURDATA_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
         "$IMAGE" > /dev/null
     i=0
