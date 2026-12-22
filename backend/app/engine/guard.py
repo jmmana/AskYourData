@@ -6,6 +6,8 @@ regla, se pide en https://github.com/jmmana/sqlguardllm.
 
 Los filtros por rol (`role.filters`) pasan como `row_filters` y los atributos del usuario como
 contexto (ver `app/engine/rls.py`).
+
+La única comprobación añadida es de exactitud, no de seguridad: ver `app/engine/joins.py`.
 """
 
 from collections.abc import Mapping
@@ -18,10 +20,12 @@ from sqlguardllm import Guard, Policy
 
 from app.db.models import Datasource
 from app.engine.dialects import SQLGLOT_DIALECT, Dialect
+from app.engine.joins import unrelated_sources
 from app.engine.rls import MISSING_CONTEXT, missing_context_message, role_row_filters
 from app.semantic.schema import SemanticModel
 
 LANGUAGE = "es"
+UNRELATED_JOIN = "unrelated_join"
 
 
 class UnknownRoleError(ValueError):
@@ -30,7 +34,8 @@ class UnknownRoleError(ValueError):
 
 @dataclass(frozen=True)
 class Violation:
-    code: str  # código de sqlguardllm: not_a_query, write_operation, hidden_column...
+    # código de sqlguardllm (not_a_query, write_operation, hidden_column...) o `unrelated_join`
+    code: str
     message: str  # en el idioma del usuario
 
 
@@ -136,6 +141,14 @@ def check_sql(
         )
         for v in result.violations
     )
+    if not violations:
+        dialect: Dialect = datasource.dialect  # type: ignore[assignment]
+        if names := unrelated_sources(sql, model, SQLGLOT_DIALECT[dialect]):
+            message = (
+                f"La consulta cruza {', '.join(f'«{n}»' for n in names)} sin una condición que "
+                "las relacione: multiplicaría las filas y la cifra sería falsa."
+            )
+            violations = (Violation(UNRELATED_JOIN, message),)
     return GuardResult(
         allowed=not violations,
         sql=None if violations else result.sql,
