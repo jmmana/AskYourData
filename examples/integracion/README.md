@@ -47,3 +47,10 @@ ASKYOURDATA_API_KEY=… ASKYOURDATA_DATASOURCE=<uuid> uvicorn app:app --port 800
 ## Prueba
 
 `backend/tests/examples/test_integracion.py` corre la app contra AskYourData con la demo y verifica que dos usuarios de sucursales distintas ven resultados distintos y que la API key no aparece en nada de lo que recibe el navegador.
+
+En un navegador real, `embed/e2e-integracion/` levanta AskYourData y esta app, entra como `ana` y como `bruno` y revisa todo el tráfico (requiere `uv`):
+
+```bash
+cd embed && pnpm install && pnpm exec playwright install chromium
+pnpm run build && pnpm run test:e2e:integracion
+```
