@@ -16,6 +16,7 @@ se vuelve a filtrar aquí con `normalize`.
 """
 
 import difflib
+import re
 from collections.abc import Callable, Sequence
 
 from app.agent.clarify import ALL_OPTION, ENTITY_SLOT_PREFIX, Question
@@ -133,6 +134,56 @@ def _relocate(
         for value in _equal_values(field, term, run)
     ]
     return hits[0] if len(hits) == 1 else None
+
+
+# «la tienda de Bogotá», «the Bogotá store»: un solo lugar, no toda la ciudad.
+_ONE = r"(?:el|la|del|al|un|una|the|a)"
+_OF = r"(?:de|del|en|of|in|at)"
+
+
+def _names_one(question: str, term: str, value: str) -> bool:
+    noun, name = re.escape(normalize(term)), re.escape(normalize(value))
+    pattern = rf"\b{_ONE} (?:{noun} (?:{_OF} )?{name}|{name} {noun})\b"
+    return bool(noun and name and re.search(pattern, normalize(question)))
+
+
+def _singular(term: str) -> list[str]:
+    """«tiendas» → «tienda», «locales» → «local» (y «locale», que no estorba)."""
+    return [term[: -len(end)] for end in ("es", "s") if term.endswith(end)] or [term]
+
+
+def _nouns(model: SemanticModel, field: str, synonyms: Sequence[str]) -> list[str]:
+    """Cómo se nombra un solo valor de la columna: sus sinónimos y los de su tabla, en singular."""
+    name = field.rpartition(".")[0]
+    tables = [t for t in model.tables if t.name == name]
+    return [*synonyms, *(s for t in tables for n in (t.name, *t.synonyms) for s in _singular(n))]
+
+
+def single_entity_field(
+    model: SemanticModel, item: PlanFilter, question: str, others: Sequence[str], run: Runner
+) -> str | None:
+    """Dimensión de `others` a la que se refiere «la tienda de Bogotá» si la IA filtró por ciudad.
+
+    Solo si la pregunta usa en singular un sinónimo de esa columna o de su tabla junto al valor, y
+    hay valores suyos que lo contienen. «Las tiendas de Bogotá» y «ventas en Bogotá»
+    siguen por ciudad.
+    """
+    if (
+        item.op not in ("=", "contains")
+        or not isinstance(item.value, str)
+        or not item.value.strip()
+    ):
+        return None
+    for field in others:
+        column = _text_column(model, field)
+        if field == item.field or column is None:
+            continue
+        named = any(
+            _names_one(question, term, item.value) for term in _nouns(model, field, column.synonyms)
+        )
+        if named and find_matches(field, item.value, run):
+            return field
+    return None
 
 
 def _no_match(label: str, term: str, similar: Sequence[str], field: str) -> Question:
