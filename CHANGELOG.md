@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Corregido
+
+- Cifras falsas en las consultas a la medida que escribe la IA:
+  - una unión entre identificadores de cosas distintas (`producto_id = categoria_id`) se rechaza y se corrige;
+  - un texto con otras mayúsculas o tildes (`'director comercial'`) se cambia por el valor real de la base, sin usar IA;
+  - `CURRENT_DATE` y `DATE('now')` usan el día en la zona horaria del modelo, no el reloj de la base;
+  - dividir dos totales enteros conserva los decimales en SQLite, PostgreSQL y SQL Server.
+
 ## [1.1.0] - 2026-12-22
 
 Preguntas guardadas y tableros, sin gastar IA. Con `gemma4:31b`, la demo «Ventas» acierta 139 de 143 preguntas (97,2 %) en dos corridas; la omnicanal, 80 y 83 de 90 (88,9 % y 92,2 %), por debajo de las 85 y 83 de la 1.0.2. Entre corridas de una misma versión varía 2 o 3 preguntas.

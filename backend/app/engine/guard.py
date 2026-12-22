@@ -27,6 +27,7 @@ from app.semantic.schema import SemanticModel
 LANGUAGE = "es"
 UNRELATED_JOIN = "unrelated_join"
 REPEATED_MEASURE = "repeated_measure"
+MISMATCHED_KEYS = "mismatched_keys"
 
 
 class UnknownRoleError(ValueError):

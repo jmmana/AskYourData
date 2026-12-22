@@ -268,3 +268,61 @@ def _value_columns(node: exp.Expr) -> Iterator[exp.Column]:
     else:
         for child in node.iter_expressions():
             yield from _value_columns(child)
+
+
+@dataclass(frozen=True, slots=True)
+class MismatchedKeys:
+    """Una unión que iguala identificadores de cosas distintas (un producto con una categoría)."""
+
+    left: str
+    right: str
+
+
+def mismatched_keys(sql: str, model: SemanticModel, dialect: str) -> MismatchedKeys | None:
+    """Primera igualdad entre claves que el modelo relaciona con cosas distintas, o `None`.
+
+    `d.producto_id = c.categoria_id` une por casualidad de números y da cifras falsas. Dos claves
+    son de lo mismo si las relaciones declaradas las conectan. Solo habla de columnas que están en
+    alguna relación: de las demás no se sabe nada.
+    """
+    try:
+        tree = sqlglot.parse_one(sql, read=dialect)
+    except SqlglotError:
+        return None
+    group: dict[str, str] = {}
+
+    def root(name: str) -> str:
+        while group[name] != name:
+            name = group[name]
+        return name
+
+    for relation in model.relationships:
+        pair = relation.from_.lower(), relation.to.lower()
+        for name in pair:
+            group.setdefault(name, name)
+        group[root(pair[0])] = root(pair[1])
+
+    tables = {t.name.lower() for t in model.tables}
+    tables -= {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
+    for select in tree.find_all(exp.Select):
+        from_ = select.args.get("from_") or select.args.get("from")
+        joins: list[exp.Join] = select.args.get("joins") or []
+        sources = {
+            source.alias_or_name.lower(): source.name.lower()
+            for source in (item.this for item in (from_, *joins) if item is not None)
+            if isinstance(source, exp.Table) and source.name.lower() in tables
+        }
+        for condition in (select.args.get("where"), *(join.args.get("on") for join in joins)):
+            for node in _walk(condition):
+                if not isinstance(node, exp.EQ):
+                    continue
+                keys = [
+                    f"{sources[side.table.lower()]}.{side.name.lower()}"
+                    for side in (node.left, node.right)
+                    if isinstance(side, exp.Column) and side.table.lower() in sources
+                ]
+                if len(keys) < 2 or any(key not in group for key in keys):
+                    continue
+                if root(keys[0]) != root(keys[1]):
+                    return MismatchedKeys(*keys)
+    return None
