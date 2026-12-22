@@ -1,6 +1,6 @@
 [project]
 name = "askyourdata-backend"
-version = "1.0.0"
+version = "1.0.1"
 description = "Backend de AskYourData: chat en lenguaje natural sobre bases de datos"
 requires-python = ">=3.12,<3.13"
 dependencies = [

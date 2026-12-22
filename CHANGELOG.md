@@ -4,8 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.0.1] - 2026-12-22
+
+Correcciones de la v1.0.0. **Efecto al actualizar:** quien pase de 20 turnos por minuto o 500 al día desde la app verá un rechazo. Se ajusta con `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` y `ASKYOURDATA_LIMIT_TURNS_PER_DAY`; `0` lo desactiva.
+
 ### Seguridad
 
+- Se quita el servidor de Node de la raíz (`npm run dev` en la raíz): al abrir la app sin sesión entraba como administrador y escuchaba en toda la red. Nunca formó parte de la imagen de Docker. Para desarrollar se usan `backend/` y `frontend/`.
+- Dependencias de JavaScript con avisos conocidos actualizadas (`minimatch`, `cross-spawn`, `parse5`), y una auditoría semanal en el CI.
 - El límite de turnos por usuario no se aplicaba en el chat de la app, solo en `POST /chat` sin streaming. Ahora se aplica en los dos.
 - Los límites de turnos por usuario y por API key se cuentan en la base de la app y valen igual con varias réplicas. Añade la migración `0010`.
 
