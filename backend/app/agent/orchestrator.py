@@ -888,6 +888,7 @@ class Orchestrator:
                 sql,
                 problem,
                 dialect=self.dialect,
+                now=self.now(),
                 privacy=self.privacy,
                 role=self.role,
             )
