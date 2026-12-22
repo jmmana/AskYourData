@@ -315,6 +315,9 @@ class QueryRun(Base):
     model: Mapped[str | None] = mapped_column(String(255), nullable=True)
     semantic_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # Lo que opinó quien preguntó: `up`, `down` o nada.
+    rating: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    rating_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     message: Mapped[Message] = relationship(back_populates="query_run")
 

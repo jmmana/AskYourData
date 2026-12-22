@@ -83,6 +83,8 @@ export interface AuditEntryOut {
   plan: Record<string, unknown> | null;
   provider_kind: string | null;
   question: string | null;
+  rating: string | null;
+  rating_comment: string | null;
   role: string | null;
   row_count: number | null;
   semantic_version: number | null;
@@ -395,6 +397,8 @@ export interface MessageOut {
   created_at: string;
   events: Array<unknown> | null;
   id: string;
+  rating?: string | null;
+  rating_comment?: string | null;
   role: string;
 }
 
@@ -538,6 +542,11 @@ export interface ProviderUpdate {
 export interface PublishRequest {
   base_version: number;
   model: Record<string, unknown>;
+}
+
+export interface RatingIn {
+  comment?: string | null;
+  rating: "up" | "down" | null;
 }
 
 export interface Relationship {

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
@@ -36,6 +36,8 @@ interface ExchangeProps {
    * ella se usa la que pida la propia pregunta.
    */
   requestedView?: ViewKind | null;
+  /** Lo que va al pie de la respuesta (la app pone la valoración; el widget, nada). */
+  footer?: ReactNode;
 }
 
 /** Una pregunta con todo lo que el turno fue emitiendo: razonamiento, texto, resultado (una vista a la vez, con selector) y, al final, el SQL. */
@@ -51,6 +53,7 @@ export function Exchange({
   showReasoning = true,
   thinkingLabel,
   requestedView,
+  footer,
 }: ExchangeProps) {
   const { t } = useI18n();
   const text = turn.answer || turn.clarification?.question || "";
@@ -99,6 +102,7 @@ export function Exchange({
           )}
         </div>
       )}
+      {footer}
     </article>
   );
 }
