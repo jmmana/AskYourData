@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Añadido
+
+- Guardar una pregunta y repetirla con un clic desde la barra lateral, sin usar IA: el período se pone al día y se aplican los permisos del momento. Añade la migración `0012`.
+
 ### Cambiado
 
 - «Ventas en Bogotá» suma todas las tiendas de la ciudad. El agente pregunta cuál solo si piden una («la tienda de Bogotá»).
