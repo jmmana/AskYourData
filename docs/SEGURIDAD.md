@@ -134,6 +134,8 @@ Implementados en `backend/app/security/limits.py`.
 | API key expuesta | Una key de integración termina en el código del navegador o en un repositorio | El chat embebido solo usa tokens de sesión cortos; prefijo `ayd_` detectable por escáneres de secretos; revocación inmediata ([INTEGRACION.md](INTEGRACION.md#la-regla-de-oro)) |
 | App anfitriona que asigna un rol indebido | El backend que integra declara un rol con más alcance | Techo por key: roles permitidos o rol fijo, atributos obligatorios; auditoría con la key y el usuario final ([ADR 0007](adr/0007-api-keys-y-tokens-de-sesion.md)) |
 | Chat embebido en un sitio ajeno | Otro dominio reutiliza un token de sesión | Token atado a un origen; CORS y verificación de `Origin`; vida de 15 minutos |
+| Interfaz enmarcada (*clickjacking*) | Una página ajena muestra la administración en un iframe y engaña al usuario para que haga clic | Toda respuesta lleva `frame-ancestors 'none'` y `X-Frame-Options: DENY`; para integrar el chat se usa el componente web, no un iframe |
+| Cambio de proveedor de IA por un usuario normal | Alguien apunta las preguntas de todos a un servidor suyo | Los proveedores son globales y solo un administrador los modifica, comprobado en la API |
 
 ## Auditoría
 

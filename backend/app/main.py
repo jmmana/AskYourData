@@ -34,6 +34,7 @@ from app.db.session import get_engine
 from app.integrations.cors import EmbedCORSMiddleware
 from app.observability import configure_logging, render_metrics, setup_tracing, shutdown_tracing
 from app.security.auth import AuthError, ensure_initial_admin, get_current_user, require_admin
+from app.security.headers import SecurityHeadersMiddleware
 from app.settings.env import get_settings
 from app.settings.startup import load_and_register
 from app.version import __version__
@@ -142,6 +143,8 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     register_error_handlers(application)
     # CORS solo para los orígenes permitidos de las keys con alcance `embed`.
     application.add_middleware(EmbedCORSMiddleware, prefix=API_PREFIX)
+    # La última en agregarse es la más externa: cubre también las respuestas del CORS.
+    application.add_middleware(SecurityHeadersMiddleware)
 
     if static_dir is None and (env_dir := os.environ.get("ASKYOURDATA_STATIC_DIR")):
         static_dir = Path(env_dir)
