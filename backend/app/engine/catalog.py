@@ -11,7 +11,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Final
 
-from app.semantic.schema import Column, Metric, SemanticModel, Table
+from app.semantic.schema import (
+    Column,
+    Metric,
+    SemanticModel,
+    Table,
+    metric_relationships,
+    tied_joins,
+)
 
 OPERATORS: Final = ("=", "!=", ">", ">=", "<", "<=", "in", "contains")
 
@@ -94,6 +101,22 @@ class UnknownFilterFieldError(CatalogError):
         super().__init__(
             f"El campo «{field}» no existe o no se puede usar con la métrica «{metric}»"
         )
+
+
+def ambiguous_path_message(metric: str, table: str) -> str:
+    return (
+        f"No puedo usar «{table}» con la métrica «{metric}»: hay más de un camino para llegar y "
+        "cada uno da una cifra distinta. Un administrador debe indicar cuál usar en el modelo "
+        "semántico (`joins` de la métrica)"
+    )
+
+
+class AmbiguousFilterPathError(CatalogError):
+    def __init__(self, metric: str, field: str, joins: Sequence[str]) -> None:
+        self.metric = metric
+        self.field = field
+        self.joins = tuple(joins)
+        super().__init__(ambiguous_path_message(metric, field.rpartition(".")[0]))
 
 
 class HiddenFieldError(CatalogError):
@@ -229,6 +252,11 @@ class Catalog:
         if item.op not in OPERATORS:
             raise InvalidOperatorError(qualified, item.op)
         self._check_value(qualified, item.op, item.value)
+        # Se comprueba aquí, antes de enrutar: una tabla resumida podría tener una sola ruta y
+        # ocultar que en las tablas base hay dos.
+        relationships = metric_relationships(self._model.relationships, metric)
+        if tied := tied_joins(relationships, metric.table, table.name):
+            raise AmbiguousFilterPathError(metric.name, qualified, tied)
         return replace(item, field=qualified)
 
     def find_column(self, metric: Metric, field: str) -> tuple[Table, Column] | None:

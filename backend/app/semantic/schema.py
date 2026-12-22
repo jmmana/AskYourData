@@ -8,7 +8,7 @@ Un `SemanticModel` que existe ya pasó todas las validaciones.
 import json
 import re
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -96,6 +96,8 @@ class Metric(_Base):
     time_column: str
     filters: list[str] = []
     dimensions: list[str] = []
+    # Llaves foráneas (`tabla.columna`) por las que se llega a una tabla con varias rutas.
+    joins: list[str] = []
     format: MetricFormat | None = None
     requires_period: bool = True
     default_period: str | None = None
@@ -327,6 +329,83 @@ def _shortest_path_count(adjacency: dict[str, list[str]], source: str, target: s
     return count.get(target, 0)
 
 
+def metric_relationships(
+    relationships: Sequence[Relationship], metric: Metric
+) -> list[Relationship]:
+    """Relaciones que puede usar `metric`: a cada tabla de `joins` solo se llega por ahí."""
+    chosen = {rel.to.rpartition(".")[0] for rel in relationships if rel.from_ in metric.joins}
+    return [
+        rel
+        for rel in relationships
+        if rel.from_ in metric.joins or rel.to.rpartition(".")[0] not in chosen
+    ]
+
+
+def tied_joins(relationships: Sequence[Relationship], source: str, target: str) -> list[str]:
+    """Llaves foráneas empatadas en la ruta de muchos a uno más corta; vacía si es única."""
+    outgoing: dict[str, list[tuple[str, str]]] = {}
+    for rel in relationships:
+        origin, table = rel.from_.rpartition(".")[0], rel.to.rpartition(".")[0]
+        outgoing.setdefault(origin, []).append((rel.from_, table))
+    dist = {source: 0}
+    parents: dict[str, list[str]] = {}
+    queue = deque([source])
+    while queue:
+        node = queue.popleft()
+        for ref, table in outgoing.get(node, ()):
+            if table not in dist:
+                dist[table] = dist[node] + 1
+                queue.append(table)
+            if dist[table] == dist[node] + 1:
+                parents.setdefault(table, []).append(ref)
+    node = target
+    while node != source and node in parents:
+        if len(parents[node]) > 1:
+            return parents[node]
+        node = parents[node][0].rpartition(".")[0]
+    return []
+
+
+def _adjacency(relationships: Sequence[Relationship]) -> dict[str, list[str]]:
+    adjacency: dict[str, list[str]] = {}
+    for rel in relationships:
+        origin, target = rel.from_.rpartition(".")[0], rel.to.rpartition(".")[0]
+        adjacency.setdefault(origin, []).append(target)
+        adjacency.setdefault(target, []).append(origin)
+    return adjacency
+
+
+def _check_joins(
+    metric: Metric,
+    relationships: Sequence[Relationship],
+    at: str,
+    add: _Add,
+) -> None:
+    """Cada entrada de `joins` es una relación del modelo, alcanzable y única por tabla."""
+    reachable = {metric.table}
+    queue = deque([metric.table])
+    while queue:
+        node = queue.popleft()
+        for rel in relationships:
+            table = rel.to.rpartition(".")[0]
+            if rel.from_.rpartition(".")[0] == node and table not in reachable:
+                reachable.add(table)
+                queue.append(table)
+    targets: set[str] = set()
+    for j, ref in enumerate(metric.joins):
+        path = f"{at}.joins[{j}]"
+        found = [rel for rel in relationships if rel.from_ == ref]
+        if not found:
+            add(path, f"«{ref}» no es el origen (`from`) de ninguna relación")
+            continue
+        target = found[0].to.rpartition(".")[0]
+        if ref.rpartition(".")[0] not in reachable:
+            add(path, f"No se llega a «{ref}» desde «{metric.table}»")
+        if target in targets:
+            add(path, f"Ya hay otra ruta declarada hacia «{target}»")
+        targets.add(target)
+
+
 def _check(model: SemanticModel) -> list[Issue]:
     issues: list[Issue] = []
 
@@ -361,13 +440,12 @@ def _check(model: SemanticModel) -> list[Issue]:
             _check_time_column(table.time_column, table, tables, f"tables[{i}].time_column", add)
 
     # Relaciones
-    adjacency: dict[str, list[str]] = {}
+    relationships: list[Relationship] = []
     for i, rel in enumerate(model.relationships):
         origin = _resolve(rel.from_, None, tables, f"relationships[{i}].from", add)
         target = _resolve(rel.to, None, tables, f"relationships[{i}].to", add)
         if origin and target and origin[0] is not target[0]:
-            adjacency.setdefault(origin[0].name, []).append(target[0].name)
-            adjacency.setdefault(target[0].name, []).append(origin[0].name)
+            relationships.append(rel)
 
     # Métricas
     metric_names: set[str] = set()
@@ -383,6 +461,8 @@ def _check(model: SemanticModel) -> list[Issue]:
         for j, condition in enumerate(metric.filters):
             _check_sql(condition, dialect, base, tables, f"{at}.filters[{j}]", add)
         _check_time_column(metric.time_column, base, tables, f"{at}.time_column", add)
+        _check_joins(metric, relationships, at, add)
+        adjacency = _adjacency(metric_relationships(relationships, metric))
         for j, ref in enumerate(metric.dimensions):
             path = f"{at}.dimensions[{j}]"
             dim = _resolve(ref, None, tables, path, add)
@@ -399,7 +479,7 @@ def _check(model: SemanticModel) -> list[Issue]:
                 add(
                     path,
                     f"Hay {paths} caminos igual de cortos entre «{base.name}» y "
-                    f"«{dim[0].name}»: desambigua las relaciones",
+                    f"«{dim[0].name}»: indica en `joins` cuál usar",
                 )
 
     # Tablas resumidas

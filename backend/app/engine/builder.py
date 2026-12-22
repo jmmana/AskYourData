@@ -15,7 +15,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
-from app.engine.catalog import PlanFilter, VerifiedPlan
+from app.engine.catalog import PlanFilter, VerifiedPlan, ambiguous_path_message
 from app.engine.dialects import (
     GRANULARITIES,
     SQLGLOT_DIALECT,
@@ -27,7 +27,14 @@ from app.engine.dialects import (
     date_trunc,
 )
 from app.engine.periods import PeriodRange
-from app.semantic.schema import Column, Metric, SemanticModel, Table
+from app.semantic.schema import (
+    Column,
+    Metric,
+    SemanticModel,
+    Table,
+    metric_relationships,
+    tied_joins,
+)
 
 VALUE_ALIAS: Final = "valor"
 PERIOD_ALIAS: Final = "periodo"
@@ -57,6 +64,16 @@ class NoJoinPathError(BuilderError):
         super().__init__(
             f"No hay una ruta de muchos a uno desde la tabla de «{metric}» hasta «{table}»"
         )
+
+
+class AmbiguousJoinPathError(BuilderError):
+    """Dos rutas igual de cortas: elegir una daría una cifra distinta sin avisar."""
+
+    def __init__(self, metric: str, table: str, joins: Sequence[str]) -> None:
+        self.metric = metric
+        self.table = table
+        self.joins = tuple(joins)
+        super().__init__(ambiguous_path_message(metric, table))
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +147,7 @@ class _Builder:
         self.order_by = tuple(order_by)
         self.limit = limit
         self.tables = {t.name: t for t in model.tables}
+        self.relationships = metric_relationships(model.relationships, plan.metric)
         self.edges = self._edges()
 
     # ------------------------------------------------------------------ armado
@@ -301,7 +319,7 @@ class _Builder:
     def _edges(self) -> dict[str, list[_Edge]]:
         """Relaciones solo de muchos a uno, en el orden del modelo (desempate determinista)."""
         edges: dict[str, list[_Edge]] = {}
-        for rel in self.model.relationships:
+        for rel in self.relationships:
             origin, _, origin_column = rel.from_.rpartition(".")
             target, _, target_column = rel.to.rpartition(".")
             edges.setdefault(origin, []).append(_Edge(origin, origin_column, target, target_column))
@@ -324,6 +342,8 @@ class _Builder:
         for table in sorted(needed - {base}):
             if table not in parent:
                 raise NoJoinPathError(self.metric.name, table)
+            if tied := tied_joins(self.relationships, base, table):
+                raise AmbiguousJoinPathError(self.metric.name, table, tied)
             while table != base and table not in wanted:
                 wanted.add(table)
                 table = parent[table].origin

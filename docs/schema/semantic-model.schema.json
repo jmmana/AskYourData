@@ -5,12 +5,11 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "title": "name",
           "minLength": 1,
+          "title": "Name",
           "type": "string"
         },
         "type": {
-          "title": "type",
           "anyOf": [
             {
               "type": "string"
@@ -18,10 +17,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Type"
         },
         "description": {
-          "title": "description",
           "anyOf": [
             {
               "type": "string"
@@ -29,18 +29,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Description"
         },
         "synonyms": {
-          "title": "synonyms",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Synonyms",
+          "type": "array"
         },
         "role": {
-          "title": "role",
+          "default": "other",
           "enum": [
             "time",
             "measure",
@@ -48,16 +50,16 @@
             "id",
             "other"
           ],
-          "type": "string",
-          "default": "other"
+          "title": "Role",
+          "type": "string"
         },
         "hidden": {
-          "title": "hidden",
-          "type": "boolean",
-          "default": false
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
         },
         "sample_values": {
-          "title": "sample_values",
+          "default": [],
           "items": {
             "anyOf": [
               {
@@ -71,8 +73,8 @@
               }
             ]
           },
-          "type": "array",
-          "default": []
+          "title": "Sample Values",
+          "type": "array"
         }
       },
       "required": [
@@ -85,17 +87,16 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "title": "name",
           "minLength": 1,
+          "title": "Name",
           "type": "string"
         },
         "label": {
-          "title": "label",
           "minLength": 1,
+          "title": "Label",
           "type": "string"
         },
         "description": {
-          "title": "description",
           "anyOf": [
             {
               "type": "string"
@@ -103,47 +104,56 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Description"
         },
         "synonyms": {
-          "title": "synonyms",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Synonyms",
+          "type": "array"
         },
         "table": {
-          "title": "table",
+          "title": "Table",
           "type": "string"
         },
         "expression": {
-          "title": "expression",
           "minLength": 1,
+          "title": "Expression",
           "type": "string"
         },
         "time_column": {
-          "title": "time_column",
+          "title": "Time Column",
           "type": "string"
         },
         "filters": {
-          "title": "filters",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Filters",
+          "type": "array"
         },
         "dimensions": {
-          "title": "dimensions",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Dimensions",
+          "type": "array"
+        },
+        "joins": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Joins",
+          "type": "array"
         },
         "format": {
-          "title": "format",
           "anyOf": [
             {
               "enum": [
@@ -157,15 +167,16 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Format"
         },
         "requires_period": {
-          "title": "requires_period",
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "title": "Requires Period",
+          "type": "boolean"
         },
         "default_period": {
-          "title": "default_period",
           "anyOf": [
             {
               "type": "string"
@@ -173,12 +184,14 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Default Period"
         },
         "additive": {
-          "title": "additive",
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "title": "Additive",
+          "type": "boolean"
         }
       },
       "required": [
@@ -195,11 +208,11 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "title": "from",
+          "title": "From",
           "type": "string"
         },
         "to": {
-          "title": "to",
+          "title": "To",
           "type": "string"
         }
       },
@@ -214,12 +227,11 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "title": "name",
           "minLength": 1,
+          "title": "Name",
           "type": "string"
         },
         "description": {
-          "title": "description",
           "anyOf": [
             {
               "type": "string"
@@ -227,28 +239,30 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Description"
         },
         "filters": {
-          "title": "filters",
+          "default": [],
           "items": {
             "$ref": "#/$defs/RoleFilter"
           },
-          "type": "array",
-          "default": []
+          "title": "Filters",
+          "type": "array"
         },
         "hidden_tables": {
-          "title": "hidden_tables",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Hidden Tables",
+          "type": "array"
         },
         "can_view_sql": {
-          "title": "can_view_sql",
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "title": "Can View Sql",
+          "type": "boolean"
         }
       },
       "required": [
@@ -261,12 +275,12 @@
       "additionalProperties": false,
       "properties": {
         "table": {
-          "title": "table",
+          "title": "Table",
           "type": "string"
         },
         "condition": {
-          "title": "condition",
           "minLength": 1,
+          "title": "Condition",
           "type": "string"
         }
       },
@@ -281,7 +295,6 @@
       "additionalProperties": false,
       "properties": {
         "default_role": {
-          "title": "default_role",
           "anyOf": [
             {
               "type": "string"
@@ -289,15 +302,17 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Default Role"
         },
         "roles": {
-          "title": "roles",
+          "default": [],
           "items": {
             "$ref": "#/$defs/Role"
           },
-          "type": "array",
-          "default": []
+          "title": "Roles",
+          "type": "array"
         }
       },
       "title": "Security",
@@ -307,12 +322,11 @@
       "additionalProperties": false,
       "properties": {
         "timezone": {
-          "title": "timezone",
-          "type": "string",
-          "default": "UTC"
+          "default": "UTC",
+          "title": "Timezone",
+          "type": "string"
         },
         "currency": {
-          "title": "currency",
           "anyOf": [
             {
               "type": "string"
@@ -320,10 +334,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Currency"
         },
         "locale": {
-          "title": "locale",
           "anyOf": [
             {
               "type": "string"
@@ -331,17 +346,19 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Locale"
         },
         "fiscal_year_start_month": {
-          "title": "fiscal_year_start_month",
-          "type": "integer",
           "default": 1,
+          "maximum": 12,
           "minimum": 1,
-          "maximum": 12
+          "title": "Fiscal Year Start Month",
+          "type": "integer"
         },
         "week_starts_on": {
-          "title": "week_starts_on",
+          "default": "monday",
           "enum": [
             "monday",
             "tuesday",
@@ -351,14 +368,14 @@
             "saturday",
             "sunday"
           ],
-          "type": "string",
-          "default": "monday"
+          "title": "Week Starts On",
+          "type": "string"
         },
         "default_row_limit": {
-          "title": "default_row_limit",
-          "type": "integer",
           "default": 1000,
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "title": "Default Row Limit",
+          "type": "integer"
         }
       },
       "title": "Settings",
@@ -368,11 +385,10 @@
       "additionalProperties": false,
       "properties": {
         "table": {
-          "title": "table",
+          "title": "Table",
           "type": "string"
         },
         "grain": {
-          "title": "grain",
           "enum": [
             "day",
             "week",
@@ -380,32 +396,33 @@
             "quarter",
             "year"
           ],
+          "title": "Grain",
           "type": "string"
         },
         "time_column": {
-          "title": "time_column",
+          "title": "Time Column",
           "type": "string"
         },
         "includes_current_period": {
-          "title": "includes_current_period",
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "title": "Includes Current Period",
+          "type": "boolean"
         },
         "metrics": {
-          "title": "metrics",
           "additionalProperties": {
             "type": "string"
           },
-          "type": "object",
-          "default": {}
+          "default": {},
+          "title": "Metrics",
+          "type": "object"
         },
         "dimensions": {
-          "title": "dimensions",
           "additionalProperties": {
             "type": "string"
           },
-          "type": "object",
-          "default": {}
+          "default": {},
+          "title": "Dimensions",
+          "type": "object"
         }
       },
       "required": [
@@ -420,12 +437,11 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "title": "name",
           "minLength": 1,
+          "title": "Name",
           "type": "string"
         },
         "description": {
-          "title": "description",
           "anyOf": [
             {
               "type": "string"
@@ -433,26 +449,27 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Description"
         },
         "synonyms": {
-          "title": "synonyms",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Synonyms",
+          "type": "array"
         },
         "primary_key": {
-          "title": "primary_key",
+          "default": [],
           "items": {
             "type": "string"
           },
-          "type": "array",
-          "default": []
+          "title": "Primary Key",
+          "type": "array"
         },
         "time_column": {
-          "title": "time_column",
           "anyOf": [
             {
               "type": "string"
@@ -460,15 +477,17 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null,
+          "title": "Time Column"
         },
         "columns": {
-          "title": "columns",
+          "default": [],
           "items": {
             "$ref": "#/$defs/Column"
           },
-          "type": "array",
-          "default": []
+          "title": "Columns",
+          "type": "array"
         }
       },
       "required": [
@@ -481,17 +500,16 @@
   "additionalProperties": false,
   "properties": {
     "version": {
-      "title": "version",
       "const": 1,
+      "title": "Version",
       "type": "integer"
     },
     "name": {
-      "title": "name",
       "minLength": 1,
+      "title": "Name",
       "type": "string"
     },
     "dialect": {
-      "title": "dialect",
       "anyOf": [
         {
           "type": "string"
@@ -499,52 +517,64 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "default": null,
+      "title": "Dialect"
     },
     "business_context": {
-      "title": "business_context",
-      "type": "string",
-      "default": ""
+      "default": "",
+      "title": "Business Context",
+      "type": "string"
     },
     "settings": {
-      "title": "settings",
-      "$ref": "#/$defs/Settings"
+      "$ref": "#/$defs/Settings",
+      "default": {
+        "timezone": "UTC",
+        "currency": null,
+        "locale": null,
+        "fiscal_year_start_month": 1,
+        "week_starts_on": "monday",
+        "default_row_limit": 1000
+      }
     },
     "tables": {
-      "title": "tables",
+      "default": [],
       "items": {
         "$ref": "#/$defs/Table"
       },
-      "type": "array",
-      "default": []
+      "title": "Tables",
+      "type": "array"
     },
     "relationships": {
-      "title": "relationships",
+      "default": [],
       "items": {
         "$ref": "#/$defs/Relationship"
       },
-      "type": "array",
-      "default": []
+      "title": "Relationships",
+      "type": "array"
     },
     "metrics": {
-      "title": "metrics",
+      "default": [],
       "items": {
         "$ref": "#/$defs/Metric"
       },
-      "type": "array",
-      "default": []
+      "title": "Metrics",
+      "type": "array"
     },
     "summary_tables": {
-      "title": "summary_tables",
+      "default": [],
       "items": {
         "$ref": "#/$defs/SummaryTable"
       },
-      "type": "array",
-      "default": []
+      "title": "Summary Tables",
+      "type": "array"
     },
     "security": {
-      "title": "security",
-      "$ref": "#/$defs/Security"
+      "$ref": "#/$defs/Security",
+      "default": {
+        "default_role": null,
+        "roles": []
+      }
     }
   },
   "required": [
