@@ -29,6 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Seguridad
 
+- El bloqueo por intentos fallidos de inicio de sesión se guarda en la base de la app y vale igual con varias réplicas; antes cada proceso contaba por separado (#329). Añade la migración `0008`.
 - Crear, editar, eliminar y enrutar proveedores de IA exige administrador también en la API; antes solo lo impedía la interfaz. Afecta a la v0.1.0: quien la use con usuarios no administradores debe actualizar.
 - Listar proveedores ya no muestra a los usuarios normales la configuración, los parámetros ni el final enmascarado de las claves (#329).
 - Todas las respuestas llevan cabeceras de seguridad: la interfaz ya no se puede mostrar dentro de un iframe de otra página. El chat embebido no cambia, porque es un componente web.

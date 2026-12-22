@@ -1,12 +1,11 @@
 """Autenticación: hash Argon2, JWT de usuario, bloqueo por intentos y dependencias de acceso."""
 
+import hashlib
 import logging
 import os
 import secrets
-import threading
 import time
 import uuid
-from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
@@ -15,10 +14,10 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import User
+from app.db.models import LoginAttempt, User
 from app.db.session import get_session
 from app.security.crypto import jwt_signing_key
 
@@ -110,7 +109,8 @@ def decode_token(token: str, kind: str) -> uuid.UUID:
 
 
 class LoginThrottle:
-    """Cuenta intentos fallidos por correo en una ventana deslizante (en memoria, por proceso)."""
+    """Cuenta los intentos por correo en una ventana deslizante, en la base de la app: el límite
+    es el mismo con una réplica o con varias."""
 
     def __init__(
         self,
@@ -119,45 +119,40 @@ class LoginThrottle:
     ) -> None:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
-        self._lock = threading.Lock()
 
-    def _prune(self, email: str, now: float) -> deque[float]:
-        failures = self._failures[email]
-        while failures and now - failures[0] >= self.window_seconds:
-            failures.popleft()
-        if not failures:
-            self._failures.pop(email, None)
-        return failures
+    def acquire(self, session: Session, email: str) -> int:
+        """Cuenta el intento ANTES de verificar la contraseña. Devuelve los segundos de espera si
+        ya no quedan intentos, o 0. Un inicio de sesión correcto llama a `reset`.
 
-    def retry_after(self, email: str) -> int:
-        """Segundos hasta poder reintentar; 0 si el correo no está bloqueado."""
-        now = time.monotonic()
-        with self._lock:
-            failures = self._prune(email, now)
-            if len(failures) < self.max_attempts:
-                return 0
-            return max(1, int(failures[0] + self.window_seconds - now) + 1)
-
-    def acquire(self, email: str) -> int:
-        """Cuenta el intento ANTES de verificar la contraseña, en la misma operación que mira el
-        límite: así las peticiones en paralelo no consiguen más intentos. Devuelve los segundos de
-        espera si ya no quedan intentos, o 0. Un inicio de sesión correcto llama a `reset`."""
-        now = time.monotonic()
-        with self._lock:
-            failures = self._prune(email, now)
-            if len(failures) >= self.max_attempts:
-                return max(1, int(failures[0] + self.window_seconds - now) + 1)
-            self._failures[email].append(now)
+        Primero guarda el intento y después cuenta: de varias peticiones en paralelo, la última en
+        guardar ve todas las demás, así que nunca pasan más de `max_attempts`.
+        """
+        now = time.time()
+        key = _email_hash(email)
+        attempt = LoginAttempt(id=uuid.uuid4(), email_hash=key, at=now)
+        attempt_id = attempt.id
+        session.execute(delete(LoginAttempt).where(LoginAttempt.at <= now - self.window_seconds))
+        session.add(attempt)
+        session.commit()
+        count, oldest = session.execute(
+            select(func.count(), func.min(LoginAttempt.at)).where(
+                LoginAttempt.email_hash == key, LoginAttempt.at > now - self.window_seconds
+            )
+        ).one()
+        if count <= self.max_attempts:
             return 0
+        # Un intento rechazado no cuenta: insistir no alarga el bloqueo.
+        session.execute(delete(LoginAttempt).where(LoginAttempt.id == attempt_id))
+        session.commit()
+        return max(1, int(oldest + self.window_seconds - now) + 1)
 
-    def register_failure(self, email: str) -> None:
-        with self._lock:
-            self._failures[email].append(time.monotonic())
+    def reset(self, session: Session, email: str) -> None:
+        session.execute(delete(LoginAttempt).where(LoginAttempt.email_hash == _email_hash(email)))
+        session.commit()
 
-    def reset(self, email: str) -> None:
-        with self._lock:
-            self._failures.pop(email, None)
+
+def _email_hash(email: str) -> str:
+    return hashlib.sha256(email.encode()).hexdigest()
 
 
 _throttle = LoginThrottle()
@@ -179,7 +174,7 @@ class LoginResult:
 
 def authenticate(session: Session, throttle: LoginThrottle, email: str, password: str) -> User:
     key = normalize_email(email)
-    wait = throttle.acquire(key)
+    wait = throttle.acquire(session, key)
     if wait:
         raise AuthError(
             429, "too_many_attempts", f"Demasiados intentos fallidos. Reintenta en {wait} s."
@@ -189,7 +184,7 @@ def authenticate(session: Session, throttle: LoginThrottle, email: str, password
     valid = verify_password(password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not valid:  # el intento ya quedó contado en `acquire`
         raise AuthError(401, "invalid_credentials", "Correo o contraseña incorrectos.")
-    throttle.reset(key)
+    throttle.reset(session, key)
     return user
 
 

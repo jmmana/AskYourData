@@ -1,15 +1,16 @@
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Base, User
+from app.db.models import Base, LoginAttempt, User
 from app.db.session import get_session, make_engine
 from app.main import API_PREFIX, create_app
 from app.security.auth import (
@@ -18,7 +19,6 @@ from app.security.auth import (
     create_refresh_token,
     ensure_initial_admin,
     get_current_user,
-    get_throttle,
     hash_password,
     require_admin,
     verify_password,
@@ -55,8 +55,6 @@ def client(engine: Engine) -> TestClient:
             yield session
 
     application.dependency_overrides[get_session] = _session
-    throttle = LoginThrottle()
-    application.dependency_overrides[get_throttle] = lambda: throttle
 
     privadas = APIRouter(dependencies=[Depends(get_current_user)])
     admin = APIRouter(dependencies=[Depends(require_admin)])
@@ -176,26 +174,54 @@ def test_bloqueo_tras_cinco_intentos_fallidos(client: TestClient) -> None:
     assert _login(client, ADMIN)
 
 
-def test_throttle_expira_la_ventana(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_throttle_expira_la_ventana(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     now = [1000.0]
-    monkeypatch.setattr("app.security.auth.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("app.security.auth.time.time", lambda: now[0])
     throttle = LoginThrottle(max_attempts=5, window_seconds=900)
-    for _ in range(5):
-        throttle.register_failure("a@b.c")
-    assert throttle.retry_after("a@b.c") > 0
+    with Session(engine) as session:
+        for _ in range(5):
+            throttle.acquire(session, "a@b.c")
+        now[0] += 600
+        # Insistir durante el bloqueo no lo alarga.
+        assert throttle.acquire(session, "a@b.c") == 301
 
-    now[0] += 901
+        now[0] += 301
 
-    assert throttle.retry_after("a@b.c") == 0
+        assert throttle.acquire(session, "a@b.c") == 0
+        # Los intentos vencidos se borran, sean del correo que sean.
+        assert len(session.scalars(select(LoginAttempt)).all()) == 1
 
 
-def test_acquire_cuenta_el_intento_antes_de_verificar() -> None:
-    # En paralelo, cada petición consume un intento al entrar: no hay más de 5.
+def test_el_bloqueo_se_comparte_entre_replicas(engine: Engine) -> None:
+    replicas = [LoginThrottle(max_attempts=5, window_seconds=60) for _ in range(2)]
+    waits = []
+    for i in range(6):
+        with Session(engine) as session:
+            waits.append(replicas[i % 2].acquire(session, "a@b.c"))
+    assert waits[:5] == [0, 0, 0, 0, 0] and waits[5] > 0
+
+    with Session(engine) as session:
+        replicas[0].reset(session, "a@b.c")
+        assert replicas[1].acquire(session, "a@b.c") == 0
+
+
+def test_en_paralelo_no_pasan_mas_intentos_del_limite(engine: Engine) -> None:
     throttle = LoginThrottle(max_attempts=5, window_seconds=60)
-    assert [throttle.acquire("a@b.c") for _ in range(5)] == [0, 0, 0, 0, 0]
-    assert throttle.acquire("a@b.c") > 0
-    throttle.reset("a@b.c")
-    assert throttle.acquire("a@b.c") == 0
+
+    def attempt(_: int) -> int:
+        with Session(engine) as session:
+            return throttle.acquire(session, "a@b.c")
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        waits = list(pool.map(attempt, range(12)))
+    assert waits.count(0) <= 5
+
+
+def test_no_guarda_el_correo_en_claro(client: TestClient, engine: Engine) -> None:
+    client.post(f"{API_PREFIX}/auth/login", json={"email": "x" * 5000, "password": "mala"})
+    with Session(engine) as session:
+        saved = session.scalars(select(LoginAttempt)).one()
+    assert len(saved.email_hash) == 64 and "x" not in saved.email_hash
 
 
 def test_login_correcto_reinicia_el_contador(client: TestClient) -> None:
