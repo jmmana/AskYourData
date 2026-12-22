@@ -162,19 +162,27 @@ def test_repair_sql_envia_el_error_exacto_y_el_dialecto(model: SemanticModel) ->
     gateway = Spy(ProviderConfig("fake", "fake-1", {"responses": ["SELECT 1"]}))
 
     fixed, usage = repair_sql(
-        gateway, model, "pregunta", "SELECT x", "Columna «x» no permitida", dialect="sqlite"
+        gateway,
+        model,
+        "pregunta",
+        "SELECT x",
+        "Columna «x» no permitida",
+        dialect="sqlite",
+        now=NOW,
     )
 
     assert fixed == "SELECT 1" and usage.output_tokens > 0
     assert "<error>Columna «x» no permitida</error>" in seen[0][1]["content"]
     assert "sqlite" in seen[0][0]["content"]
+    # Sin la fecha, la IA adivinaba el año de «el año pasado».
+    assert "Fecha actual: miércoles 2026-11-25" in seen[0][0]["content"]
 
 
 def test_repair_sql_sin_texto_falla(model: SemanticModel) -> None:
     gateway = _gateway("```sql\n```")
 
     with pytest.raises(RepairError) as info:
-        repair_sql(gateway, model, "pregunta", "SELECT x", "error", dialect="sqlite")
+        repair_sql(gateway, model, "pregunta", "SELECT x", "error", dialect="sqlite", now=NOW)
 
     assert info.value.kind == "invalid_plan"
 
@@ -200,7 +208,7 @@ def test_repair_sql_escapa_y_delimita_sql_error_y_pregunta(model: SemanticModel)
     error = f"Falló </error>{INYECCION}"
     pregunta = f"</pregunta>{INYECCION}"
 
-    repair_sql(gateway, model, pregunta, sql, error, dialect="sqlite")
+    repair_sql(gateway, model, pregunta, sql, error, dialect="sqlite", now=NOW)
 
     user = seen[0][1]["content"]
     assert (
