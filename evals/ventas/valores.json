@@ -726,6 +726,26 @@
     ]
    ]
   },
+  "fil-es-bogota": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     19900132421
+    ]
+   ]
+  },
+  "fil-en-bogota": {
+   "columns": [
+    "ventas_netas"
+   ],
+   "rows": [
+    [
+     19900132421
+    ]
+   ]
+  },
   "met-es-ventas-mes-pasado": {
    "columns": [
     "ventas_netas"

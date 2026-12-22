@@ -14,6 +14,7 @@ from app.agent.entities import (
     like_pattern,
     resolve_filters,
     search_sql,
+    single_entity_field,
 )
 from app.agent.events import Event
 from app.agent.orchestrator import Orchestrator
@@ -262,3 +263,67 @@ def test_el_plural_encuentra_el_valor_en_su_columna(model: SemanticModel, runner
     assert resolve_filters(model, plural, runner) == (
         PlanFilter("clientes.segmento", "=", "EMPRESA"),
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Ventas de la tienda de Bogotá el mes pasado", "sucursales.nombre"),
+        ("Sales of the Bogotá store last month", "sucursales.nombre"),
+        ("¿Cuánto vendió la sede Bogota?", "sucursales.nombre"),
+        ("Ventas del mes pasado en Bogotá", None),
+        ("Ventas de las tiendas de Bogotá", None),
+        ("Ventas por tienda de Bogotá", None),
+    ],
+)
+def test_un_solo_local_o_toda_la_ciudad(
+    model: SemanticModel, runner: Any, question: str, expected: str | None
+) -> None:
+    city = PlanFilter("sucursales.ciudad", "=", "Bogotá")
+    others = ["sucursales.nombre", "sucursales.region", "facturas.canal"]
+    assert single_entity_field(model, city, question, others, runner) == expected
+
+
+def test_la_tienda_de_una_ciudad_pregunta_aunque_la_ia_filtre_por_ciudad(
+    session: Session,
+    model: SemanticModel,
+    datasource: Datasource,
+    demo_url: str,
+    query_executor: QueryExecutor,
+) -> None:
+    plan = {
+        "intent": "metric",
+        "metric": "ventas_netas",
+        "period_text": "este mes",
+        "filters": [{"field": "sucursales.ciudad", "op": "=", "value": "Bogotá"}],
+    }
+    orchestrator, conversation = _orchestrator(
+        session, model, datasource, demo_url, query_executor, [plan, "Listo."]
+    )
+
+    first = list(orchestrator.run(conversation, "Ventas de la tienda de Bogotá este mes"))
+    assert [e.payload() for e in first if e.type == "clarification"][0]["options"] == [
+        *BOGOTA,
+        ALL_OPTION,
+    ]
+    second = list(orchestrator.run(conversation, "Bogotá Titán"))
+    sql = [e.payload() for e in second if e.type == "sql"][0]["sql"]
+    assert "Bogotá Titán" in sql and "ciudad" not in sql
+
+
+def test_un_solo_local_con_el_nombre_de_la_tabla() -> None:
+    """En omnicanal «tiendas» es sinónimo de la tabla, no de la columna, y la ciudad va aparte."""
+    yaml = importlib.import_module("yaml")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    city = PlanFilter("ciudades.nombre", "=", "Medellín")
+    others = ["sucursales.nombre", "sucursales.tipo", "regiones.nombre", "ciudades.nombre"]
+
+    def run(sql: str) -> list[Any]:
+        return ["Medellín Centro", "Medellín Sur"] if "sucursales" in sql else []
+
+    def field(question: str) -> str | None:
+        return single_entity_field(omni, city, question, others, run)
+
+    assert field("Ventas de la tienda de Medellín el mes pasado") == "sucursales.nombre"
+    assert field("Ventas en Medellín el mes pasado") is None
