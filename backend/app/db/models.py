@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     MetaData,
@@ -59,6 +60,18 @@ class LoginAttempt(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     # SHA-256 del correo: lo escribe cualquiera sin sesión, así que no se guarda tal cual.
     email_hash: Mapped[str] = mapped_column(String(64), index=True)
+    at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
+
+
+class TurnHit(Base):
+    """Turno de chat reciente de un usuario o una API key. En la base y no en memoria para que el
+    límite de uso cuente igual con varias réplicas. Se borra pasado un día."""
+
+    __tablename__ = "turn_hit"
+    __table_args__ = (Index("ix_turn_hit_key_at", "key", "at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    key: Mapped[str] = mapped_column(String(64))  # `user:<id>` o `key:<id>`
     at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
 
 
