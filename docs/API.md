@@ -27,7 +27,7 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 
 - El JWT (HS256, firmado con `ASKYOURDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
 - Las rutas de administración exigen `is_admin` (403 `forbidden` si no); sin credencial válida, 401.
-- 5 intentos fallidos por correo en 15 minutos bloquean el correo durante el resto de la ventana (429 `too_many_attempts`). El contador es en memoria, por proceso.
+- 5 intentos fallidos por correo en 15 minutos bloquean el correo durante el resto de la ventana (429 `too_many_attempts`). El contador vive en la base de la app, así que vale igual con varias réplicas.
 - Primer arranque: si no hay ningún administrador y existen `ASKYOURDATA_ADMIN_EMAIL` y `ASKYOURDATA_ADMIN_PASSWORD`, se crea ese administrador.
 - `ASKYOURDATA_COOKIE_SECURE` (por defecto `true`) controla el atributo `Secure` de la cookie; ponla en `false` solo en desarrollo sin HTTPS.
 
