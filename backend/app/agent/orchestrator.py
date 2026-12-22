@@ -130,6 +130,7 @@ _INTENTS: dict[Intent, str] = {
     "explain": "Pide una explicación",
     "out_of_scope": "No se puede responder con estos datos",
 }
+_SAVED = "Pregunta guardada: se repite la misma consulta con los datos de hoy"
 _RESUMED = "Completa la pregunta anterior con tu respuesta"
 _NO_PERIOD = "Esta cifra no depende de un período"
 _GUARD_OK = "Consulta revisada: solo lee datos permitidos"
@@ -238,6 +239,7 @@ class _Turn:
     sql_candidate: str | None = None  # SQL antes del guardián (auditoría)
     error_code: str | None = None
     failed: bool = False
+    answered: bool = False  # hubo consulta y respuesta: el plan se puede guardar
     analysis_facts: list[dict[str, Any]] | None = None  # hechos del análisis (se persisten)
 
 
@@ -268,7 +270,10 @@ class Orchestrator:
         guard_cache: GuardCache = guards,
         now: datetime | None = None,
         tracer: Tracer | None = None,
+        saved_plan: Plan | None = None,
     ) -> None:
+        # Pregunta guardada: el turno ejecuta este plan de principio a fin sin llamar a la IA.
+        self.saved_plan = saved_plan
         self.tracer = tracer
         self.session = session
         self.gateway = gateway
@@ -451,7 +456,8 @@ class Orchestrator:
             user_message=user_message,
             assistant=assistant,
             history=history,
-            prior_plan=_load_plan(conversation.last_plan),
+            # Con el plan guardado como anterior, sus dimensiones y su métrica no se discuten.
+            prior_plan=self.saved_plan or _load_plan(conversation.last_plan),
             previous_clarifications=trailing_clarifications(recent),
             pending=pending_clarification(recent),
         )
@@ -528,6 +534,7 @@ class Orchestrator:
                     tokens_out=usage.output_tokens,
                     cost_usd=Decimal(str(usage.cost_usd or 0.0)),
                     status=run.status,
+                    executed_plan=t.last_plan if t.answered and not t.failed else None,
                 )
             )
             self.session.commit()
@@ -540,8 +547,12 @@ class Orchestrator:
     def _flow(self, t: _Turn) -> Iterator[Event]:
         conversation_id = str(t.conversation.id)
         yield Event(TurnStarted(turn_id=str(t.assistant.id), conversation_id=conversation_id))
-        plan = self._resume(t)
-        if plan is None:
+        plan: Plan | None
+        if self.saved_plan is not None:
+            plan = self.saved_plan.model_copy(deep=True)
+            t.plan = plan.model_dump(mode="json")
+            yield _step("understand", "done", _SAVED)
+        elif (plan := self._resume(t)) is None:
             plan = yield from self._understand(t)
         else:
             yield _step("understand", "done", _RESUMED)
@@ -711,6 +722,8 @@ class Orchestrator:
 
     def _replan(self, t: _Turn, plan: Plan, fail: _Fail) -> Generator[Event, None, Plan]:
         """Un solo reintento: el planificador recibe el plan rechazado y el error exacto."""
+        if self.saved_plan is not None:
+            raise fail
         logger.info("Plan rechazado al verificar, se pide otro: %s", fail.message)
         yield _step("replan", "warning", _REPLAN)
         llm = self._llm("planner")
@@ -899,7 +912,7 @@ class Orchestrator:
         t.sql_candidate = sql
         t.run = _Run("llm", "rejected", sql, None, self._role_filters())
         outcome = _Outcome()
-        repaired = False
+        repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         while True:
             yield _step("guard", "running")
             guarded = self._check_measures(t, sql, self._validate(t, sql))
@@ -923,6 +936,7 @@ class Orchestrator:
             yield _step(stage, "warning", _REPAIR_PROBLEM[stage])
             yield _step("repair", "running")
             sql = self._repair(t, sql, problem)
+            t.last_plan["sql"] = sql  # el plan que queda es el que se ejecutó
             for notice in t.fallbacks:
                 yield _step("repair", "warning", notice)
             t.fallbacks = []
@@ -1126,7 +1140,9 @@ class Orchestrator:
         """Responder: la IA redacta si el nivel de privacidad lo permite; si no, una plantilla."""
         yield _step("answer", "running")
         llm = self._llm("answer")
-        writer = AnswerWriter(llm, self.model, self.privacy, t.question)
+        # Con `schema` la respuesta sale siempre de la plantilla, sin IA.
+        privacy: Privacy = "schema" if self.saved_plan is not None else self.privacy
+        writer = AnswerWriter(llm, self.model, privacy, t.question)
         yield from writer.stream(outcome)
         t.usage += writer.usage
         if writer.warning is not None:
@@ -1135,7 +1151,8 @@ class Orchestrator:
             yield _step("answer", "warning", notice)
         yield _step("answer", "done")
         yield from self._say(t, writer.text)
-        if self.datasource.analysis:
+        t.answered = True
+        if self.datasource.analysis and self.saved_plan is None:
             yield from self._analysis(t, outcome)
 
     def _analysis(self, t: _Turn, outcome: _Outcome) -> Iterator[Event]:

@@ -318,8 +318,29 @@ class QueryRun(Base):
     # Lo que opinó quien preguntó: `up`, `down` o nada.
     rating: Mapped[str | None] = mapped_column(String(10), nullable=True)
     rating_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # El plan que respondió, tras las aclaraciones y reparaciones (`plan` es el que propuso la IA).
+    # Solo en turnos con respuesta: es lo que se copia al guardar la pregunta.
+    executed_plan: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     message: Mapped[Message] = relationship(back_populates="query_run")
+
+
+class SavedQuestion(Base):
+    """Pregunta ya respondida que su dueño puede volver a ejecutar sin IA. Guarda el plan, nunca
+    datos: los permisos se aplican de nuevo en cada ejecución."""
+
+    __tablename__ = "saved_question"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), index=True
+    )
+    datasource_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasource.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    plan: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class EvalRun(Base):

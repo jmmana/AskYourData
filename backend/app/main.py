@@ -25,6 +25,7 @@ from app.api import (
     metrics,
     preview,
     providers,
+    saved_questions,
     semantic,
     users,
 )
@@ -129,6 +130,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     )
     application.include_router(datasources.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(semantic.router, prefix=API_PREFIX, dependencies=protected)
+    application.include_router(saved_questions.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(diagrams.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(metrics.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(preview.router, prefix=API_PREFIX, dependencies=protected)

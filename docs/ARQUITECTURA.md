@@ -153,6 +153,8 @@ erDiagram
     CONVERSATION ||--o{ MESSAGE : contiene
     MESSAGE ||--o| QUERY_RUN : produce
     PROVIDER ||--o{ QUERY_RUN : atiende
+    USER ||--o{ SAVED_QUESTION : guarda
+    DATASOURCE ||--o{ SAVED_QUESTION : "se pregunta a"
     PROVIDER ||--o{ EVAL_RUN : "evalúa"
     API_KEY ||--o{ CONVERSATION : "abre en nombre de un usuario final"
     API_KEY ||--o{ QUERY_RUN : origina
@@ -245,6 +247,15 @@ erDiagram
         int tokens_out
         decimal cost_usd
         string status "ok | rejected | error"
+        json executed_plan "el que respondió; se copia al guardar"
+    }
+    SAVED_QUESTION {
+        uuid id PK
+        uuid user_id FK
+        uuid datasource_id FK
+        string name
+        json plan "sin datos ni permisos"
+        datetime created_at
     }
     EVAL_RUN {
         uuid id PK

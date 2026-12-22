@@ -967,6 +967,19 @@
             "description": "UUID o `id` del archivo",
             "title": "Provider Override"
           },
+          "saved_question_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ejecuta una pregunta guardada, sin IA; `message` se ignora. Solo con sesión",
+            "title": "Saved Question Id"
+          },
           "user": {
             "anyOf": [
               {
@@ -3594,6 +3607,77 @@
           }
         },
         "title": "RoutingIn",
+        "type": "object"
+      },
+      "SavedQuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "message_id": {
+            "description": "La respuesta: el `turn_id` del turno",
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "message_id",
+          "name"
+        ],
+        "title": "SavedQuestionIn",
+        "type": "object"
+      },
+      "SavedQuestionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "datasource_id": {
+            "format": "uuid",
+            "title": "Datasource Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`metric`: el período se recalcula al ejecutarla. `sql`: consulta a la medida, con las fechas que se escribieron en ella",
+            "enum": [
+              "metric",
+              "sql"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "datasource_id",
+          "kind",
+          "created_at"
+        ],
+        "title": "SavedQuestionOut",
         "type": "object"
       },
       "SuggestRequest": {
@@ -7762,6 +7846,106 @@
         "summary": "Prueba la conexión de un proveedor guardado",
         "tags": [
           "proveedores"
+        ]
+      }
+    },
+    "/api/v1/saved-questions": {
+      "get": {
+        "operationId": "list_saved_questions_api_v1_saved_questions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedQuestionOut"
+                  },
+                  "title": "Response List Saved Questions Api V1 Saved Questions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Preguntas guardadas del usuario, las más recientes primero",
+        "tags": [
+          "preguntas guardadas"
+        ]
+      },
+      "post": {
+        "operationId": "save_question_api_v1_saved_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedQuestionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guarda la pregunta de una respuesta propia",
+        "tags": [
+          "preguntas guardadas"
+        ]
+      }
+    },
+    "/api/v1/saved-questions/{question_id}": {
+      "delete": {
+        "operationId": "delete_saved_question_api_v1_saved_questions__question_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eliminar",
+        "tags": [
+          "preguntas guardadas"
         ]
       }
     },

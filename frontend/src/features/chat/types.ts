@@ -164,5 +164,7 @@ export interface ChatRequest {
   datasource_id: string;
   message: string;
   provider_override?: string | null;
+  /** Repite una pregunta guardada, sin IA; el servidor usa su nombre como mensaje. */
+  saved_question_id?: string | null;
   view_as?: { role: string; attributes?: Record<string, unknown> } | null;
 }
