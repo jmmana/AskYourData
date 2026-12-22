@@ -33,6 +33,11 @@ export const sharedConfig = {
         find: "@/components/ui/code-viewer-warui",
         replacement: fileURLToPath(new URL("./src/no-warui-code-viewer.ts", import.meta.url)),
       },
+      // Los gráficos del embed siguen con recharts.
+      {
+        find: "@/features/chat/results/chartLibrary",
+        replacement: fileURLToPath(new URL("./src/chartLibrary.ts", import.meta.url)),
+      },
       { find: "@", replacement: fileURLToPath(new URL("../frontend/src", import.meta.url)) },
     ],
   },

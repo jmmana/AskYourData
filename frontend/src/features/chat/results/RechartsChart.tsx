@@ -16,18 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ChartAdapterProps } from "./ChartAdapter";
-import { formatNumber } from "./format";
-import { toNumber } from "./shape";
-
-const COLORS = ["#2563eb", "#d97706", "#059669", "#7c3aed", "#db2777", "#0891b2"];
-
-type ResultChartProps = ChartAdapterProps;
-
-const MAX_TICK_CHARS = 14;
-
-function truncate(text: string): string {
-  return text.length > MAX_TICK_CHARS ? `${text.slice(0, MAX_TICK_CHARS - 1)}…` : text;
-}
+import { buildChartData, CHART_COLORS, pieSlices, truncateLabel } from "./chartData";
 
 /** Etiqueta del eje X truncada, con el texto completo en `<title>`. */
 function LabelTick(props: { x?: number; y?: number; payload?: { value: string } }) {
@@ -36,64 +25,23 @@ function LabelTick(props: { x?: number; y?: number; payload?: { value: string } 
   return (
     <text x={x} y={y + 12} textAnchor="middle" fontSize={12} fill="currentColor">
       <title>{full}</title>
-      {truncate(full)}
+      {truncateLabel(full)}
     </text>
   );
 }
 
-const KIND_NAME: Record<ResultChartProps["kind"], string> = {
-  line: "líneas",
-  bar: "barras",
-  pie: "torta",
-  area: "área",
-  stacked: "barras apiladas",
-};
-
-export function RechartsChart({ result, shape, kind, locale, currency }: ResultChartProps) {
-  const points = result.rows.map((row) => {
-    const label = row[shape.labelIndex];
-    const point: Record<string, string | number | null> = {
-      label: label === null || label === undefined ? "—" : String(label),
-    };
-    for (const i of shape.measureIndexes) point[result.columns[i]] = toNumber(row[i]);
-    return point;
-  });
-  // Con categorías, de mayor a menor por la primera medida (los nulos al final).
-  const first = result.columns[shape.measureIndexes[0]];
-  const sorted = shape.timeAxis
-    ? points
-    : [...points].sort((a, b) => {
-        const x = a[first];
-        const y = b[first];
-        if (typeof x !== "number") return typeof y === "number" ? 1 : 0;
-        if (typeof y !== "number") return -1;
-        return y - x;
-      });
-  // El eje X no repite etiquetas: las repetidas llevan un sufijo (2), (3)…
-  const seen = new Map<string, number>();
-  const data = sorted.map((point) => {
-    const label = String(point.label);
-    const n = (seen.get(label) ?? 0) + 1;
-    seen.set(label, n);
-    return n === 1 ? point : { ...point, label: `${label} (${n})` };
-  });
-  const fmt = (value: unknown) => {
-    const n = toNumber(value);
-    return n === null ? "" : formatNumber(n, { locale, currency });
-  };
-  const measures = shape.measureIndexes.map((i) => result.columns[i]);
+/** Adaptador con recharts: lo usa el chat embebido, donde WarUI todavía no cabe (WarUI#3884). */
+export function RechartsChart(props: ChartAdapterProps) {
+  const { kind } = props;
+  const chart = buildChartData(props);
+  const { points: data, measures, title, format: fmt } = chart;
 
   if (kind === "pie") {
-    const pieData = data
-      .map((d) => ({
-        name: String(d.label),
-        value: typeof d[first] === "number" ? (d[first] as number) : 0,
-      }))
-      .filter((d) => d.value > 0);
+    const pieData = pieSlices(chart);
     return (
       <div
         role="img"
-        aria-label={`Gráfico de ${KIND_NAME[kind]} de ${first} por ${result.columns[shape.labelIndex]}`}
+        aria-label={title}
         className="h-72 w-full"
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -110,7 +58,7 @@ export function RechartsChart({ result, shape, kind, locale, currency }: ResultC
               isAnimationActive={false}
             >
               {pieData.map((entry, idx) => (
-                <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
+                <Cell key={entry.name} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
               ))}
             </Pie>
             <Tooltip formatter={(value) => fmt(value)} />
@@ -125,7 +73,7 @@ export function RechartsChart({ result, shape, kind, locale, currency }: ResultC
   return (
     <div
       role="img"
-      aria-label={`Gráfico de ${KIND_NAME[kind]} de ${measures.join(", ")} por ${result.columns[shape.labelIndex]}`}
+      aria-label={title}
       className="h-72 w-full"
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -135,14 +83,14 @@ export function RechartsChart({ result, shape, kind, locale, currency }: ResultC
           <YAxis tickFormatter={fmt} tick={{ fontSize: 12 }} width={80} />
           <Tooltip formatter={(value) => fmt(value)} />
           {measures.length > 1 && <Legend />}
-          {measures.map((name, n) => {
-            const color = COLORS[n % COLORS.length];
+          {measures.map(({ key, name, color }) => {
             if (kind === "line") {
               return (
                 <Line
-                  key={name}
+                  key={key}
                   type="monotone"
-                  dataKey={name}
+                  name={name}
+                  dataKey={key}
                   stroke={color}
                   dot={data.length < 40}
                   isAnimationActive={false}
@@ -152,9 +100,10 @@ export function RechartsChart({ result, shape, kind, locale, currency }: ResultC
             if (kind === "area") {
               return (
                 <Area
-                  key={name}
+                  key={key}
                   type="monotone"
-                  dataKey={name}
+                  name={name}
+                  dataKey={key}
                   stroke={color}
                   fill={color}
                   fillOpacity={0.22}
@@ -164,8 +113,9 @@ export function RechartsChart({ result, shape, kind, locale, currency }: ResultC
             }
             return (
               <Bar
-                key={name}
-                dataKey={name}
+                key={key}
+                name={name}
+                dataKey={key}
                 fill={color}
                 stackId={kind === "stacked" ? "total" : undefined}
                 isAnimationActive={false}

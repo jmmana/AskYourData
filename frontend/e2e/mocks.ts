@@ -89,6 +89,36 @@ const DONE = { usage: { tokens_in: 1, tokens_out: 1, cost_usd: 0 }, elapsed_ms: 
 
 /** Primer turno: pide el periodo; el segundo (tras elegir «Este mes») responde con un resultado. */
 function chatStream(message: string): string {
+  if (message === "Ventas y costos por sucursal") {
+    return sse([
+      ["turn.started", TURN],
+      [
+        "sql",
+        {
+          sql: "SELECT sucursal, SUM(total) AS ventas, SUM(costo) AS costos FROM ventas GROUP BY sucursal",
+          dialect: "sqlite",
+          origin: "catalog",
+          filters_applied: [],
+        },
+      ],
+      [
+        "result",
+        {
+          columns: ["sucursal", "ventas", "costos"],
+          rows: [
+            ["Medellín", 7200000, 3900000],
+            ["Bogotá", 4800000, 2100000],
+            ["Cali", 1500000, 900000],
+          ],
+          row_count: 3,
+          truncated: false,
+          elapsed_ms: 5,
+        },
+      ],
+      ["answer", { text: "Medellín es la sucursal que más vende." }],
+      ["turn.completed", DONE],
+    ]);
+  }
   if (message === "Este mes") {
     return sse([
       ["turn.started", TURN],
