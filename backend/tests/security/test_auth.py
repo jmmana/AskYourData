@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
+import jwt
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
@@ -14,11 +15,13 @@ from app.db.models import Base, LoginAttempt, User
 from app.db.session import get_session, make_engine
 from app.main import API_PREFIX, create_app
 from app.security.auth import (
+    ALGORITHM,
     LoginThrottle,
     create_access_token,
     create_refresh_token,
     ensure_initial_admin,
     get_current_user,
+    get_secret_key,
     hash_password,
     require_admin,
     verify_password,
@@ -153,6 +156,53 @@ def test_logout_borra_la_cookie(client: TestClient) -> None:
 
     assert response.status_code == 204
     assert client.post(f"{API_PREFIX}/auth/refresh").status_code == 401
+
+
+def test_logout_anula_solo_la_sesion_de_este_dispositivo(client: TestClient) -> None:
+    other = _login(client, USER)
+    other_cookie = client.cookies["askyourdata_refresh"]
+    client.cookies.clear()
+    first = _login(client, USER)
+    first_cookie = client.cookies["askyourdata_refresh"]
+    renewed = client.post(f"{API_PREFIX}/auth/refresh").json()["access_token"]
+
+    assert client.post(f"{API_PREFIX}/auth/logout").status_code == 204
+
+    def refresh(cookie: str) -> int:
+        client.cookies.clear()
+        client.cookies.set("askyourdata_refresh", cookie, path="/api/v1/auth")
+        return client.post(f"{API_PREFIX}/auth/refresh").status_code
+
+    # Ni los JWT vigentes ni una copia de la cookie anterior sirven ya.
+    for token in (first, renewed):
+        assert client.get(f"{API_PREFIX}/privada", headers=_bearer(token)).status_code == 401
+    assert refresh(first_cookie) == 401
+    assert client.get(f"{API_PREFIX}/privada", headers=_bearer(other)).status_code == 200
+    assert refresh(other_cookie) == 200
+
+
+def test_logout_repetido_o_con_cookie_invalida_no_falla(client: TestClient) -> None:
+    _login(client, USER)
+    cookie = client.cookies["askyourdata_refresh"]
+    for value in (cookie, cookie, "basura"):
+        client.cookies.clear()
+        client.cookies.set("askyourdata_refresh", value, path="/api/v1/auth")
+        assert client.post(f"{API_PREFIX}/auth/logout").status_code == 204
+
+
+def test_logout_anula_un_token_anterior_sin_sid(client: TestClient, engine: Engine) -> None:
+    with Session(engine) as session:
+        user_id = session.scalars(select(User.id).where(User.email == USER[0])).one()
+    claims = jwt.decode(create_refresh_token(user_id), get_secret_key(), algorithms=[ALGORITHM])
+    del claims["sid"]
+    old = jwt.encode(claims, get_secret_key(), algorithm=ALGORITHM)
+    client.cookies.set("askyourdata_refresh", old, path="/api/v1/auth")
+    token = client.post(f"{API_PREFIX}/auth/refresh").json()["access_token"]
+    assert client.get(f"{API_PREFIX}/privada", headers=_bearer(token)).status_code == 200
+
+    client.post(f"{API_PREFIX}/auth/logout")
+
+    assert client.get(f"{API_PREFIX}/privada", headers=_bearer(token)).status_code == 401
 
 
 # --- Bloqueo ---

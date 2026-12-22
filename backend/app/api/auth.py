@@ -4,7 +4,7 @@ import os
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,8 @@ from app.security.auth import (
     get_current_user,
     get_throttle,
     login,
-    user_from_refresh_token,
+    revoke_session,
+    user_from_token,
 )
 
 router = APIRouter(prefix="/auth", tags=["autenticación"])
@@ -96,13 +97,18 @@ def refresh_endpoint(
 ) -> TokenResponse:
     if not refresh_token:
         raise AuthError(401, "not_authenticated", "No hay sesión activa.")
-    user = user_from_refresh_token(session, refresh_token)
-    _set_refresh_cookie(response, create_refresh_token(user.id))
-    return _token_response(user, create_access_token(user.id))
+    user, session_id = user_from_token(session, refresh_token, "refresh")
+    _set_refresh_cookie(response, create_refresh_token(user.id, session_id))
+    return _token_response(user, create_access_token(user.id, session_id))
 
 
 @router.post("/logout", status_code=204, summary="Cierra la sesión borrando la cookie")
-def logout_endpoint(response: Response) -> None:
+def logout_endpoint(
+    request: Request, response: Response, session: Annotated[Session, Depends(get_session)]
+) -> None:
+    # Se lee de la petición y no como parámetro para no cambiar el contrato de la API.
+    if token := request.cookies.get(REFRESH_COOKIE):
+        revoke_session(session, token)
     response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
 
 
