@@ -62,6 +62,7 @@ from app.agent.events import (
 )
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.hidden import hidden_term
+from app.agent.hierarchy import join_path
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
@@ -838,13 +839,22 @@ class Orchestrator:
         allowed = [d for d in verified.metric.dimensions if d not in hidden]
         ask = dimension_question(verified.metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
+        path = None
+        if self.datasource.execute:
+            dialect = SQLGLOT_DIALECT[self.dialect]
+            table = verified.metric.table
+            path = join_path(self.model, table, item, parent, dialect, self._search_values)
+        climb = (
+            f"Une así, sin más niveles: {path}. El último alias es ese nivel"
+            if path is not None
+            else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
+        )
         either.reason = (
             f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada "
             f"registro con {item.field} = '{item.value}'. Responde con `intent = \"sql\"`, con el "
-            "cálculo, los filtros y el período de la métrica, y sube por la jerarquía uniendo la "
-            f"tabla consigo misma por {parent}. Cuenta los niveles entre quien aparece en la "
-            f"métrica, que suele ser el más bajo, y «{item.value}»: si hay uno en medio, son dos "
-            "uniones después de la primera"
+            f"cálculo, los filtros y el período de la métrica. {climb}. "
+            f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: ahí todos "
+            "valen lo mismo"
         )
         raise either
 
