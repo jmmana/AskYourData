@@ -3,6 +3,9 @@
 Una IA pequeña tiende a agregar dimensiones («sucursal», «canal») a preguntas de total. Aquí se
 decide de forma determinista, con los nombres y sinónimos del modelo semántico, cuáles de las
 dimensiones del plan nombra realmente el texto de la pregunta.
+
+Si la pregunta sí pide un desglose, pero con una palabra que el modelo no conoce («by channel» y la
+columna se llama `canal`), no se descarta nada: responder el total sería contestar otra cosa.
 """
 
 import re
@@ -12,6 +15,71 @@ from app.engine.catalog import Catalog, CatalogError, normalize
 from app.semantic.schema import Metric
 
 _WORD = re.compile(r"\w+")
+
+# Palabras que anuncian un desglose: «por canal», «by channel», «top 3 brands».
+_MARKERS = frozenset({"por", "cada", "by", "per", "each", "top"})
+_ARTICLES = frozenset({"el", "la", "los", "las", "cada", "the", "each", "a", "an", "of", "de"})
+# Lo que puede seguir a un anuncio sin ser una dimensión: tiempo, giros y comparaciones.
+_NOT_DIMENSIONS = frozenset(
+    [
+        "dia",
+        "dias",
+        "semana",
+        "semanas",
+        "mes",
+        "meses",
+        "trimestre",
+        "trimestres",
+        "semestre",
+        "semestres",
+        "ano",
+        "anos",
+        "hora",
+        "fecha",
+        "day",
+        "days",
+        "week",
+        "weeks",
+        "month",
+        "months",
+        "quarter",
+        "quarters",
+        "half",
+        "year",
+        "years",
+        "hour",
+        "date",
+        "today",
+        "yesterday",
+        "now",
+        "last",
+        "this",
+        "next",
+        "hoy",
+        "ayer",
+        "ahora",
+        "favor",
+        "que",
+        "ciento",
+        "ejemplo",
+        "encima",
+        "debajo",
+        "lo",
+        "menos",
+        "mas",
+        "fin",
+        "eso",
+        "esto",
+        "ello",
+        "parte",
+        "way",
+        "far",
+        "then",
+        "percent",
+        "least",
+        "most",
+    ]
+)
 
 
 def _forms(word: str) -> frozenset[str]:
@@ -43,19 +111,38 @@ def _metric_terms(metric: Metric) -> set[str]:
     return {normalize(t) for t in [metric.name, metric.label, *metric.synonyms]}
 
 
+def _asks_unknown_breakdown(question: str, known_terms: Sequence[str]) -> bool:
+    """Si la pregunta anuncia un desglose («by X», «top 3 X») y X no es un término conocido."""
+    raw = _WORD.findall(normalize(question))
+    for i, word in enumerate(raw):
+        if word not in _MARKERS:
+            continue
+        start = i + 1
+        while start < len(raw) and (raw[start] in _ARTICLES or raw[start].isdigit()):
+            start += 1
+        if start == len(raw) or raw[start] in _NOT_DIMENSIONS:
+            continue
+        following = [_forms(w) for w in raw[start:]]
+        if not any(_mentions(following[: len(_tokens(term))], term) for term in known_terms):
+            return True
+    return False
+
+
 def unrequested_dimensions(
     catalog: Catalog,
     metric_name: str,
     dimensions: Sequence[str],
     question: str,
     keep: Sequence[str] = (),
+    filter_values: Sequence[str] = (),
 ) -> list[str]:
     """Dimensiones del plan cuyo nombre o sinónimo no aparece en la pregunta.
 
     Cuenta el nombre y los sinónimos de la columna y, si la columna es de otra tabla que la
     métrica, los de su tabla («por tienda» → `sucursales.nombre`); nunca los términos de la propia
     métrica («ventas»). `keep` son dimensiones heredadas del último plan (preguntas de
-    seguimiento): no se descartan. Lo que no se pueda resolver se deja para `Catalog.verify`.
+    seguimiento): no se descartan. `filter_values` son los valores de los filtros del plan: en
+    «vendido por Ana» no hay un desglose. Lo que no se pueda resolver se deja para `Catalog.verify`.
     """
     try:
         metric = catalog.find_metric(metric_name)
@@ -74,4 +161,12 @@ def unrequested_dimensions(
             terms += [table.name, *table.synonyms]
         if not any(normalize(term) not in own_terms and _mentions(words, term) for term in terms):
             removed.append(dimension)
+    if removed:
+        known = [*own_terms, *filter_values]
+        for dimension in metric.dimensions:
+            if (column_found := catalog.find_column(metric, dimension)) is not None:
+                table, column = column_found
+                known += [column.name, *column.synonyms, table.name, *table.synonyms]
+        if _asks_unknown_breakdown(question, known):
+            return []
     return removed
