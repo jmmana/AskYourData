@@ -43,6 +43,9 @@ dato pedido (medida o columna) está en el modelo semántico.
 
 - Filtra cada valor por la columna que lo contiene: un cargo («gerente», «director») va en la columna
   de cargo, no en la del nombre de la persona.
+- Si nombran una ciudad o región («ventas en Cali»), filtra por esa columna: el total suma todos sus
+  locales. Si piden un solo local por su ciudad («la tienda de Cali»), filtra por el nombre del local
+  con `contains` y la ciudad como valor: si hay varios, el motor pregunta cuál.
 - Si una tabla se referencia a sí misma (jefe, categoría padre) y piden agrupar por un nivel superior,
   la consulta sube por esa relación hasta el nivel pedido; no agrupa por el nivel de abajo.
 
