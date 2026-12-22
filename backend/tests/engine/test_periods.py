@@ -397,3 +397,39 @@ def test_previous_equivalent_without_now() -> None:
     period = resolve_period("2024", CFG, NOW)
     assert period is not None
     assert previous_equivalent(period).start == d("2023-01-01")
+
+
+@pytest.mark.parametrize(
+    ("expression", "start", "end", "label"),
+    [
+        ("noviembre del año pasado", "2025-11-01", "2025-12-01", "Noviembre 2025"),
+        ("en marzo del año anterior", "2025-03-01", "2025-04-01", "Marzo 2025"),
+        ("el año pasado en noviembre", "2025-11-01", "2025-12-01", "Noviembre 2025"),
+        ("November last year", "2025-11-01", "2025-12-01", "November 2025"),
+        ("november of last year", "2025-11-01", "2025-12-01", "November 2025"),
+        ("marzo de este año", "2026-03-01", "2026-04-01", "Marzo 2026"),
+        ("primer trimestre del año pasado", "2025-01-01", "2025-04-01", "T1 2025"),
+        ("segundo semestre del año pasado", "2025-07-01", "2026-01-01", "S2 2025"),
+        ("del 1 al 15 de marzo del año pasado", "2025-03-01", "2025-03-16", "1 – 15 mar 2025"),
+    ],
+)
+def test_mes_o_trimestre_de_un_ano_con_nombre(
+    expression: str, start: str, end: str, label: str
+) -> None:
+    result = resolve_period(expression, CFG, NOW)
+
+    assert result is not None
+    assert (result.start, result.end_exclusive, result.label) == (d(start), d(end), label)
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "noviembre pasado",
+        "últimos 3 meses del año pasado",
+        "este mes del año pasado",
+        "x this year",
+    ],
+)
+def test_lo_ambiguo_se_sigue_preguntando(expression: str) -> None:
+    assert resolve_period(expression, CFG, NOW) is None
