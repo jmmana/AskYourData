@@ -15,9 +15,10 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import LoginAttempt, User
+from app.db.models import LoginAttempt, RevokedSession, User
 from app.db.session import get_session
 from app.security.crypto import jwt_signing_key
 
@@ -72,7 +73,17 @@ def get_secret_key() -> str:
 # --- Tokens -----------------------------------------------------------------------------------
 
 
-def _encode(user_id: uuid.UUID, kind: str, ttl: timedelta) -> str:
+@dataclass(frozen=True)
+class TokenClaims:
+    user_id: uuid.UUID
+    session_id: str
+
+
+def new_session_id() -> str:
+    return uuid.uuid4().hex
+
+
+def _encode(user_id: uuid.UUID, kind: str, ttl: timedelta, session_id: str | None) -> str:
     now = datetime.now(UTC)
     claims: dict[str, Any] = {
         "sub": str(user_id),
@@ -80,29 +91,59 @@ def _encode(user_id: uuid.UUID, kind: str, ttl: timedelta) -> str:
         "iat": now,
         "exp": now + ttl,
         "jti": uuid.uuid4().hex,
+        # Igual en todos los tokens de un mismo inicio de sesión: es lo que se anula al cerrarla.
+        "sid": session_id or new_session_id(),
     }
     return jwt.encode(claims, get_secret_key(), algorithm=ALGORITHM)
 
 
-def create_access_token(user_id: uuid.UUID) -> str:
-    return _encode(user_id, "access", ACCESS_TTL)
+def create_access_token(user_id: uuid.UUID, session_id: str | None = None) -> str:
+    return _encode(user_id, "access", ACCESS_TTL, session_id)
 
 
-def create_refresh_token(user_id: uuid.UUID) -> str:
-    return _encode(user_id, "refresh", REFRESH_TTL)
+def create_refresh_token(user_id: uuid.UUID, session_id: str | None = None) -> str:
+    return _encode(user_id, "refresh", REFRESH_TTL, session_id)
 
 
-def decode_token(token: str, kind: str) -> uuid.UUID:
-    """Valida firma, expiración y tipo; devuelve el id de usuario."""
+def decode_token(token: str, kind: str) -> TokenClaims:
+    """Valida firma, expiración y tipo. No mira si la sesión se cerró: eso es `user_from_token`."""
     try:
         claims = jwt.decode(
             token, get_secret_key(), algorithms=[ALGORITHM], options={"require": ["exp", "sub"]}
         )
         if claims.get("typ") != kind:
             raise jwt.InvalidTokenError("tipo de token incorrecto")
-        return uuid.UUID(str(claims["sub"]))
+        # Los tokens anteriores a `sid` usan su `jti`: así también se pueden anular.
+        session_id = str(claims.get("sid") or claims.get("jti") or "")
+        return TokenClaims(uuid.UUID(str(claims["sub"])), session_id)
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise AuthError(401, "invalid_token", "Credencial inválida o expirada.") from exc
+
+
+def user_from_token(session: Session, token: str, kind: str) -> tuple[User, str]:
+    """Usuario y sesión de un token vigente cuya sesión no se ha cerrado."""
+    claims = decode_token(token, kind)
+    user = session.get(User, claims.user_id)
+    if user is None or session.get(RevokedSession, claims.session_id) is not None:
+        raise AuthError(401, "invalid_token", "Credencial inválida o expirada.")
+    return user, claims.session_id
+
+
+def revoke_session(session: Session, refresh_token: str) -> None:
+    """Anula los tokens de la sesión de `refresh_token`; las demás del usuario siguen abiertas."""
+    try:
+        session_id = decode_token(refresh_token, "refresh").session_id
+    except AuthError:
+        return  # vencido o inválido: no hay nada que anular
+    now = time.time()
+    session.execute(delete(RevokedSession).where(RevokedSession.expires_at <= now))
+    # Un día de margen por si una renovación simultánea emitió un token un instante después.
+    expires_at = now + (REFRESH_TTL + timedelta(days=1)).total_seconds()
+    session.add(RevokedSession(session_id=session_id, expires_at=expires_at))
+    try:
+        session.commit()
+    except IntegrityError:  # ya estaba cerrada
+        session.rollback()
 
 
 # --- Bloqueo por intentos fallidos ------------------------------------------------------------
@@ -190,14 +231,8 @@ def authenticate(session: Session, throttle: LoginThrottle, email: str, password
 
 def login(session: Session, throttle: LoginThrottle, email: str, password: str) -> LoginResult:
     user = authenticate(session, throttle, email, password)
-    return LoginResult(user, create_access_token(user.id), create_refresh_token(user.id))
-
-
-def user_from_refresh_token(session: Session, token: str) -> User:
-    user = session.get(User, decode_token(token, "refresh"))
-    if user is None:
-        raise AuthError(401, "invalid_token", "Credencial inválida o expirada.")
-    return user
+    sid = new_session_id()
+    return LoginResult(user, create_access_token(user.id, sid), create_refresh_token(user.id, sid))
 
 
 # --- Administrador inicial --------------------------------------------------------------------
@@ -238,10 +273,7 @@ def get_current_user(request: Request, session: Annotated[Session, Depends(get_s
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
         raise AuthError(401, "not_authenticated", "Falta la credencial Bearer.")
-    user = session.get(User, decode_token(token.strip(), "access"))
-    if user is None:
-        raise AuthError(401, "invalid_token", "Credencial inválida o expirada.")
-    return user
+    return user_from_token(session, token.strip(), "access")[0]
 
 
 def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:

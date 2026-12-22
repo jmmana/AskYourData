@@ -22,7 +22,7 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 |---|---|---|
 | `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `askyourdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
-| `POST` | `/api/v1/auth/logout` | Borra la cookie |
+| `POST` | `/api/v1/auth/logout` | Borra la cookie y anula los tokens de esta sesión, incluido el JWT vigente; las sesiones del usuario en otros dispositivos siguen abiertas |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
 
 - El JWT (HS256, firmado con `ASKYOURDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
