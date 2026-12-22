@@ -11,7 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Corregido
 
 - Una consulta a la medida que olvida el período de la pregunta o usa otro año («en octubre» con fechas de 2025) se corrige antes de ejecutarla.
-- «Ventas por gerente regional» desglosa por esas personas: el programa cuenta en la base los niveles de la jerarquía, que la IA contaba mal.
+- «Ventas por gerente regional» desglosa por esas personas: el programa cuenta en la base los niveles de la jerarquía, que la IA contaba mal. Si la IA propone de entrada una consulta a la medida, todavía puede fallar.
 - «Ventas por color» ofrece los desgloses disponibles en vez de decir solo que no se puede.
 
 ## [1.1.1] - 2026-12-22
