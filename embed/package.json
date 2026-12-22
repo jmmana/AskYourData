@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build && vite build --config vite.loader.config.ts && vite build --config vite.react.config.ts && node scripts/check-size.mjs",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:integracion": "playwright test --config playwright.integracion.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
