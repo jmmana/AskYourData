@@ -30,7 +30,7 @@ body:
     attributes:
       label: Entorno
       description: Versión de AskYourData, motor de base de datos y proveedor de IA.
-      placeholder: 'v1.0.2 · PostgreSQL 16 · Claude (anthropic)'
+      placeholder: 'v1.1.0 · PostgreSQL 16 · Claude (anthropic)'
   - type: markdown
     attributes:
       value: |
