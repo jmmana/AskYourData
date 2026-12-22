@@ -1,15 +1,18 @@
-"""Detecta uniones sin condición real entre las tablas (`JOIN b ON 1 = 1`, `FROM a, b`).
+"""Uniones que dan cifras falsas: sin condición real (`ON 1 = 1`) o que repiten lo que se suma.
 
 No es una regla de seguridad (esas son de sqlguardllm, ADR 0003) sino de exactitud: un producto
 cartesiano multiplica las filas y da una cifra falsa con apariencia de respuesta. Pasó con un
 modelo real: sin acceso a los pagos, cruzó los medios de pago con el inventario y lo llamó recaudo.
 """
 
+from collections.abc import Iterator
+from dataclasses import dataclass
+
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
-from app.semantic.schema import SemanticModel
+from app.semantic.schema import SemanticModel, Table
 
 _COMPARISONS = (exp.EQ, exp.NullSafeEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between, exp.Like)
 
@@ -115,3 +118,153 @@ def _is_single_row(query: exp.Expression) -> bool:
         has_aggregate or item.find(exp.Column, exp.Star) is None
         for has_aggregate, item in zip(aggregated, query.expressions, strict=True)
     )
+
+
+@dataclass(frozen=True, slots=True)
+class RepeatedMeasure:
+    """`table.column` se suma o cuenta una vez por cada fila de `by`, no una vez por registro."""
+
+    table: str
+    column: str
+    by: str
+
+
+def repeated_measure(sql: str, model: SemanticModel, dialect: str) -> RepeatedMeasure | None:
+    """Primera suma o conteo inflado por una unión de uno a muchos, o `None`.
+
+    `SUM(f.total)` con `factura_detalle` unida suma cada factura tantas veces como líneas tiene.
+    Solo usa las relaciones declaradas en el modelo; ante la duda no dice nada.
+    """
+    try:
+        tree = sqlglot.parse_one(sql, read=dialect)
+    except SqlglotError:
+        return None
+    tables = {t.name.lower(): t for t in model.tables}
+    relations = {(r.from_.lower(), r.to.lower()) for r in model.relationships}
+    # Un CTE con nombre de tabla no es la tabla.
+    for cte in tree.find_all(exp.CTE):
+        tables.pop(cte.alias_or_name.lower(), None)
+    for select in tree.find_all(exp.Select):
+        if found := _repeated(select, tables, relations):
+            return found
+    return None
+
+
+def _repeated(
+    select: exp.Select, tables: dict[str, Table], relations: set[tuple[str, str]]
+) -> RepeatedMeasure | None:
+    from_ = select.args.get("from_") or select.args.get("from")
+    joins: list[exp.Join] = select.args.get("joins") or []
+    if from_ is None or not joins:
+        return None
+    sources = {
+        source.alias_or_name.lower(): tables[source.name.lower()]
+        for source in (from_.this, *(join.this for join in joins))
+        if isinstance(source, exp.Table) and source.name.lower() in tables
+    }
+
+    def owner(column: exp.Column) -> str | None:
+        if column.table:
+            alias = column.table.lower()
+            return alias if alias in sources else None
+        name = column.name.lower()
+        found = [a for a, t in sources.items() if any(c.name.lower() == name for c in t.columns)]
+        # Con una subconsulta de por medio, una columna sin calificar podría ser suya.
+        return found[0] if len(found) == 1 and len(sources) == len(joins) + 1 else None
+
+    # Aristas de cada alias: vecino → si pasar a él repite filas (va de «uno» a «muchos»).
+    edges: dict[str, dict[str, bool]] = {alias: {} for alias in sources}
+    where = select.args.get("where")
+    conditions = [
+        node
+        for condition in (where, *(join.args.get("on") for join in joins))
+        for node in _walk(condition)
+    ]
+    # Columnas fijadas a un valor (`t.mes = '2026-10-01'`): cuentan para saber si la clave es única.
+    fixed = {
+        (owner(column), column.name.lower())
+        for node in conditions
+        if isinstance(node, exp.EQ)
+        for column, value in ((node.left, node.right), (node.right, node.left))
+        if isinstance(column, exp.Column) and value.find(exp.Column) is None
+    }
+    for node in conditions:
+        if not (
+            isinstance(node, exp.EQ)
+            and isinstance(node.left, exp.Column)
+            and isinstance(node.right, exp.Column)
+        ):
+            continue
+        for many, one in ((node.left, node.right), (node.right, node.left)):
+            many_alias, one_alias = owner(many), owner(one)
+            if many_alias is None or one_alias is None or many_alias == one_alias:
+                continue
+            table = sources[many_alias]
+            pair = (
+                f"{table.name}.{many.name}".lower(),
+                f"{sources[one_alias].name}.{one.name}".lower(),
+            )
+            if pair in relations:
+                key = {k.lower() for k in table.primary_key} - {many.name.lower()}
+                one_to_one = bool(table.primary_key) and all(
+                    (many_alias, column) in fixed for column in key
+                )
+                edges[many_alias].setdefault(one_alias, False)
+                edges[one_alias][many_alias] = not one_to_one
+
+    # `LEFT JOIN d … WHERE d.id IS NULL` busca lo que no tiene filas en `d`: no repite nada.
+    absent = {
+        owner(node.this)
+        for node in _walk(where)
+        if isinstance(node, exp.Is)
+        and isinstance(node.this, exp.Column)
+        and isinstance(node.expression, exp.Null)
+        and not isinstance(node.parent, exp.Not)
+    }
+
+    def repeaters(alias: str, seen: frozenset[str]) -> set[str]:
+        found: set[str] = set()
+        for other, repeats in edges[alias].items():
+            if other in seen or other in absent:
+                continue
+            if repeats:
+                found.add(other)
+            found |= repeaters(other, seen | {other})
+        return found
+
+    for clause in (*select.expressions, select.args.get("having"), select.args.get("order")):
+        for node in _walk(clause):
+            if not isinstance(node, exp.Sum | exp.Count) or isinstance(node.this, exp.Distinct):
+                continue
+            columns = list(_value_columns(node.this))
+            owners = [owner(column) for column in columns]
+            known = [alias for alias in owners if alias is not None]
+            if not columns or len(known) != len(owners):
+                continue
+            # Si una columna es de la tabla detallada (`d.cantidad * p.costo`), nada se repite.
+            common = set.intersection(*(repeaters(a, frozenset({a})) for a in known))
+            if common:
+                return RepeatedMeasure(
+                    sources[known[0]].name, columns[0].name, sources[min(common)].name
+                )
+    return None
+
+
+def _walk(node: exp.Expr | None) -> Iterator[exp.Expr]:
+    """Nodos de `node` sin entrar en sus subconsultas."""
+    if node is not None:
+        yield from node.walk(prune=lambda n: isinstance(n, exp.Subquery | exp.Select))
+
+
+def _value_columns(node: exp.Expr) -> Iterator[exp.Column]:
+    """Columnas cuyo valor se agrega: en `CASE WHEN a = 1 THEN b END` es `b`, no `a`."""
+    if isinstance(node, exp.Column):
+        yield node
+    elif isinstance(node, exp.Case):
+        for branch in node.args.get("ifs") or []:
+            yield from _value_columns(branch.args["true"])
+        if default := node.args.get("default"):
+            yield from _value_columns(default)
+    else:
+        for child in node.iter_expressions():
+            yield from _value_columns(child)
