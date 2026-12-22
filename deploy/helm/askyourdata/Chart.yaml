@@ -2,6 +2,6 @@ apiVersion: v2
 name: askyourdata
 description: AskYourData, aplicación de chat y API en una sola imagen
 type: application
-version: 1.0.1
+version: 1.0.2
 # Etiqueta de la imagen por defecto: la que uses al construirla (docs/INTEGRACION.md).
-appVersion: "1.0.1"
+appVersion: "1.0.2"

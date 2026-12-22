@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.0.2] - 2026-12-22
+
+El inicio rápido del README vuelve a arrancar. Con `gemma4:31b`, la demo «Ventas» acierta 136 de 141 preguntas (96,5 %) y la omnicanal 85 de 90 (94,4 %), en una corrida.
+
 ### Añadido
 
 - Valorar cada respuesta del chat con 👍 o 👎 y contar qué falló. Quien administra lo ve, filtra y exporta desde la auditoría. Añade la migración `0011`.
