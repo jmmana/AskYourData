@@ -3,3 +3,9 @@ minimumReleaseAgeExclude:
   - '@warlockcode/warui-react@2.0.0'
   - '@warlockcode/warui-themes@2.0.0'
   - '@warlockcode/warui@2.0.0'
+
+# WarUI trae @lit-labs/ssr, que pide un parse5 con una denegación de servicio (GHSA-wp8c-jm64-5g84).
+# Aquí no se renderiza en servidor; quitar cuando @lit-labs/ssr acepte parse5 8.1.1 o superior.
+overrides:
+  '@lit-labs/ssr>parse5': '^8.1.1'
+  '@parse5/tools>parse5': '^8.1.1'
