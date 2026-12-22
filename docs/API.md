@@ -109,13 +109,13 @@ Todas las rutas exigen sesión y acceso a la fuente (403 `no_access`); la fuente
 |---|---|---|
 | `GET` | `/api/v1/providers/catalog` | Catálogo: tipos, categoría, campos (nombre, tipo, obligatorio, secreto), modelos sugeridos, enlace a documentación |
 | `GET` | `/api/v1/providers` | Proveedores configurados (secretos enmascarados) |
-| `POST` | `/api/v1/providers` | Crea: `name`, `kind`, `model`, `config`, `secrets`, `params`, `tasks` |
-| `PATCH` | `/api/v1/providers/{id}` | Actualiza; un secreto solo cambia si se envía |
-| `DELETE` | `/api/v1/providers/{id}` | Elimina |
+| `POST` | `/api/v1/providers` | Crea: `name`, `kind`, `model`, `config`, `secrets`, `params`, `tasks`. Solo administradores |
+| `PATCH` | `/api/v1/providers/{id}` | Actualiza; un secreto solo cambia si se envía. Solo administradores |
+| `DELETE` | `/api/v1/providers/{id}` | Elimina. Solo administradores |
 | `POST` | `/api/v1/providers/{id}/test` | Prueba la conexión guardada |
 | `POST` | `/api/v1/providers/test` | Prueba una configuración **sin guardarla** |
 | `GET` | `/api/v1/providers/{id}/models` | Modelos disponibles, si la API del proveedor lo permite |
-| `PUT` | `/api/v1/providers/routing` | Asigna tareas (`planner`, `sql`, `answer`, `suggest`) y cadena de respaldo. Cuerpo: `{"tasks": {"sql": "<id>"}, "fallback": ["<id>"]}` |
+| `PUT` | `/api/v1/providers/routing` | Asigna tareas (`planner`, `sql`, `answer`, `suggest`) y cadena de respaldo. Cuerpo: `{"tasks": {"sql": "<id>"}, "fallback": ["<id>"]}`. Solo administradores |
 
 Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_key": "…1234"}`). `config` y `secrets` se validan contra los campos del catálogo del `kind` (422 `invalid_provider`). Solo hay un proveedor `is_default`. Los proveedores con `managed_by = "config"` no se editan ni se eliminan desde la API (409 `managed_by_config`); un nombre repetido da 409 `name_taken`.
 

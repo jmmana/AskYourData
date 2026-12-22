@@ -32,6 +32,10 @@ _SPECS = {spec.kind: spec for spec in CATALOG}
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
+# Los proveedores son globales: por ellos pasan las preguntas y los datos de todos los usuarios, y
+# probar conexiones sale a la red con credenciales. Todo lo que no sea listar es administración.
+ADMIN = [Depends(require_admin)]
+
 
 class ProviderCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -187,7 +191,7 @@ def list_providers(session: SessionDep) -> list[ProviderOut]:
     return [_to_out(p) for p in rows]
 
 
-@router.post("", status_code=201, summary="Crea un proveedor")
+@router.post("", status_code=201, summary="Crea un proveedor", dependencies=ADMIN)
 def create_provider(body: ProviderCreate, session: SessionDep) -> ProviderOut:
     _validate_fields(_spec(body.kind), body.config, body.secrets)
     provider = Provider(
@@ -206,10 +210,6 @@ def create_provider(body: ProviderCreate, session: SessionDep) -> ProviderOut:
         _clear_default(session, provider.id)
     _commit(session)
     return _to_out(provider)
-
-
-# Probar conexiones sale a la red con credenciales: es administración.
-ADMIN = [Depends(require_admin)]
 
 
 @router.post("/test", summary="Prueba una configuración sin guardarla", dependencies=ADMIN)
@@ -236,7 +236,7 @@ def get_provider_models(provider_id: uuid.UUID, session: SessionDep) -> ModelsRe
     return list_models(ProviderConfig.from_provider(_get(session, provider_id)))
 
 
-@router.put("/routing", summary="Asigna tareas y cadena de respaldo")
+@router.put("/routing", summary="Asigna tareas y cadena de respaldo", dependencies=ADMIN)
 def put_routing(body: RoutingIn, session: SessionDep) -> list[ProviderOut]:
     ids = {*body.tasks.values(), *body.fallback}
     providers = {p.id: p for p in session.scalars(select(Provider)).all()}
@@ -259,7 +259,7 @@ def put_routing(body: RoutingIn, session: SessionDep) -> list[ProviderOut]:
     return [_to_out(p) for p in sorted(providers.values(), key=lambda p: p.name)]
 
 
-@router.patch("/{provider_id}", summary="Actualiza un proveedor")
+@router.patch("/{provider_id}", summary="Actualiza un proveedor", dependencies=ADMIN)
 def update_provider(
     provider_id: uuid.UUID, body: ProviderUpdate, session: SessionDep
 ) -> ProviderOut:
@@ -292,7 +292,9 @@ def update_provider(
     return _to_out(provider)
 
 
-@router.delete("/{provider_id}", status_code=204, summary="Elimina un proveedor")
+@router.delete(
+    "/{provider_id}", status_code=204, summary="Elimina un proveedor", dependencies=ADMIN
+)
 def delete_provider(provider_id: uuid.UUID, session: SessionDep) -> Response:
     provider = _get(session, provider_id)
     _ensure_editable(provider)

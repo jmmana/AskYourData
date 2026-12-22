@@ -18,6 +18,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - App anfitriona de ejemplo en `examples/integracion/` (login de prueba, `/askyourdata-token` y `<askyourdata-chat>`), con el perfil `integracion` de Compose y una prueba E2E de filtros por sucursal y de que la API key no llega al navegador.
 - SDK de .NET (`AskYourData`, `net8.0`) en `sdks/dotnet/`, y publicación de los tres SDKs en beta con la misma versión y Trusted Publishing; las primeras betas son `askyourdata` `0.1.0b1` en PyPI y `@askyourdata/client` y `AskYourData` `0.1.0-beta.1` en npm y NuGet (`.github/workflows/publish-sdks.yml`, tags `sdk-v*`).
 
+### Seguridad
+
+- Crear, editar, eliminar y enrutar proveedores de IA exige administrador también en la API; antes solo lo impedía la interfaz. Afecta a la v0.1.0: quien la use con usuarios no administradores debe actualizar.
+
 ### Cambiado
 
 - Los gráficos de la app completa (barras, apiladas, líneas, área y torta) los dibuja WarUI 2.0.0; el chat embebido sigue con recharts por su límite de tamaño (#260).
