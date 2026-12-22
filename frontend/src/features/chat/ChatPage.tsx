@@ -43,14 +43,18 @@ import {
   getConversation,
   getMetrics,
   getSemanticChatContext,
+  rateAnswer,
   saveSemanticDiagramAnnotations,
 } from "./api";
+import type { Rating } from "./api";
 import { Composer } from "./Composer";
+import { AnswerRating } from "./AnswerRating";
 import { Exchange } from "./Exchange";
 import type { ResultFormat } from "./Exchange";
 import { CONVERSATIONS_KEY } from "./queryKeys";
-import { messagesFromStored, requestedViews } from "./rebuild";
+import { messagesFromStored, ratingsFromStored, requestedViews } from "./rebuild";
 import type { Message } from "./rebuild";
+import type { TurnState } from "./turnReducer";
 import { Sidebar } from "./Sidebar";
 import { QUESTION_BANK_DEMO_ID, buildQuestionBank, buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
@@ -101,6 +105,8 @@ export function ChatPage() {
   const { state, send, cancel, retry, reset } = useTurn();
   const [history, setHistory] = useState<Message[]>([]);
   const [question, setQuestion] = useState<string | null>(null);
+  /** Valoraciones por turno: aquí y no en cada respuesta, que se vuelve a montar al preguntar más. */
+  const [ratings, setRatings] = useState<Record<string, Rating>>({});
   /** Conversación abierta desde la barra lateral (los turnos nuevos usan `state.conversationId`). */
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,6 +207,7 @@ export function ChatPage() {
         const detail = await getConversation(id);
         reset();
         setHistory(messagesFromStored(detail.messages));
+        setRatings(ratingsFromStored(detail.messages));
         setQuestion(null);
         setOpenedId(id);
         setLoadError(null);
@@ -253,6 +260,19 @@ export function ChatPage() {
     () => requestedViews(question === null ? history : [...history, { question, turn: state }]),
     [history, question, state],
   );
+
+  function ratingFor({ status, turnId, conversationId, answer }: TurnState) {
+    if (status !== "completed" || !turnId || !conversationId || !answer) return null;
+    return (
+      <AnswerRating
+        rating={ratings[turnId] ?? { value: null, comment: null }}
+        onRate={async (rating) => {
+          await rateAnswer(conversationId, turnId, rating);
+          setRatings((current) => ({ ...current, [turnId]: rating }));
+        }}
+      />
+    );
+  }
 
   const empty = question === null && history.length === 0;
   const privacyKey = currentSource?.privacy
@@ -497,6 +517,7 @@ export function ChatPage() {
                   format={format}
                   requestedView={views[index]}
                   diagramTabs={SqlTabs}
+                  footer={ratingFor(message.turn)}
                 />
               ))}
               {question !== null && (
@@ -509,6 +530,7 @@ export function ChatPage() {
                   thinkingLabel={t("chat.thinking")}
                   requestedView={views[history.length]}
                   diagramTabs={SqlTabs}
+                  footer={ratingFor(state)}
                   live
                 />
               )}

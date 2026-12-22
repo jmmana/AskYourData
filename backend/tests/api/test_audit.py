@@ -187,3 +187,21 @@ def test_la_auditoria_no_tiene_columnas_de_filas_ni_de_secretos(
 
     assert not {"rows", "result", "secret", "api_key_secret", "secret_hash", "token"} & columns
     assert {"row_count", "api_key_id", "external_user_id", "semantic_version"} <= columns
+
+
+def test_filtra_y_exporta_la_valoracion(
+    client: TestClient, factory: sessionmaker[Session], seeded: Datasource
+) -> None:
+    with factory() as session:
+        run = session.query(QueryRun).filter_by(status="ok").one()
+        run.rating, run.rating_comment = "down", "=1+1"
+        session.commit()
+
+    items = client.get("/api/v1/audit", params={"rating": "down"}).json()["items"]
+    text = client.get("/api/v1/audit/export", params={"rating": "down"}).text
+    rows = list(csv.DictReader(io.StringIO(text.removeprefix("\ufeff"))))
+
+    assert [(i["rating"], i["rating_comment"]) for i in items] == [("down", "=1+1")]
+    assert [(r["rating"], r["rating_comment"]) for r in rows] == [("down", "'=1+1")]
+    assert client.get("/api/v1/audit", params={"rating": "up"}).json()["items"] == []
+    assert client.get("/api/v1/audit", params={"rating": "raro"}).status_code == 422

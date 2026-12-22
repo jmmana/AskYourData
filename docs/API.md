@@ -133,6 +133,7 @@ Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_ke
 | `GET` | `/api/v1/conversations/{id}` | Mensajes con sus eventos |
 | `PATCH` | `/api/v1/conversations/{id}` | Renombrar |
 | `DELETE` | `/api/v1/conversations/{id}` | Eliminar |
+| `PUT` | `/api/v1/conversations/{id}/messages/{mensaje}/rating` | Valora una respuesta propia: `{rating: "up" \| "down" \| null, comment?}` (hasta 1000 caracteres). `mensaje` es el `turn_id` del turno. Responde 204; `null` la quita |
 
 Cuerpo de `POST /api/v1/chat/stream`:
 
@@ -187,7 +188,7 @@ Tras `answer` puede llegar un análisis breve (`analysis.delta` `{text}` y `anal
 Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 
 - `GET /api/v1/conversations` → `[{id, title, datasource_id, created_at}]`, las más recientes primero.
-- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta` ni `analysis.delta`; el evento `analysis` sí se guarda) para reconstruir la conversación.
+- `GET /api/v1/conversations/{id}` → lo anterior más `messages: [{id, role, content, events, created_at, rating, rating_comment}]`. `events` guarda los eventos del turno del asistente (sin `answer.delta` ni `analysis.delta`; el evento `analysis` sí se guarda) para reconstruir la conversación.
 - `PATCH /api/v1/conversations/{id}` con `{"title"}` renombra; `DELETE` responde `204` y borra también sus mensajes.
 
 ## Administración (M3)
@@ -197,7 +198,7 @@ Conversaciones: cada usuario ve solo las suyas (una ajena responde `404`).
 | `POST` | `/api/v1/auth/login` | Correo + contraseña → JWT |
 | `GET` | `/api/v1/users` · `POST` · `PATCH` · `DELETE` | Usuarios |
 | `PUT` | `/api/v1/users/{id}/grants` | Rol y atributos por fuente de datos |
-| `GET` | `/api/v1/audit` | Auditoría (solo administradores), más reciente primero. Filtros: `user_id`, `external_user_id`, `datasource_id`, `api_key_id`, `status` (`ok`, `rejected`, `error`), `date_from`, `date_to` (fechas `AAAA-MM-DD`, ambas inclusivas). Paginada con `page` y `page_size` (máx. 200) → `{items, total, page, page_size}` |
+| `GET` | `/api/v1/audit` | Auditoría (solo administradores), más reciente primero. Filtros: `user_id`, `external_user_id`, `datasource_id`, `api_key_id`, `status` (`ok`, `rejected`, `error`), `rating` (`up`, `down`), `date_from`, `date_to` (fechas `AAAA-MM-DD`, ambas inclusivas). Paginada con `page` y `page_size` (máx. 200) → `{items, total, page, page_size}` |
 | `GET` | `/api/v1/audit/export` | Exporta en CSV (UTF-8, hasta 50 000 filas) con los mismos filtros; las celdas que empiezan con `=`, `+`, `-` o `@` se neutralizan |
 
 ### Usuarios y permisos por fuente

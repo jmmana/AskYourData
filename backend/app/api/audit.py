@@ -20,6 +20,7 @@ router = APIRouter(prefix="/audit", tags=["auditoría"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 Status = Literal["ok", "rejected", "error"]
+Rating = Literal["up", "down"]
 
 
 class AuditEntryOut(BaseModel):
@@ -50,6 +51,8 @@ class AuditEntryOut(BaseModel):
     tokens_out: int | None
     cost_usd: Decimal | None
     elapsed_ms: int | None
+    rating: str | None
+    rating_comment: str | None
 
 
 class AuditPage(BaseModel):
@@ -89,6 +92,8 @@ def _out(entry: AuditEntry) -> AuditEntryOut:
         tokens_out=run.tokens_out,
         cost_usd=run.cost_usd,
         elapsed_ms=run.elapsed_ms,
+        rating=run.rating,
+        rating_comment=run.rating_comment,
     )
 
 
@@ -100,9 +105,10 @@ def _filters(
     status: Status | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    rating: Rating | None = None,
 ) -> AuditFilters:
     return AuditFilters(
-        user_id, external_user_id, datasource_id, api_key_id, status, date_from, date_to
+        user_id, external_user_id, datasource_id, api_key_id, status, date_from, date_to, rating
     )
 
 
