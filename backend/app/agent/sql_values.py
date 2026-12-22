@@ -1,8 +1,9 @@
-"""Ajustes deterministas al SQL de la IA: valores reales, la fecha de hoy y divisiones exactas.
+"""Ajustes deterministas al SQL de la IA: valores reales, fecha de hoy, divisiones y superlativos.
 
 Son errores que no dan un fallo sino una cifra falsa: `cargo = 'director comercial'` no encuentra
 «Director comercial», `DATE('now')` usa el reloj UTC de la base y no el día de la empresa, y dos
-enteros divididos pierden los decimales. Se corrigen sin volver a llamar a la IA.
+enteros divididos pierden los decimales. Además, «el producto más caro» sale con su precio aunque la
+IA solo haya pedido el nombre. Se corrigen sin volver a llamar a la IA.
 
 Quien llama valida el SQL con el guardián antes **y** después: esto no es una regla de seguridad.
 """
@@ -36,6 +37,7 @@ def adjust_sql(
     changed = _fix_today(tree, dialect, today)
     if dialect in _INTEGER_DIVISION:
         changed |= _fix_division(tree)
+    changed |= _show_order_value(tree, model)
     if run is not None:
         changed |= _fix_values(tree, model, run)
     return tree.sql(dialect=dialect) if changed else sql
@@ -78,6 +80,36 @@ def _fix_division(tree: exp.Expr) -> bool:
         node.set("this", exp.Mul(this=exp.paren(left.copy()), expression=exp.Literal.number("1.0")))
         changed = True
     return changed
+
+
+def _show_order_value(tree: exp.Expr, model: SemanticModel) -> bool:
+    """Añade al resultado la cifra o la fecha por la que se eligen las primeras filas."""
+    if not isinstance(tree, exp.Select) or tree.args.get("distinct"):
+        return False
+    order = tree.args.get("order")
+    if order is None or not (tree.args.get("limit") or tree.args.get("fetch")):
+        return False
+    value = order.expressions[0].this
+    if tree.is_star or any(p.find(exp.Window) for p in (value, *tree.expressions)):
+        return False
+    shown = {p.alias_or_name.lower() for p in tree.expressions}
+    shown |= {p.unalias().sql().lower() for p in tree.expressions}
+    if isinstance(value, exp.Column):
+        names = {t.name.lower(): t.name for t in model.tables}
+        for cte in tree.find_all(exp.CTE):
+            names.pop(cte.alias_or_name.lower(), None)
+        field = _field(value, names, model)
+        roles = {f"{t.name}.{c.name}": c.role for t in model.tables for c in t.columns}
+        if field is None or roles[field] not in ("measure", "time"):
+            return False
+        if value.name.lower() in shown:
+            return False
+        tree.append("expressions", value.copy())
+        return True
+    if value.find(exp.AggFunc) is None or value.sql().lower() in shown or "valor" in shown:
+        return False
+    tree.append("expressions", exp.alias_(value.copy(), "valor"))
+    return True
 
 
 def _has_decimals(node: exp.Expr) -> bool:

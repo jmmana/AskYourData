@@ -1192,7 +1192,8 @@ def test_desglose_que_la_metrica_no_admite_pero_existe_se_responde_con_sql(
     sql_plan = {
         "intent": "sql",
         "sql": "SELECT p.marca, SUM(d.total_linea) AS ventas FROM factura_detalle d "
-        "JOIN productos p ON p.id = d.producto_id GROUP BY p.marca",
+        "JOIN productos p ON p.id = d.producto_id JOIN facturas f ON f.id = d.factura_id "
+        "WHERE f.fecha >= '2026-11-01' AND f.fecha < '2026-12-01' GROUP BY p.marca",
     }
     gateway = _gateway(UNSUPPORTED_BREAKDOWN, sql_plan, "Listo.")
     orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
@@ -1272,7 +1273,8 @@ def test_por_un_nivel_de_la_jerarquia_se_responde_con_sql(
         "intent": "sql",
         "sql": "SELECT g.nombre, SUM(f.total) AS ventas FROM facturas f "
         "JOIN empleados a ON a.id = f.empleado_id JOIN empleados s ON s.id = a.jefe_id "
-        "JOIN empleados g ON g.id = s.jefe_id GROUP BY g.nombre",
+        "JOIN empleados g ON g.id = s.jefe_id "
+        "WHERE f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY g.nombre",
     }
 
     events, _ = _regional_managers(session, tmp_path, query_executor, retry)
@@ -1290,3 +1292,42 @@ def test_por_un_nivel_sin_sql_pregunta_y_suelta_el_filtro(
 
     assert _of(events, "clarification")[0]["slot"] == "dimension"
     assert conversation.last_plan is not None and conversation.last_plan["filters"] == []
+
+
+def test_un_sql_con_otro_periodo_se_repara(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    sql = "SELECT COUNT(*) AS n FROM facturas WHERE fecha >= '{0}-10-01' AND fecha < '{0}-11-01'"
+    gateway = _gateway({"intent": "sql", "sql": sql.format(2025)}, sql.format(2026), "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas distintas hubo en octubre?")
+
+    assert "error" not in _types(events)
+    assert [("2026-10-01" in e["sql"]) for e in _of(events, "sql")] == [True]
+
+
+@pytest.mark.parametrize("retry_works", [True, False])
+def test_ventas_por_color_ofrece_los_desgloses(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    retry_works: bool,
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    refusal = {"intent": "out_of_scope", "answer": "No hay datos de color."}
+    retry = {**METRIC_PLAN, "dimensions": ["color"]} if retry_works else refusal
+    gateway = _gateway(refusal, retry)
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Ventas por color este mes")
+
+    assert "error" not in _types(events)
+    if retry_works:
+        assert _of(events, "clarification")[0]["slot"] == "dimension"
+    else:
+        assert _of(events, "answer")[0]["text"] == "No hay datos de color."
