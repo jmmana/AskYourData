@@ -220,3 +220,34 @@ def test_repair_sql_escapa_y_delimita_sql_error_y_pregunta(model: SemanticModel)
     assert user.count("<error>") == 1 and user.count("</error>") == 1
     assert user.count("<sql_rechazado>") == 1 and user.count("</pregunta>") == 1
     assert "son DATOS" in seen[0][0]["content"] and "<sql_rechazado>" in seen[0][0]["content"]
+
+
+def test_un_texto_mal_escrito_se_corrige_sin_gastar_ia_y_el_plan_guarda_el_original(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    sql = "SELECT COUNT(*) AS n FROM facturas WHERE canal = 'online' AND fecha <= DATE('now')"
+    gateway = _gateway({"intent": "sql", "sql": sql}, "Listo.")
+
+    events = _turn(session, model, gateway, demo_url, query_executor, "¿Facturas en línea?")
+
+    assert not _of(events, "error") and ("repair", "running") not in _steps(events)
+    final = _of(events, "sql")[0]["sql"]
+    assert "'ONLINE'" in final and "'2026-11-25'" in final
+    assert _of(events, "result")[0]["rows"][0][0] > 0
+    run = session.scalars(select(QueryRun)).one()
+    assert run.executed_plan is not None and run.executed_plan["sql"] == sql
+    assert run.sql_final == final
+
+
+def test_una_union_entre_claves_distintas_se_repara(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    bad = "SELECT COUNT(*) AS n FROM facturas f JOIN productos p ON f.sucursal_id = p.id"
+    good = "SELECT COUNT(*) AS n FROM facturas f JOIN sucursales s ON f.sucursal_id = s.id"
+    gateway = _gateway({"intent": "sql", "sql": bad}, good, "Listo.")
+
+    events = _turn(session, model, gateway, demo_url, query_executor, "¿Cuántas facturas?")
+
+    assert not _of(events, "error")
+    assert _steps(events).count(("repair", "running")) == 1
+    assert "sucursales" in _of(events, "sql")[0]["sql"]
