@@ -55,7 +55,7 @@ En casi cualquier empresa pasa lo mismo:
 ## Lo que AskYourData no es
 
 - **No escribe en tu base.** Nunca `INSERT`, `UPDATE`, `DELETE` ni DDL. Es una decisión de diseño, no una opción.
-- **No reemplaza tu BI.** No guarda tableros ni hace ETL. Responde preguntas; si una respuesta se vuelve recurrente, el SQL está a la vista para llevarlo a tu herramienta de BI.
+- **No reemplaza tu BI.** Un tablero aquí es un grupo de preguntas guardadas de una persona: no hay ETL, diseño libre ni informes para publicar. Para eso, el SQL está a la vista y lo llevas a tu herramienta de BI.
 - **No entrena modelos** con tus datos ni los envía a ningún proveedor más allá de lo que permita el nivel de privacidad configurado.
 - **No es multiempresa en v1.** Se instala en tu infraestructura (self-hosted). Un modo SaaS multiempresa queda fuera del alcance de v1. Integrarlo en tu propio producto sí está en el alcance: ver [INTEGRACION.md](INTEGRACION.md).
 

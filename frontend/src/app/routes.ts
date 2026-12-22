@@ -2,6 +2,7 @@ import {
   Bot,
   Database,
   FlaskConical,
+  LayoutDashboard,
   MessageSquare,
   Plug,
   ScrollText,
@@ -31,6 +32,14 @@ export const appRoutes: AppRoute[] = [
     titleKey: "route./chat.title",
     descriptionKey: "route./chat.desc",
     icon: MessageSquare,
+  },
+  {
+    path: "/tableros",
+    title: "Tableros",
+    description: "Aquí podrás ver juntas tus preguntas guardadas, con los datos de hoy.",
+    titleKey: "route./tableros.title",
+    descriptionKey: "route./tableros.desc",
+    icon: LayoutDashboard,
   },
   {
     path: "/modelo-semantico",

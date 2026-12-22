@@ -20,6 +20,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -256,6 +257,8 @@ class Conversation(Base):
         ForeignKey("datasource.id", ondelete="CASCADE"), index=True
     )
     title: Mapped[str] = mapped_column(String(255), default="")
+    # La abrió un panel de un tablero: no sale en la lista. Existe para la auditoría.
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     last_plan: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -341,6 +344,33 @@ class SavedQuestion(Base):
     name: Mapped[str] = mapped_column(String(255))
     plan: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Dashboard(Base):
+    """Preguntas guardadas que su dueño ve juntas. No guarda resultados."""
+
+    __tablename__ = "dashboard"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class DashboardItem(Base):
+    """Un panel: al borrar la pregunta guardada, sale de los tableros."""
+
+    __tablename__ = "dashboard_item"
+
+    dashboard_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("dashboard.id", ondelete="CASCADE"), primary_key=True
+    )
+    saved_question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("saved_question.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
 
 
 class EvalRun(Base):

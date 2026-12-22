@@ -116,7 +116,7 @@ Decisión en el [ADR 0012](adr/0012-quien-puede-ver-el-sql.md): cada rol del mod
 
 Implementados en `backend/app/security/limits.py`.
 
-- **Turnos por usuario:** `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` (20 por defecto) y `ASKYOURDATA_LIMIT_TURNS_PER_DAY` (500); `0` desactiva el límite. Al superarlo: 429 `rate_limited` con `Retry-After` y el tiempo de espera en el mensaje. Ventana deslizante en la base de la app: vale igual con una réplica o con varias. Se aplica al chat de la app y a `POST /chat`.
+- **Turnos por usuario:** `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` (20 por defecto) y `ASKYOURDATA_LIMIT_TURNS_PER_DAY` (500); `0` desactiva el límite. Al superarlo: 429 `rate_limited` con `Retry-After` y el tiempo de espera en el mensaje. Ventana deslizante en la base de la app: vale igual con una réplica o con varias. Se aplica al chat de la app y a `POST /chat`. Repetir una pregunta guardada no gasta IA: se cuenta aparte, con seis veces esos máximos.
 - **API keys:** `rate_limit_per_minute` (peticiones por minuto) y `monthly_budget_usd` de la key; 429 `rate_limited` / `budget_exceeded`.
 - **Presupuesto por proveedor:** `params.monthly_budget_usd` (USD al mes, UTC), medido con el costo de las consultas del mes. Al 80 % queda un aviso en administración (`budget_alerts`); al 100 % se usa el siguiente proveedor de la cadena de respaldo y, si no hay, 429 `budget_exceeded`.
 

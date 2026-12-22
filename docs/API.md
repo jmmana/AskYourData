@@ -137,6 +137,10 @@ Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_ke
 | `GET` | `/api/v1/saved-questions` | Preguntas guardadas del usuario ([detalle](#preguntas-guardadas)) |
 | `POST` | `/api/v1/saved-questions` | Guarda la pregunta de una respuesta propia: `{conversation_id, message_id, name}` |
 | `DELETE` | `/api/v1/saved-questions/{id}` | Eliminar |
+| `GET` | `/api/v1/dashboards` | Tableros del usuario ([detalle](#tableros)) |
+| `POST` | `/api/v1/dashboards` | Crea un tablero: `{name, question_ids}` |
+| `PATCH` | `/api/v1/dashboards/{id}` | Cambia `name` o `question_ids` (la lista completa, en orden) |
+| `DELETE` | `/api/v1/dashboards/{id}` | Eliminar; las preguntas guardadas se conservan |
 
 Cuerpo de `POST /api/v1/chat/stream`:
 
@@ -201,8 +205,16 @@ Guardan el **plan** que ya respondió una pregunta (o su SQL a la medida, ya rep
 - **No llama a la IA:** la respuesta sale de una plantilla, no hay análisis y funciona sin proveedor configurado. Si la consulta ya no es válida (por ejemplo, se quitó la métrica), termina con `error` en vez de intentar otra.
 - **Período al día:** `kind: "metric"` recalcula «este mes» en cada ejecución. `kind: "sql"` conserva las fechas escritas en la consulta.
 - **Permisos del momento:** el guardián y los filtros por rol se aplican de nuevo; guardar no conserva accesos.
-- Cada ejecución cuenta para el límite de turnos y queda en la auditoría.
+- Cada ejecución queda en la auditoría. Como no gasta IA, se cuenta aparte de los turnos del chat, con un máximo seis veces mayor ([límites](SEGURIDAD.md#límites-de-uso-y-presupuesto)).
 - Son de cada usuario (máximo 200) y solo con sesión: con API key o token del chat embebido responde **404** `saved_question_not_found`. Guardar una respuesta sin datos, o anterior a esta función, responde **409** `question_not_saveable`; repetirla con otra fuente, **409** `datasource_mismatch`.
+
+#### Tableros
+
+Un tablero es una lista ordenada de preguntas guardadas propias. No guarda resultados: la página ejecuta cada panel con `POST /chat`, `saved_question_id` e `in_history: false`.
+
+- **`in_history: false`** solo vale con `saved_question_id` y sin `conversation_id` (si no, **422**). El turno no sale en `GET /conversations` y su resultado no se guarda; el registro de auditoría sí.
+- Al eliminar una pregunta guardada, sale de los tableros. Una repetida en `question_ids` cuenta una vez.
+- Son de cada usuario: máximo 50 tableros (**409** `dashboard_limit`) de hasta 12 paneles. Uno ajeno o inexistente responde **404** `dashboard_not_found`; una pregunta ajena, **404** `saved_question_not_found`.
 
 ## Administración (M3)
 

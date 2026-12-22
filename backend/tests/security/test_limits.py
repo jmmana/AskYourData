@@ -24,6 +24,7 @@ from app.db.models import (
 from app.db.session import make_engine
 from app.integrations.api_keys import Principal
 from app.security.limits import (
+    SAVED_FACTOR,
     LimitError,
     UsageLimits,
     api_key_status,
@@ -253,3 +254,14 @@ def test_presupuesto_mensual_por_api_key(session: Session) -> None:
         check_api_key_budget(session, key)
     assert info.value.code == "budget_exceeded"
     check_api_key_budget(session, other)  # sin presupuesto: sin límite
+
+
+def test_las_guardadas_se_cuentan_aparte_con_un_maximo_mayor(session: Session) -> None:
+    ana, limits = _user_principal(), UsageLimits(turns_per_minute=1, turns_per_day=None)
+    for t in range(SAVED_FACTOR):
+        check_turn(session, ana, limits, saved=True, now=float(t))
+    with pytest.raises(LimitError):
+        check_turn(session, ana, limits, saved=True, now=7.0)
+    check_turn(session, ana, limits, now=8.0)
+    off = UsageLimits(turns_per_minute=None, turns_per_day=None)
+    check_turn(session, ana, off, saved=True, now=9.0)
