@@ -19,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - SDK de .NET (`AskYourData`, `net8.0`) en `sdks/dotnet/`, y publicación de los tres SDKs en beta con la misma versión y Trusted Publishing; las primeras betas son `askyourdata` `0.1.0b1` en PyPI y `@askyourdata/client` y `AskYourData` `0.1.0-beta.1` en npm y NuGet (`.github/workflows/publish-sdks.yml`, tags `sdk-v*`).
 
 - Las métricas aceptan `joins`: la llave foránea por la que se llega a una tabla con varios caminos posibles (#326).
+- La demo omnicanal se puede desglosar por los niveles superiores del catálogo (vista `catalogo`) y tiene la métrica «Valor vendido por producto» (#325). Quien ya la tenga cargada conserva su modelo y su base.
 
 ### Corregido
 

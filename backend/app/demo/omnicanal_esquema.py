@@ -8,7 +8,8 @@ Jerarquías de más de 3 niveles:
 
 - Geografía: regiones → ciudades → sucursales → facturas → factura_detalle → productos →
   categorias → categorias (padre): 7 saltos de llave foránea.
-- Catálogo: categorias se autorreferencia (`padre_id`) hasta 4 niveles.
+- Catálogo: categorias se autorreferencia (`padre_id`) hasta 4 niveles; la vista `catalogo` los
+  da en columnas.
 - Organización: empleados se autorreferencia (`jefe_id`).
 """
 
@@ -51,6 +52,20 @@ CREATE TABLE categorias (
     nombre    VARCHAR(60) NOT NULL,
     nivel     INTEGER     NOT NULL
 );
+
+-- Los 4 niveles del catálogo en columnas, para agrupar sin subir por `padre_id`.
+CREATE VIEW catalogo AS
+SELECT
+    linea.id          AS categoria_id,
+    principal.nombre  AS categoria_principal,
+    sub.nombre        AS subcategoria,
+    grupo.nombre      AS grupo,
+    linea.nombre      AS linea
+FROM categorias AS linea
+JOIN categorias AS grupo ON grupo.id = linea.padre_id
+JOIN categorias AS sub ON sub.id = grupo.padre_id
+JOIN categorias AS principal ON principal.id = sub.padre_id
+WHERE linea.nivel = 4;
 
 CREATE TABLE proveedores (
     id         INTEGER PRIMARY KEY,
@@ -223,6 +238,6 @@ TABLAS = (
 
 
 def crear_esquema(conn: sqlite3.Connection) -> None:
-    """Crea las 18 tablas y sus índices en una conexión SQLite (con llaves foráneas activas)."""
+    """Crea las 18 tablas, la vista `catalogo` y los índices en una conexión SQLite."""
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(DDL)
