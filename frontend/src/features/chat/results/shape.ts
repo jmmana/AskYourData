@@ -1,6 +1,6 @@
 import type { ResultData } from "../types";
 
-export type ViewKind = "kpi" | "line" | "bar" | "pie" | "area" | "table";
+export type ViewKind = "kpi" | "line" | "bar" | "pie" | "area" | "stacked" | "table";
 
 export interface ResultShape {
   /** Vista elegida automáticamente. */
@@ -116,6 +116,8 @@ export function detectShape(result: ResultData): ResultShape {
   // El gráfico usa una sola dimensión como eje: con dos o más (p. ej. sucursal y canal) mezclaría
   // filas distintas en la misma etiqueta. La tabla las muestra todas; los gráficos siguen a mano.
   const multiDimension = dimensions.length >= 2;
+  // Las barras apiladas solo tienen sentido con dos o más medidas que se puedan sumar en la misma barra.
+  const stacked: ViewKind[] = measureIndexes.length >= 2 ? ["stacked"] : [];
 
   if (isTimeColumn(result, labelIndex)) {
     return {
@@ -123,7 +125,7 @@ export function detectShape(result: ResultData): ResultShape {
       constants,
       timeAxis: true,
       auto: multiDimension ? "table" : "line",
-      available: ["line", "area", "bar", "table"],
+      available: ["line", "area", "bar", ...stacked, "table"],
       labelIndex,
       measureIndexes,
     };
@@ -134,7 +136,7 @@ export function detectShape(result: ResultData): ResultShape {
       ...base,
       constants,
       auto: multiDimension ? "table" : "bar",
-      available: ["bar", "pie", "line", "area", "table"],
+      available: ["bar", ...stacked, "pie", "line", "area", "table"],
       labelIndex,
       measureIndexes,
     };

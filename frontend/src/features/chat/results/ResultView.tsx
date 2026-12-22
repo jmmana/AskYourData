@@ -35,6 +35,7 @@ const VIEW_LABEL: Record<ViewKind, { key: TranslationKey; icon: ReactNode }> = {
   bar: { key: "chat.view.bar", icon: <BarChart3 aria-hidden className="size-4" /> },
   pie: { key: "chat.view.pie", icon: <PieIcon aria-hidden className="size-4" /> },
   area: { key: "chat.view.area", icon: <AreaIcon aria-hidden className="size-4" /> },
+  stacked: { key: "chat.view.stacked", icon: <BarChart3 aria-hidden className="size-4" /> },
   table: { key: "chat.view.table", icon: <Table2 aria-hidden className="size-4" /> },
 };
 
@@ -148,7 +149,7 @@ export function ResultView({
           )}
         </div>
       )}
-      {(view === "line" || view === "bar" || view === "pie" || view === "area") && (
+      {(view === "line" || view === "bar" || view === "pie" || view === "area" || view === "stacked") && (
         <Suspense
           fallback={<div role="status" aria-label={t("chat.loadingChart")} className="h-72" />}
         >
