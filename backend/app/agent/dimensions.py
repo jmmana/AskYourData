@@ -176,6 +176,23 @@ def level_as_filter(
     return None
 
 
+def unknown_breakdown(catalog: Catalog, metrics: Sequence[Metric], question: str) -> Metric | None:
+    """La métrica de «ventas por color», si es una sola y el modelo no tiene nada llamado «color».
+
+    La IA a veces responde que no se puede, sin decir qué desgloses sí hay.
+    """
+    words = tokens(question)
+    named = [m for m in metrics if any(mentions(words, term) for term in _metric_terms(m))]
+    if len(named) != 1:
+        return None
+    known = list(_metric_terms(named[0]))
+    for dimension in named[0].dimensions:
+        if (found := catalog.find_column(named[0], dimension)) is not None:
+            table, column = found
+            known += [column.name, *column.synonyms, table.name, *table.synonyms]
+    return named[0] if _asks_unknown_breakdown(question, known) else None
+
+
 def unrequested_dimensions(
     catalog: Catalog,
     metric_name: str,

@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Cambiado
+
+- «¿Cuál es el producto más caro?» muestra también el precio. Vale para cualquier consulta a la medida que elige las primeras filas por una cifra o una fecha.
+
+### Corregido
+
+- Una consulta a la medida que olvida el período de la pregunta o usa otro año («en octubre» con fechas de 2025) se corrige antes de ejecutarla.
+- «Ventas por gerente regional» desglosa por esas personas: el programa cuenta en la base los niveles de la jerarquía, que la IA contaba mal. Si la IA propone de entrada una consulta a la medida, todavía puede fallar.
+- «Ventas por color» ofrece los desgloses disponibles en vez de decir solo que no se puede.
+
 ## [1.1.1] - 2026-12-22
 
 Menos cifras falsas en las preguntas difíciles. Con `gemma4:31b`, la demo omnicanal acierta 88 y 86 de 90 preguntas en dos corridas (97,8 % y 95,6 %; la 1.1.0, 80 y 83). «Ventas» sigue igual: 139 de 143 en las dos.

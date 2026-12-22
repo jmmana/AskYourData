@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.agent.dimensions import level_as_filter, unrequested_dimensions
+from app.agent.dimensions import level_as_filter, unknown_breakdown, unrequested_dimensions
 from app.engine.catalog import Catalog, PlanFilter
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
@@ -98,3 +98,18 @@ def test_un_filtro_de_verdad_no_es_un_desglose(
     model: SemanticModel, field: str, value: str, question: str
 ) -> None:
     assert level_as_filter(model, [PlanFilter(field, "=", value)], question) is None
+
+
+def test_ventas_por_color_nombra_la_metrica_que_si_existe(catalog: Catalog) -> None:
+    found = unknown_breakdown(catalog, catalog.metrics, "Ventas por color el mes pasado")
+
+    assert found is not None and found.name == "ventas_netas"
+
+
+@pytest.mark.parametrize(
+    "question", ["Ventas por canal", "Escríbeme un poema por favor", "¿Cuánto gana Ana por hora?"]
+)
+def test_sin_un_desglose_desconocido_no_hay_nada_que_ofrecer(
+    catalog: Catalog, question: str
+) -> None:
+    assert unknown_breakdown(catalog, catalog.metrics, question) is None
