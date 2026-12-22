@@ -1,7 +1,7 @@
 # =============================================================================
 # AskYourData · Modelo semántico de ejemplo: «Comercio omnicanal»
 #
-# Describe las 18 tablas del dataset ampliado (docs/DEMO_OMNICANAL.md, ADR 0011).
+# Describe las 18 tablas y la vista `catalogo` del dataset ampliado (docs/DEMO_OMNICANAL.md, ADR 0011).
 # Es un modelo aparte de «Ventas» (examples/ventas/): no lo reemplaza.
 # Se valida contra el esquema real que genera la semilla en
 # backend/tests/semantic/test_omnicanal_modelo.py.
@@ -26,7 +26,7 @@ business_context: |
     * Geografía y venta: regiones → ciudades → sucursales → facturas →
       factura_detalle → productos → categorias → categorias (padre).
     * Catálogo: categorias se autorreferencia con padre_id y tiene 4 niveles
-      (columna `nivel`: 1 = raíz, 4 = línea).
+      (columna `nivel`: 1 = raíz, 4 = línea). Para agrupar o filtrar por un nivel usa `catalogo`.
     * Organización: empleados se autorreferencia con jefe_id (4 niveles).
     * Logística: ciudades → sucursales → bodegas → inventario.
   - Cuando digan «la tienda de una ciudad» puede haber varias: pregunta cuál.
@@ -89,6 +89,16 @@ tables:
       - { name: padre_id, type: integer,     role: id, description: "Categoría superior; vacío en las raíces." }
       - { name: nombre,   type: varchar(60), role: dimension, synonyms: [categoría, línea, familia] }
       - { name: nivel,    type: integer,     role: dimension, description: "Profundidad en el árbol (1 raíz, 4 línea).", sample_values: [1, 2, 3, 4] }
+
+  - name: catalogo
+    description: Los 4 niveles de la categoría de cada producto, en columnas. Úsala para agrupar o filtrar por nivel.
+    synonyms: [niveles del catálogo, jerarquía de categorías]
+    columns:
+      - { name: categoria_id,        type: integer,     role: id }
+      - { name: categoria_principal, type: varchar(60), role: dimension, description: "Nivel 1, la raíz del catálogo.", synonyms: [categoría principal, categoría raíz, departamento, top-level category], sample_values: [Tecnología, Hogar, Moda] }
+      - { name: subcategoria,        type: varchar(60), role: dimension, description: "Nivel 2.", synonyms: [subcategoría, segundo nivel] }
+      - { name: grupo,               type: varchar(60), role: dimension, description: "Nivel 3.", synonyms: [tercer nivel] }
+      - { name: linea,               type: varchar(60), role: dimension, description: "Nivel 4, el más detallado.", synonyms: [línea, línea de producto] }
 
   - name: proveedores
     description: Empresas que surten los productos.
@@ -264,6 +274,7 @@ relationships:
   - { from: categorias.padre_id,                 to: categorias.id }
   - { from: proveedores.ciudad_id,               to: ciudades.id }
   - { from: productos.categoria_id,              to: categorias.id }
+  - { from: productos.categoria_id,              to: catalogo.categoria_id }
   - { from: productos.proveedor_id,              to: proveedores.id }
   - { from: clientes.ciudad_id,                  to: ciudades.id }
   - { from: empleados.sucursal_id,               to: sucursales.id }
@@ -364,7 +375,19 @@ metrics:
     filters: ["facturas.estado = 'PAGADA'"]
     format: integer
     joins: [sucursales.ciudad_id]
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
+
+  - name: valor_vendido
+    label: Valor vendido por producto
+    description: Valor de las líneas de facturas pagadas. Para ver ventas por producto, marca, categoría o nivel del catálogo; el total de la factura es «Ventas netas».
+    synonyms: [ventas por producto, ventas por categoría, ventas por marca]
+    table: factura_detalle
+    expression: SUM(total_linea)
+    time_column: facturas.fecha
+    filters: ["facturas.estado = 'PAGADA'"]
+    format: currency
+    joins: [sucursales.ciudad_id]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: margen_bruto
     label: Margen bruto
@@ -376,7 +399,7 @@ metrics:
     filters: ["facturas.estado = 'PAGADA'"]
     format: currency
     joins: [sucursales.ciudad_id]
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: margen_porcentual
     label: Margen bruto porcentual
@@ -389,7 +412,7 @@ metrics:
     format: percent
     additive: false
     joins: [sucursales.ciudad_id]
-    dimensions: [productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.marca, categorias.nombre, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: valor_devuelto
     label: Valor devuelto
@@ -400,7 +423,7 @@ metrics:
     time_column: fecha
     format: currency
     joins: [sucursales.ciudad_id]
-    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, facturas.canal, ciudades.nombre, regiones.nombre]
 
   - name: unidades_devueltas
     label: Unidades devueltas
@@ -410,7 +433,7 @@ metrics:
     time_column: fecha
     format: integer
     joins: [sucursales.ciudad_id]
-    dimensions: [devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, devoluciones.motivo, productos.nombre, productos.marca, sucursales.nombre, ciudades.nombre, regiones.nombre]
 
   - name: recaudo
     label: Recaudo
@@ -432,7 +455,7 @@ metrics:
     time_column: fecha
     filters: ["tipo = 'SALIDA'"]
     format: integer
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
 
   - name: entradas_inventario
     label: Entradas de inventario
@@ -443,7 +466,7 @@ metrics:
     time_column: fecha
     filters: ["tipo = 'ENTRADA'"]
     format: integer
-    dimensions: [productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, categorias.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
 
   - name: meta_ventas
     label: Meta de ventas
