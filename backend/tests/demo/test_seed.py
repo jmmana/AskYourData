@@ -102,8 +102,12 @@ def test_ventas_diarias_coinciden_con_facturas_pagadas(conn: sqlite3.Connection)
     esperado = conn.execute(
         """
         SELECT f.fecha, f.sucursal_id, f.canal, SUM(f.total), COUNT(*),
-               SUM((SELECT SUM(d.cantidad) FROM factura_detalle d WHERE d.factura_id = f.id))
-        FROM facturas f WHERE f.estado = 'PAGADA'
+               SUM(d.unidades)
+        FROM facturas f
+        LEFT JOIN (
+            SELECT factura_id, SUM(cantidad) AS unidades FROM factura_detalle GROUP BY factura_id
+        ) d ON d.factura_id = f.id
+        WHERE f.estado = 'PAGADA'
         GROUP BY f.fecha, f.sucursal_id, f.canal ORDER BY 1, 2, 3
         """
     ).fetchall()
@@ -117,8 +121,11 @@ def test_ventas_mensuales_coinciden_y_excluyen_mes_en_curso(conn: sqlite3.Connec
     esperado = conn.execute(
         """
         SELECT SUBSTR(f.fecha, 1, 7) || '-01', f.sucursal_id, SUM(f.total), COUNT(*),
-               SUM((SELECT SUM(d.cantidad) FROM factura_detalle d WHERE d.factura_id = f.id))
+               SUM(d.unidades)
         FROM facturas f
+        LEFT JOIN (
+            SELECT factura_id, SUM(cantidad) AS unidades FROM factura_detalle GROUP BY factura_id
+        ) d ON d.factura_id = f.id
         WHERE f.estado = 'PAGADA' AND SUBSTR(f.fecha, 1, 7) || '-01' < ?
         GROUP BY 1, 2 ORDER BY 1, 2
         """,
