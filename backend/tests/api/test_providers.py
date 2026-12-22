@@ -275,3 +275,16 @@ def test_probar_sin_guardar_rechaza_params(client: TestClient) -> None:
         json={"kind": "fake", "model": "m", "params": {"api_base": "http://169.254.169.254"}},
     )
     assert respuesta.status_code == 422
+
+
+def test_un_usuario_normal_no_ve_la_configuracion_de_los_proveedores(client: TestClient) -> None:
+    creado = _crear(client, params={"monthly_budget_usd": 5})
+    como_admin = client.get("/api/v1/providers").json()
+    assert como_admin == [creado]
+    assert creado["secrets"]
+
+    app: Any = client.app
+    app.dependency_overrides[get_current_user] = lambda: User(email="u@b.co", is_admin=False)
+    [visto] = client.get("/api/v1/providers").json()
+
+    assert visto == {**creado, "config": {}, "secrets": {}, "params": {}}
