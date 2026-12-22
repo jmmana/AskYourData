@@ -1,7 +1,8 @@
 replicaCount: 1
 
 image:
-  repository: ghcr.io/jmmana/askyourdata
+  # No hay imagen publicada: constrúyela, súbela a tu registro y pon aquí su ruta.
+  repository: askyourdata
   pullPolicy: IfNotPresent
   tag: ""
 

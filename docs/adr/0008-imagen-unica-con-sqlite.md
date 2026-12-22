@@ -11,19 +11,22 @@ La base de datos propia de AskYourData guarda poco y se escribe poco: configurac
 
 ## Decisión
 
-1. **Una sola imagen** `ghcr.io/jmmana/askyourdata`, construida con un `Dockerfile` multietapa en la raíz del repositorio. La etapa de Node construye la interfaz con pnpm; la imagen final es Python 3.12 y FastAPI sirve la interfaz en `/`, la API en `/api/v1` y el script del chat embebido. Las rutas de la interfaz devuelven `index.html`; una ruta `/api/...` desconocida devuelve 404 en JSON.
+1. **Una sola imagen** `askyourdata`, construida con un `Dockerfile` multietapa en la raíz del repositorio. La etapa de Node construye la interfaz con pnpm; la imagen final es Python 3.12 y FastAPI sirve la interfaz en `/`, la API en `/api/v1` y el script del chat embebido. Las rutas de la interfaz devuelven `index.html`; una ruta `/api/...` desconocida devuelve 404 en JSON.
 2. **SQLite por defecto** en `/data/askyourdata.db` (`ASKYOURDATA_DATABASE_URL=sqlite:////data/askyourdata.db`), con modo WAL y claves foráneas activas. `/data` es un volumen: ahí viven la base, la demo de ventas y, si no defines `ASKYOURDATA_SECRET_KEY`, la llave de cifrado que la imagen genera en el primer arranque (`/data/secret.key`, permisos 600).
 3. **PostgreSQL es opcional:** basta cambiar `ASKYOURDATA_DATABASE_URL`. Se recomienda cuando haya más de una réplica o mucha concurrencia de escritura. Las migraciones de Alembic se prueban en ambos motores.
 4. **Ollama sigue aparte**, como perfil opcional `local-ai` de `docker-compose.yml`, igual que `postgres`.
 5. Al arrancar, la imagen aplica las migraciones y genera la demo si no existe; corre con un usuario sin privilegios y declara un `HEALTHCHECK` a `/api/v1/health`.
 
 ```bash
-docker run -p 8080:8080 -v askyourdata:/data -e ANTHROPIC_API_KEY=… ghcr.io/jmmana/askyourdata
+docker build -t askyourdata .
+docker run -p 8080:8080 -v askyourdata:/data -e ANTHROPIC_API_KEY=… askyourdata
 ```
+
+**Actualización (2026-12-22):** desde la v1.0.0 la imagen no se publica en ningún registro. Se construye desde el repositorio, con `docker compose up --build` o `docker build`. Quien despliegue con Helm la sube a su propio registro.
 
 ## Consecuencias
 
-- ✅ Probar AskYourData es un `docker run`. No hay contraseñas de base ni servicios que esperar.
+- ✅ Probar AskYourData es un `docker compose up --build`. No hay contraseñas de base ni servicios que esperar.
 - ✅ Integrar sin interfaz usa la misma imagen; no hay que elegir entre `askyourdata-api` y `askyourdata-web`.
 - ✅ Sin nginx no hace falta apagar el buffering para SSE: uvicorn entrega los eventos directamente.
 - ✅ Respaldar una instalación es copiar el volumen `/data`.
