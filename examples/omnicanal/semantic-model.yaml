@@ -148,7 +148,7 @@ tables:
       - { name: sucursal_id,   type: integer,      role: id }
       - { name: jefe_id,       type: integer,      role: id, description: "Jefe directo; vacío en la cabeza de la organización." }
       - { name: nombre,        type: varchar(120), role: dimension, synonyms: [empleado, vendedor, asesor] }
-      - { name: cargo,         type: varchar(40),  role: dimension, synonyms: [puesto, rol laboral], sample_values: [Director comercial, Gerente regional, Gerente de sucursal, Asesor de ventas] }
+      - { name: cargo,         type: varchar(40),  role: dimension, description: "Nivel de la persona en la organización.", synonyms: [puesto, rol laboral], sample_values: [Director comercial, Gerente regional, Gerente de sucursal, Asesor de ventas] }
       - { name: fecha_ingreso, type: date,         role: time, description: "Fecha de vinculación." }
 
   - name: medios_pago
@@ -298,7 +298,8 @@ metrics:
   - name: ventas_netas
     label: Ventas netas
     description: Total cobrado en facturas pagadas, con IVA.
-    synonyms: [ventas, cuánto vendí, facturación, ingresos]
+    # «Facturé» también está en «Ventas sin IVA»: como puede ser cualquiera de las dos, se pregunta.
+    synonyms: [ventas, cuánto vendí, ingresos, facturación, facturé, facturamos, facturado]
     table: facturas
     expression: SUM(total)
     time_column: fecha
@@ -309,7 +310,8 @@ metrics:
 
   - name: ventas_sin_iva
     label: Ventas sin IVA
-    synonyms: [base gravable, ventas antes de impuestos]
+    description: Valor facturado antes de IVA, en facturas pagadas.
+    synonyms: [base gravable, ventas antes de impuestos, facturación, facturé, facturamos, facturado]
     table: facturas
     expression: SUM(subtotal)
     time_column: fecha

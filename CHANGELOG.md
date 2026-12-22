@@ -8,6 +8,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 - Valorar cada respuesta del chat con 👍 o 👎 y contar qué falló. Quien administra lo ve, filtra y exporta desde la auditoría. Añade la migración `0011`.
 
+### Cambiado
+
+- Si la pregunta usa una palabra que el modelo declara en dos métricas («¿cuánto facturé?»), el agente pregunta cuál en vez de elegir una. Se activa solo con sinónimos repetidos en el modelo semántico.
+- Si piden un desglose que la métrica no admite, pero la columna existe, el agente intenta responder con SQL antes de preguntar.
+- Un valor que la IA puso en la columna equivocada («mayoristas» como segmento en vez de canal) se busca en las demás dimensiones de la métrica antes de preguntar.
+
 ## [1.0.1] - 2026-12-22
 
 Correcciones de la v1.0.0. **Efecto al actualizar:** quien pase de 20 turnos por minuto o 500 al día desde la app verá un rechazo. Se ajusta con `ASKYOURDATA_LIMIT_TURNS_PER_MINUTE` y `ASKYOURDATA_LIMIT_TURNS_PER_DAY`; `0` lo desactiva.
