@@ -102,6 +102,13 @@ def explain_followup(prev: Plan, new: Plan) -> Plan:
     return new.model_copy(update={"reasoning": f"{new.reasoning.strip()} {note}".strip()})
 
 
+def current_date(model: SemanticModel, now: datetime) -> str:
+    """Fecha de `now` en la zona horaria del modelo, como se la decimos a la IA."""
+    zone = _zone(model.settings.timezone)
+    local = now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)
+    return f"{_WEEKDAYS[local.weekday()]} {local.date().isoformat()}"
+
+
 def render_prompt(
     model: SemanticModel,
     question: str,
@@ -114,15 +121,12 @@ def render_prompt(
     max_context_tokens: int | None = None,
 ) -> str:
     """Prompt del sistema: instrucciones, contexto semántico, fecha, historial y último plan."""
-    tz_name = model.settings.timezone
-    zone = _zone(tz_name)
-    local = now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)
     values = {
         "contexto_semantico": build_context(
             model, question, privacy=privacy, role=role, max_tokens=max_context_tokens
         ),
-        "fecha_actual": f"{_WEEKDAYS[local.weekday()]} {local.date().isoformat()}",
-        "zona_horaria": tz_name,
+        "fecha_actual": current_date(model, now),
+        "zona_horaria": model.settings.timezone,
         "historial": _history_text(history or []),
         "ultimo_plan": (
             escape_data(json.dumps(last_plan.model_dump(), ensure_ascii=False))
