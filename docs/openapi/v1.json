@@ -2428,7 +2428,7 @@
           },
           "tables": {
             "items": {
-              "$ref": "#/components/schemas/Table"
+              "$ref": "#/components/schemas/TableStructure"
             },
             "title": "Tables",
             "type": "array"
@@ -3634,22 +3634,10 @@
         "title": "Suggestion",
         "type": "object"
       },
-      "Table": {
+      "TableStructure": {
         "additionalProperties": false,
+        "description": "Lo que se sabe de una tabla al leer la base; es también la respuesta de introspección.",
         "properties": {
-          "color": {
-            "anyOf": [
-              {
-                "maxLength": 32,
-                "pattern": "^[A-Za-z0-9_-]+$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color"
-          },
           "columns": {
             "default": [],
             "items": {
@@ -3705,7 +3693,7 @@
         "required": [
           "name"
         ],
-        "title": "Table",
+        "title": "TableStructure",
         "type": "object"
       },
       "TestError": {

@@ -515,10 +515,11 @@ class Relationship(BaseModel):
     to: str
 
 
-class Table(BaseModel):
+class TableStructure(BaseModel):
+    """Lo que se sabe de una tabla al leer la base; es también la respuesta de introspección."""
+
     model_config = ConfigDict(populate_by_name=True)
 
-    color: str | None = None
     columns: list[Column] = Field(default_factory=lambda: [])
     description: str | None = None
     name: str
@@ -539,7 +540,7 @@ class IntrospectPreview(BaseModel):
 
     relationships: list[Relationship]
     schemas: list[str]
-    tables: list[Table]
+    tables: list[TableStructure]
     warnings: list[IssueOut]
 
 
@@ -883,7 +884,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, Table, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, ReplyCreate, RoutingIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -957,7 +958,7 @@ __all__ = [
     "SuggestRequest",
     "SuggestedMetric",
     "Suggestion",
-    "Table",
+    "TableStructure",
     "TestError",
     "TestResult",
     "ThreadOut",

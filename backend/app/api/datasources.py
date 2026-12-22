@@ -31,7 +31,7 @@ from app.security.auth import require_admin
 from app.security.crypto import SecretKeyError, decrypt, encrypt, get_cipher
 from app.semantic.auto import AutoModelError, ensure_published_model
 from app.semantic.introspect import MAX_TABLES, TooManyTablesError, introspect
-from app.semantic.schema import Relationship, Table
+from app.semantic.schema import Relationship, TableStructure
 
 router = APIRouter(prefix="/datasources", tags=["fuentes de datos"])
 # Ver la lista basta con sesión; crear, cambiar, borrar y probar es administración (API.md).
@@ -143,7 +143,7 @@ class IssueOut(BaseModel):
 
 class IntrospectPreview(BaseModel):
     schemas: list[str]
-    tables: list[Table]
+    tables: list[TableStructure]
     relationships: list[Relationship]
     warnings: list[IssueOut]
 
@@ -341,7 +341,7 @@ def introspect_datasource(
         raise ApiError(502, f"introspection_{failure.kind}", failure.message) from exc
     return IntrospectPreview(
         schemas=found.schemas,
-        tables=found.tables,
+        tables=[*found.tables],
         relationships=found.relationships,
         warnings=[IssueOut(path=i.path, message=i.message) for i in found.warnings],
     )
