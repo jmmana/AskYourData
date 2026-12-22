@@ -41,7 +41,7 @@ from app.agent.clarify import (
     trailing_clarifications,
 )
 from app.agent.dimensions import unrequested_dimensions
-from app.agent.entities import EntityQuestion, resolve_filters
+from app.agent.entities import EntityQuestion, resolve_filters, single_entity_field
 from app.agent.events import (
     Analysis,
     AnalysisDelta,
@@ -763,6 +763,7 @@ class Orchestrator:
             if self.datasource.execute and verified.filters:
                 hidden = catalog.hidden_dimensions(verified.metric, self.role)
                 others = [d for d in verified.metric.dimensions if d not in hidden]
+                verified = self._single_entities(plan, verified, question, others)
                 found = resolve_filters(self.model, verified.filters, self._search_values, others)
                 verified = replace(verified, filters=found)
             return verified
@@ -785,6 +786,23 @@ class Orchestrator:
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
         except CatalogError as exc:
             raise _Fail("verify", "invalid_plan", exc.message) from exc
+
+    def _single_entities(
+        self, plan: Plan, verified: VerifiedPlan, question: str, others: list[str]
+    ) -> VerifiedPlan:
+        """«La tienda de Bogotá» filtra por tienda aunque la IA haya filtrado por ciudad.
+
+        También cambia el plan: es el que se retoma cuando la persona elige cuál.
+        """
+        free = [d for d in others if d not in verified.dimensions]
+        filters = list(verified.filters)
+        for i, item in enumerate(filters):
+            field = single_entity_field(self.model, item, question, free, self._search_values)
+            if field is not None:
+                filters[i] = PlanFilter(field, "contains", item.value)
+                changed = {"field": field, "op": "contains"}
+                plan.filters[i] = plan.filters[i].model_copy(update=changed)
+        return replace(verified, filters=tuple(filters))
 
     def _check_ambiguous(
         self, catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
