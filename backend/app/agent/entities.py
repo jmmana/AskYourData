@@ -41,7 +41,7 @@ class EntityQuestion(Exception):
         self.question = question
 
 
-def _text_column(model: SemanticModel, field: str) -> Column | None:
+def text_column(model: SemanticModel, field: str) -> Column | None:
     table_name, _, column_name = field.rpartition(".")
     table = next((t for t in model.tables if t.name == table_name), None)
     column = next((c for c in table.columns if c.name == column_name), None) if table else None
@@ -107,7 +107,7 @@ def _same_words(value: str, term: str) -> bool:
     return len(left) == len(right) > 0 and all(a & b for a, b in zip(left, right, strict=True))
 
 
-def _equal_values(field: str, term: str, run: Runner) -> list[str]:
+def equal_values(field: str, term: str, run: Runner) -> list[str]:
     """Valores de `field` iguales a `term`, también si uno está en singular y el otro en plural."""
     found: dict[str, None] = {}
     for text in dict.fromkeys([term, *_singulars(term)]):
@@ -124,14 +124,14 @@ def _relocate(
     model: SemanticModel, item: PlanFilter, term: str, others: Sequence[str], run: Runner
 ) -> PlanFilter | None:
     """El filtro con el valor real, en su columna o en la única otra que lo tiene."""
-    own = _equal_values(item.field, term, run)
+    own = equal_values(item.field, term, run)
     if own:
         return PlanFilter(item.field, "=", own[0]) if len(own) == 1 else None
     hits = [
         PlanFilter(field, "=", value)
         for field in others
-        if field != item.field and _text_column(model, field) is not None
-        for value in _equal_values(field, term, run)
+        if field != item.field and text_column(model, field) is not None
+        for value in equal_values(field, term, run)
     ]
     return hits[0] if len(hits) == 1 else None
 
@@ -175,7 +175,7 @@ def single_entity_field(
     ):
         return None
     for field in others:
-        column = _text_column(model, field)
+        column = text_column(model, field)
         if field == item.field or column is None:
             continue
         named = any(
@@ -210,7 +210,7 @@ def resolve_filters(
     resolved: list[PlanFilter] = []
     for item in filters:
         term = item.value.strip() if isinstance(item.value, str) else ""
-        column = _text_column(model, item.field)
+        column = text_column(model, item.field)
         if item.op not in ("=", "contains") or not term or column is None:
             resolved.append(item)
             continue

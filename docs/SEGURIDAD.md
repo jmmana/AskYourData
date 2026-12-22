@@ -65,7 +65,13 @@ Reglas:
 6. **Límite de filas** aplicado o reducido al máximo de la fuente, y **tiempo máximo** de ejecución.
 7. Se **regenera** el SQL desde el árbol en el dialecto de la fuente: lo que se ejecuta es exactamente lo que se validó.
 
-Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite. En el SQL que escribe la IA también se rechaza sumar o contar un valor que una unión de uno a muchos repite, como `SUM(facturas.total)` con las líneas de la factura unidas.
+Además, por exactitud y no por seguridad, se rechaza una consulta que cruza tablas sin una condición que las relacione (`JOIN b ON 1 = 1`): multiplicaría las filas y daría una cifra falsa. Cruzar con un subtotal de una sola fila sí se permite. En el SQL que escribe la IA también se rechaza sumar o contar un valor que una unión de uno a muchos repite, como `SUM(facturas.total)` con las líneas de la factura unidas. Lo mismo pasa si une identificadores que el modelo relaciona con cosas distintas (`producto_id = categoria_id`).
+
+Antes de ejecutar el SQL de la IA se corrigen, sin otra llamada, tres detalles que darían una cifra falsa. El resultado pasa otra vez por el guardián:
+
+- un texto que no existe se cambia por el único valor igual salvo tildes, mayúsculas o plural. Lo busca una consulta con los permisos del rol, máximo cinco por pregunta, y el valor leído no se envía a la IA para reparar;
+- `CURRENT_DATE` y el `'now'` de SQLite pasan a ser el día en la zona horaria del modelo;
+- la división entre dos agregados enteros conserva los decimales (SQLite, PostgreSQL y SQL Server).
 
 ### Filtro por rol
 
