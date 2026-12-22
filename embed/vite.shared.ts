@@ -27,6 +27,13 @@ function resolveFromEmbed(): Plugin {
 export const sharedConfig = {
   plugins: [resolveFromEmbed(), react(), tailwindcss()],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("../frontend/src", import.meta.url)) },
+    alias: [
+      // El embed no empaqueta WarUI: el visor de WarUI se sustituye por un módulo vacío.
+      {
+        find: "@/components/ui/code-viewer-warui",
+        replacement: fileURLToPath(new URL("./src/no-warui-code-viewer.ts", import.meta.url)),
+      },
+      { find: "@", replacement: fileURLToPath(new URL("../frontend/src", import.meta.url)) },
+    ],
   },
 };
