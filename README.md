@@ -34,7 +34,7 @@ AskYourData is an AI chat that **reasons about your question, asks for what is m
 </div>
 
 > [!NOTE]
-> **v0.1.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. The Docker image under the new name `ghcr.io/jmmana/askyourdata` appears with the next `v*` release; until then, build it from this repository ([quick start](#try-it-in-60-seconds)). The documentation in [`docs/`](docs/README.md) is written in Spanish.
+> **v1.0.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
 
 ## Why it exists
 
@@ -69,7 +69,7 @@ curl -s http://localhost:8080/api/v1/health
 ```
 
 ```json
-{"status":"ok","version":"0.1.0"}
+{"status":"ok","version":"1.0.0"}
 ```
 
 Open <http://localhost:8080> and sign in with that email and password. On first use, as the administrator, you will see **"Load sample data?"**: pick **Ventas (demo)** (7 tables) or **Comercio omnicanal (demo)** (18 tables) and press load. It takes a few seconds, uses no internet (the fictional data is generated on your server) and creates the data source with its semantic model and roles. Prefer scripts or an unattended deploy? Run `POST /api/v1/demos/omnicanal` or set `ASKYOURDATA_DEMO=true|ventas|omnicanal` in `.env` (empty = no demo). To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*. The SDKs do not include the demo: it lives in the server image. More: [demo guide](docs/DEMO.md) (in Spanish).
@@ -131,11 +131,11 @@ The demo data and the model's wording are Spanish, so the answer is too. The exa
 | 🧩 | **Embeddable chat** `<askyourdata-chat>` and React package, with short-lived session tokens | [`embed/`](embed), [integration](docs/INTEGRACION.md) | stable |
 | 📦 | **One container** with SQLite, plus Compose profiles and a Helm chart (tested on `kind`) | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`deploy/helm`](deploy/helm) | stable |
 | 📝 | **Rich answers**: a written analysis with facts checked against the data (off by default, `datasource.analysis`), a downloadable table (CSV, XLSX) and a SQL viewer | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (analysis switch off by default) |
-| 👁️ | **Who can see the SQL** is decided per role and enforced in the backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | stable (editing UI pending, [#298](https://github.com/jmmana/AskYourData/issues/298)) |
+| 👁️ | **Who can see the SQL** is decided per role and enforced in the backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | stable |
 | 🧰 | **Client SDKs** for Python, TypeScript and .NET: chat, typed SSE streaming, embed session tokens | [`sdks/`](sdks/README.md) | experimental (beta) |
 | 🗺️ | **Model diagrams, notes and comments** on the semantic model | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API merged, interface in progress) |
 
-*Stable* means shipped in [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) and covered by tests in CI. *Experimental* means beta or still being built; expect changes.
+*Stable* means shipped in [v1.0.0](https://github.com/jmmana/AskYourData/releases/tag/v1.0.0) and covered by tests in CI. *Experimental* means beta or still being built; expect changes.
 
 ## What it guarantees
 
@@ -336,17 +336,17 @@ The Python package needs `"httpx<1"` for now: pip's `--pre` also accepts `httpx 
 
 ## Project status
 
-AskYourData is in **active development**. [v0.1.0](https://github.com/jmmana/AskYourData/releases/tag/v0.1.0) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 18-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
+AskYourData is in **active development**. [v1.0.0](https://github.com/jmmana/AskYourData/releases/tag/v1.0.0) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 18-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
 
 | Milestone | Delivers | State |
 |---|---|---|
 | [**M0 · Foundations**](https://github.com/jmmana/AskYourData/milestone/1) | Backend and frontend that build, CI, single image with SQLite, app database, validated config, demo dataset | closed |
 | [**M1 · MVP "How much did I sell?"**](https://github.com/jmmana/AskYourData/milestone/2) | Semantic model, query engine, agent with clarifications, chat with visible reasoning | closed (v0.1.0) |
 | [**M2 · Any AI**](https://github.com/jmmana/AskYourData/milestone/3) | Full provider hub, per-task routing with fallback | closed |
-| [**M3 · Enterprise ready**](https://github.com/jmmana/AskYourData/milestone/4) | Login and roles, audit, privacy levels, API keys, embeddable chat, SDKs | 3 open: the integration epic [#82](https://github.com/jmmana/AskYourData/issues/82), the SDKs [#90](https://github.com/jmmana/AskYourData/issues/90), the host-app guide [#91](https://github.com/jmmana/AskYourData/issues/91) |
-| [**M4 · Measurable quality**](https://github.com/jmmana/AskYourData/milestone/5) | Evaluation set, observability, multi-engine tests, v1.0 | 2 open: [#9](https://github.com/jmmana/AskYourData/issues/9), the v1.0.0 checklist [#81](https://github.com/jmmana/AskYourData/issues/81) |
+| [**M3 · Enterprise ready**](https://github.com/jmmana/AskYourData/milestone/4) | Login and roles, audit, privacy levels, API keys, embeddable chat, SDKs | closed |
+| [**M4 · Measurable quality**](https://github.com/jmmana/AskYourData/milestone/5) | Evaluation set, observability, multi-engine tests, v1.0 | closed (v1.0.0) |
 
-**What is next:** the v1.0.0 checklist ([#81](https://github.com/jmmana/AskYourData/issues/81)), publishing the container image under the new name with the next `v*` release, editing `can_view_sql` from the interface ([#298](https://github.com/jmmana/AskYourData/issues/298)), the model diagrams interface ([#227](https://github.com/jmmana/AskYourData/issues/227)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
+**What is next:** the model diagrams interface, raising accuracy further ([#325](https://github.com/jmmana/AskYourData/issues/325)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
 
 ### Tests
 

@@ -4,6 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-22
+
+Primera versión estable. Con el modelo recomendado (`gemma4:31b`) responde bien el 93 % de las 141 preguntas de la demo «Ventas» y el 91 a 92 % de las 90 del comercio omnicanal ([detalle](https://github.com/jmmana/AskYourData/blob/main/docs/PROVEEDORES_IA.md#modelo-recomendado)).
+
+**Si usas la v0.1.0 con usuarios que no son administradores, actualiza:** podían cambiar los proveedores de IA desde la API. Antes de actualizar, respalda la base de la app y lee los cambios de nombre en «Cambiado»: variables de entorno, archivo de configuración, imagen y API keys. Ya no se publica imagen de Docker: se construye desde el repositorio.
+
 ### Añadido
 
 - Conectar la base y usarla: `POST /api/v1/datasources` acepta solo `url` (el dialecto sale del motor de la URL y el nombre, de la base) y publica la versión 1 del modelo semántico leyendo el esquema (tablas, columnas, llaves, relaciones y un rol `lectura` que lee todo; sin métricas ni IA). La respuesta trae `model_ready` y `model_error`; `POST /api/v1/datasources/{id}/semantic/auto` reintenta, y el chat lo genera solo cuando pregunta un administrador. El historial marca esa versión con `auto_generated` (migración `0007`). Un modelo existente nunca se reemplaza. En la interfaz, «Nueva fuente» pide solo la URL de conexión (el resto va en «Opciones avanzadas») y lleva al chat con la fuente elegida.
@@ -41,6 +47,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Cambiado
 
+- La imagen de Docker ya no se publica en GHCR: `docker compose up --build` la construye desde el repositorio. El chart de Helm usa por defecto `askyourdata:1.0.0`; indica en `image.repository` el registro donde subas la tuya.
 - Los gráficos de la app completa (barras, apiladas, líneas, área y torta) los dibuja WarUI 2.0.0; el chat embebido sigue con recharts por su límite de tamaño (#260).
 - Los detalles de los pasos del razonamiento hablan en lenguaje de negocio: «Entender» describe la intención («Pregunta por una cifra», «Falta un dato para responder») en vez de su código; «Construir» y «Comparar» dicen qué datos se usan («Usa el resumen diario: el mensual no incluye el mes en curso», «Consulta las tablas de origen») sin nombres de tablas ni números de regla; «Validar» dice «Consulta revisada: solo lee datos permitidos», y el reintento del plan y la reparación del SQL libre ya no muestran el mensaje interno. El motivo técnico del enrutamiento sigue en la vista previa del editor del modelo y pasa al log del turno; el SQL, la tabla resumida elegida, `QUERY_RUN` y el contrato de eventos no cambian.
 - sqlguardllm pasa de `>=0.3.0a1,<0.4` a la versión estable **1.1.x** (`>=1.1,<2`, lockfile actualizado; sin cambios de API en `Guard`, `Policy`, `check` ni en los códigos de violación). Se añaden pruebas de ataque permanentes (`backend/tests/engine/test_guard_attacks.py`) y `docs/SEGURIDAD.md` indica la versión y las garantías (#236).
@@ -50,11 +57,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - El proyecto se llama ahora **AskYourData** (antes ChatWithData, y antes ChatIApp) y vive en [jmmana/AskYourData](https://github.com/jmmana/AskYourData). Al ser un proyecto sin publicar, solo se leen los nombres nuevos. Si venías de una versión anterior:
   - Variables de entorno: `CHATWITHDATA_*` (y `CHATIAPP_*` de la v0.1.0) pasan a `ASKYOURDATA_*` (por ejemplo `ASKYOURDATA_SECRET_KEY`).
   - Archivo de configuración: `chatwithdata.yaml` pasa a `askyourdata.yaml`.
-  - Imagen: `ghcr.io/jmmana/chatwithdata` pasa a `ghcr.io/jmmana/askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
+  - Imagen: se llama `askyourdata`; el chart de Helm está en `deploy/helm/askyourdata`.
   - API keys: las nuevas empiezan por `ayd_`. Las `cwd_` ya emitidas se siguen verificando; las `chia_` de la v0.1.0 dejan de valer y hay que crearlas de nuevo.
   - Chat embebido: `<chatwithdata-chat>` pasa a `<askyourdata-chat>`, el script a `/embed/v1/askyourdata.js` y las variables CSS a `--askyourdata-*`.
   - SDKs: `chatwithdata` (PyPI) pasa a `askyourdata` y `@chatwithdata/client` (npm) a `@askyourdata/client`.
   - Métricas Prometheus: los prefijos `chatiapp_` y `chatwithdata_` pasan a `askyourdata_`.
+
+### Limitaciones conocidas
+
+- Ante una métrica o un lugar ambiguo suele responder en vez de preguntar, y algunas preguntas sobre la jerarquía de empleados dan un resultado equivocado (#325).
+- El límite de turnos por minuto del chat se cuenta por proceso: con varias réplicas, cada una cuenta por separado.
+- La revisión de seguridad previa fue interna; no hubo auditoría externa ni prueba de penetración (#329).
+- Los SDKs siguen en beta.
 
 ## [0.1.0] - 2026-11-27
 
