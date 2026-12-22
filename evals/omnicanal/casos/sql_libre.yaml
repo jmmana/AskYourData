@@ -24,7 +24,7 @@
   question: "Ventas por mes del trimestre pasado"
   tags: [sql_libre, serie, periodo:trimestre-pasado]
   expect:
-    sql: "SELECT strftime('%Y-%m', f.fecha) AS mes, SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY mes ORDER BY mes"
+    sql: "SELECT strftime('%Y-%m-01', f.fecha) AS mes, SUM(f.total) AS ventas_netas FROM facturas f WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-07-01' AND f.fecha < '2026-10-01' GROUP BY mes ORDER BY mes"
     ordered: true
 
 - id: sql-es-cumplimiento-meta

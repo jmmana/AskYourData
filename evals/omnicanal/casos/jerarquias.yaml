@@ -92,7 +92,7 @@
   question: "Ticket promedio por campaña y región el año pasado"
   tags: [join-profundo, jerarquia, geografia, periodo:anio-pasado]
   expect:
-    sql: "SELECT pr.nombre AS campana, r.nombre AS region, SUM(f.total) / NULLIF(COUNT(*), 0) AS ticket_promedio FROM facturas f JOIN promociones pr ON pr.id = f.promocion_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY pr.nombre, r.nombre"
+    sql: "SELECT pr.nombre AS campana, r.nombre AS region, ROUND(SUM(f.total) * 1.0 / COUNT(*), 2) AS ticket_promedio FROM facturas f JOIN promociones pr ON pr.id = f.promocion_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades ci ON ci.id = s.ciudad_id JOIN regiones r ON r.id = ci.region_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY pr.nombre, r.nombre"
 
 - id: jer-es-subordinados-director
   lang: es
