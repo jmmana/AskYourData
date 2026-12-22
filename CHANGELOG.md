@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.1.1] - 2026-12-22
+
+Menos cifras falsas en las preguntas difíciles. Con `gemma4:31b`, la demo omnicanal acierta 88 y 86 de 90 preguntas en dos corridas (97,8 % y 95,6 %; la 1.1.0, 80 y 83). «Ventas» sigue igual: 139 de 143 en las dos.
+
 ### Corregido
 
 - Cifras falsas en las consultas a la medida que escribe la IA:
@@ -12,7 +16,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
   - `CURRENT_DATE` y `DATE('now')` usan el día en la zona horaria del modelo, no el reloj de la base;
   - dividir dos totales enteros conserva los decimales en SQLite, PostgreSQL y SQL Server.
 - Al pedir un dato oculto (cédula, correo), el agente responde que no está disponible en vez de mostrar otro dato. Lo reconoce por el nombre o los sinónimos de la columna.
-- «Ventas por gerente regional» desglosa por esas personas; antes filtraba por el cargo y daba un total vacío.
+- «Ventas por gerente regional» ya no filtra por el cargo, que daba un total vacío: se pide a la IA una consulta que suba por la jerarquía y, si no la da, se ofrecen los desgloses disponibles. Con `gemma4:31b` esta pregunta todavía no sale bien.
 - Demo omnicanal: los descuentos por campaña ya no traen una fila vacía.
 
 ## [1.1.0] - 2026-12-22
