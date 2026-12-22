@@ -26,7 +26,13 @@ from app.integrations.api_keys import (
     revoke_api_key,
 )
 from app.main import API_PREFIX, create_app
-from app.security.auth import AuthError, create_access_token, hash_password
+from app.security.auth import (
+    AuthError,
+    create_access_token,
+    create_refresh_token,
+    hash_password,
+    revoke_session,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -216,6 +222,16 @@ def test_principal_acepta_jwt_de_usuario_y_api_key(client: TestClient, engine: E
     assert por_jwt.json() == {"kind": "user", "admin": True}
     assert por_key.json() == {"kind": "api_key", "admin": False}
     assert client.get(f"{API_PREFIX}/quien").status_code == 401
+
+
+def test_principal_rechaza_el_jwt_de_una_sesion_cerrada(client: TestClient, engine: Engine) -> None:
+    with Session(engine) as s:
+        user_id = s.query(User.id).filter_by(email="admin@example.com").scalar()
+        headers = _bearer(create_access_token(user_id, "sesion-1"))
+        assert client.get(f"{API_PREFIX}/chat", headers=headers).status_code == 200
+        revoke_session(s, create_refresh_token(user_id, "sesion-1"))
+
+    assert client.get(f"{API_PREFIX}/chat", headers=headers).status_code == 401
 
 
 def test_endpoint_sin_el_alcance_requerido_responde_403(client: TestClient, engine: Engine) -> None:

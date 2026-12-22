@@ -62,6 +62,15 @@ class LoginAttempt(Base):
     at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
 
 
+class RevokedSession(Base):
+    """Sesión cerrada por el usuario. Se guarda hasta que venza su último token posible."""
+
+    __tablename__ = "revoked_session"
+
+    session_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    expires_at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
+
+
 class ApiKey(Base):
     """Credencial de servidor de otra aplicación. Solo se guarda el hash HMAC del secreto."""
 

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ApiKey, User
 from app.db.session import get_session
-from app.security.auth import AuthError, decode_token
+from app.security.auth import AuthError, user_from_token
 from app.security.crypto import api_key_hmac_key
 
 KEY_PREFIX = "ayd"
@@ -296,9 +296,7 @@ def get_principal(request: Request, session: Annotated[Session, Depends(get_sess
     if looks_like_api_key(token):
         api_key = authenticate_api_key(session, token)
         return Principal("api_key", frozenset(api_key.scopes), api_key=api_key)
-    user = session.get(User, decode_token(token, "access"))
-    if user is None:
-        raise AuthError(401, "invalid_token", "Credencial inválida o expirada.")
+    user, _ = user_from_token(session, token, "access")
     return Principal("user", frozenset(SCOPES), user=user)
 
 
