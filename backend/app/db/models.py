@@ -50,6 +50,18 @@ class User(Base):
     grants: Mapped[list["Grant"]] = relationship(back_populates="user")
 
 
+class LoginAttempt(Base):
+    """Intento de inicio de sesión reciente. En la base y no en memoria para que el bloqueo
+    cuente igual con varias réplicas."""
+
+    __tablename__ = "login_attempt"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # SHA-256 del correo: lo escribe cualquiera sin sesión, así que no se guarda tal cual.
+    email_hash: Mapped[str] = mapped_column(String(64), index=True)
+    at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
+
+
 class ApiKey(Base):
     """Credencial de servidor de otra aplicación. Solo se guarda el hash HMAC del secreto."""
 
