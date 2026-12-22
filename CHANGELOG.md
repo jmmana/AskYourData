@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-22
+
+Preguntas guardadas y tableros, sin gastar IA. Con `gemma4:31b`, la demo «Ventas» acierta 139 de 143 preguntas (97,2 %) en dos corridas; la omnicanal, 80 y 83 de 90 (88,9 % y 92,2 %), por debajo de las 85 y 83 de la 1.0.2. Entre corridas de una misma versión varía 2 o 3 preguntas.
+
 ### Añadido
 
 - Guardar una pregunta y repetirla con un clic desde la barra lateral, sin usar IA: el período se pone al día y se aplican los permisos del momento. Añade la migración `0012`.
@@ -12,6 +16,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Cambiado
 
 - «Ventas en Bogotá» suma todas las tiendas de la ciudad. El agente pregunta cuál solo si piden una («la tienda de Bogotá»).
+- Repetir una pregunta guardada se cuenta aparte de los turnos del chat, con seis veces sus máximos.
 
 ## [1.0.2] - 2026-12-22
 
