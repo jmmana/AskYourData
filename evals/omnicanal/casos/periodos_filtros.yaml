@@ -113,7 +113,7 @@
   question: "Ticket promedio por tipo de cliente el mes pasado"
   tags: [dimension, segmento, periodo:mes-pasado]
   expect:
-    sql: "SELECT c.segmento, SUM(f.total) / NULLIF(COUNT(*), 0) AS ticket_promedio FROM facturas f JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY c.segmento"
+    sql: "SELECT c.segmento, ROUND(SUM(f.total) * 1.0 / COUNT(*), 2) AS ticket_promedio FROM facturas f JOIN clientes c ON c.id = f.cliente_id WHERE f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' GROUP BY c.segmento"
 
 - id: dim-es-promocion
   lang: es
