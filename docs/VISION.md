@@ -63,7 +63,7 @@ En casi cualquier empresa pasa lo mismo:
 
 | Métrica | Meta v1.0 | Cómo se mide |
 |---|---|---|
-| Exactitud en el set dorado | ≥ 90 % con el modelo recomendado | Runner de evaluación (épica de calidad): compara resultados, no texto SQL |
+| Exactitud en el set dorado | ≥ 90 % con el [modelo recomendado](PROVEEDORES_IA.md#modelo-recomendado) | Runner de evaluación (épica de calidad): compara resultados, no texto SQL |
 | Aclaración cuando falta el período | 100 % de los casos | Casos del set dorado sin período en métricas con `requires_period` |
 | SQL de escritura ejecutado | 0 | Suite adversarial del guardián en CI |
 | Tiempo hasta la primera señal en el chat | < 500 ms | Primer evento SSE tras enviar la pregunta |

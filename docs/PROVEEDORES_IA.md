@@ -71,6 +71,26 @@ Los modelos se listan desde `GET {api_base}/api/tags` en Ollama y desde `GET {ap
 
 Verificación contra LiteLLM 1.111.0 y lectura de los términos (27 de noviembre de 2026) en [docs/spikes/github-copilot.md](spikes/github-copilot.md). Alternativas: las API directas de arriba, Azure AI Foundry (lo que GitHub recomienda como reemplazo de GitHub Models) u Ollama en local.
 
+## Modelo recomendado
+
+**Gemma 4 31B** (`gemma4:31b`). Es un modelo abierto: puedes correrlo en tu red con Ollama o vLLM, o usarlo en un servicio compatible con OpenAI. Es el único que hemos medido con los dos sets dorados completos, así que «recomendado» significa «comprobado», no «el mejor de todos».
+
+Dos corridas completas del 21 de diciembre de 2026, con todas las tareas en ese modelo y a través de un servicio compatible con OpenAI:
+
+| Set dorado | Corrida 1 | Corrida 2 | Latencia p50 por pregunta |
+|---|---|---|---|
+| `ventas` (141 preguntas) | 92,9 % | 93,6 % | 1,7 a 2,2 s |
+| `omnicanal` (90 preguntas) | 91,1 % | 92,2 % | 1,6 a 2,3 s |
+
+La latencia depende del servidor: en tu equipo puede ser mayor.
+
+Lo que todavía falla en las dos corridas:
+
+- Ante una métrica o un lugar ambiguo («ventas de Bogotá», con varias sucursales) suele responder en vez de preguntar.
+- Algunas preguntas sobre la jerarquía de empleados dan un resultado equivocado, como «ventas por gerente regional».
+
+Los modelos pequeños (7B) sirven para probar la demo, no para uso real. Para medir otro modelo con tus propios límites de gasto, usa el runner de evaluación ([evals/README.md](../evals/README.md)).
+
 ## Enrutamiento por tarea
 
 No todas las tareas necesitan el mismo modelo. Cada una puede ir a un proveedor distinto:
