@@ -1420,6 +1420,70 @@ def test_un_sql_con_otro_periodo_se_repara(
     assert [("2026-10-01" in e["sql"]) for e in _of(events, "sql")] == [True]
 
 
+@pytest.mark.parametrize("fixed", [True, False])
+def test_el_periodo_se_revisa_tambien_tras_otra_reparacion(
+    session: Session,
+    model: SemanticModel,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    fixed: bool,
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    broken = "SELECT COUNT(*) AS n FROM no_existe"
+    any_october = "SELECT COUNT(*) AS n FROM facturas WHERE STRFTIME('%m', fecha) = '10'"
+    good = "SELECT COUNT(*) AS n FROM facturas WHERE STRFTIME('%Y-%m', fecha) = '2026-10'"
+    last = good if fixed else any_october
+    gateway = _gateway({"intent": "sql", "sql": broken}, any_october, last, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuántas facturas distintas hubo en octubre?")
+
+    assert "error" not in _types(events)
+    assert ("2026-10" in _of(events, "sql")[0]["sql"]) is fixed
+    assert ("no pude confirmar" in _of(events, "answer")[0]["text"]) is not fixed
+
+
+@pytest.mark.parametrize(
+    ("example", "question", "bad", "good"),
+    [
+        (
+            "ventas",
+            "¿Cuántas facturas distintas hay por canal?",
+            "SELECT canal, COUNT(*) AS n FROM facturas",
+            "SELECT canal, COUNT(*) AS n FROM facturas GROUP BY canal",
+        ),
+        (
+            "omnicanal",
+            "Cuenta las facturas distintas por gerente regional",
+            "SELECT canal, COUNT(*) AS n FROM facturas GROUP BY canal",
+            "SELECT cargo, COUNT(*) AS n FROM empleados GROUP BY cargo",
+        ),
+    ],
+)
+def test_una_consulta_que_responde_otra_cosa_se_repara(
+    session: Session,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    example: str,
+    question: str,
+    bad: str,
+    good: str,
+) -> None:
+    yaml = importlib.import_module("yaml")
+    path = EXAMPLE.parents[1] / example / "semantic-model.yaml"
+    model = parse_semantic_model(yaml.safe_load(path.read_text()))
+    datasource = _datasource(session, execute=False)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway({"intent": "sql", "sql": bad}, good, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, question)
+
+    assert "repair" in [s["id"] for s in _of(events, "step")]
+    assert good.rpartition("GROUP BY")[2] in _of(events, "sql")[0]["sql"]
+
+
 @pytest.mark.parametrize("retry_works", [True, False])
 def test_ventas_por_color_ofrece_los_desgloses(
     session: Session,
@@ -1464,9 +1528,11 @@ def test_que_dia_se_vendio_mas_ordena_dias_y_no_da_el_total(
     assert str(row[0]).startswith("2025-") and len(row) == 2
 
 
-def test_un_sql_que_filtra_el_cargo_sin_subir_lo_corrige_el_codigo(
-    session: Session, tmp_path: Path, query_executor: QueryExecutor
+@pytest.mark.parametrize("dimensions", [None, ["empleados.nombre"], []])
+def test_por_gerente_regional_lo_corrige_el_codigo(
+    session: Session, tmp_path: Path, query_executor: QueryExecutor, dimensions: list[str] | None
 ) -> None:
+    """La IA filtra el cargo sin subir, o usa la métrica por vendedor o sin desglose."""
     yaml = importlib.import_module("yaml")
     seed = importlib.import_module("app.demo.omnicanal_seed")
     path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
@@ -1480,7 +1546,9 @@ def test_un_sql_que_filtra_el_cargo_sin_subir_lo_corrige_el_codigo(
     )
     datasource = _datasource(session)
     conversation = _conversation(session, datasource)
-    gateway = _gateway({"intent": "sql", "sql": direct}, "Listo.")
+    metric = {**METRIC_PLAN, "period_text": "el año pasado", "dimensions": dimensions}
+    first = [] if dimensions is None else [metric]
+    gateway = _gateway(*first, {"intent": "sql", "sql": direct}, "Listo.")
     role = omni.security.default_role
     assert role is not None
     orchestrator = _orchestrator(
@@ -1491,6 +1559,27 @@ def test_un_sql_que_filtra_el_cargo_sin_subir_lo_corrige_el_codigo(
 
     assert "error" not in _types(events)
     assert _of(events, "result")[0]["row_count"] > 1
+
+
+def test_una_metrica_que_el_rol_no_ve_es_un_aviso_y_no_un_error(
+    session: Session, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    yaml = importlib.import_module("yaml")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway({**METRIC_PLAN, "period_text": "el mes pasado"})
+    orchestrator = _orchestrator(
+        session, omni, datasource, gateway, demo_url, query_executor, role="analista_logistica"
+    )
+
+    events = _turn(orchestrator, conversation, "¿Cuánto vendimos el mes pasado?")
+
+    assert "error" not in _types(events) and "sql" not in _types(events)
+    (answer,) = _of(events, "answer")
+    assert answer["refused"] is True and "oculto" in answer["text"]
+    assert session.scalars(select(QueryRun)).one().error_code == "hidden_data"
 
 
 def test_un_filtro_que_contradice_la_metrica_se_rehace(

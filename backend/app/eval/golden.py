@@ -62,6 +62,8 @@ class Esperado(BaseModel):
 
     sql: str = Field(min_length=1)
     ordered: bool = False
+    # Acepta las cifras en cualquier orden: «ventas, meta» o «meta, ventas».
+    any_column_order: bool = False
 
 
 class Aclaracion(BaseModel):
@@ -188,10 +190,11 @@ def _es_numero(valor: Any) -> bool:
     return isinstance(valor, int | float) and not isinstance(valor, bool)
 
 
-def _ordenes_de_columnas(filas: list[Fila]) -> Iterator[tuple[int, ...]]:
+def _ordenes_de_columnas(filas: list[Fila], libre: bool) -> Iterator[tuple[int, ...]]:
     """Órdenes que solo mueven columnas de texto: «categoría, región» es «región, categoría».
 
-    Las numéricas conservan su orden entre sí: ventas y meta no son intercambiables.
+    Las numéricas conservan su orden entre sí: ventas y meta no son intercambiables,
+    salvo que el caso lo acepte (`libre`).
     """
     ancho = len(filas[0]) if filas else 0
     if ancho > _MAX_COLUMNAS_A_REORDENAR or any(len(f) != ancho for f in filas):
@@ -199,18 +202,20 @@ def _ordenes_de_columnas(filas: list[Fila]) -> Iterator[tuple[int, ...]]:
         return
     numericas = [i for i in range(ancho) if any(_es_numero(f[i]) for f in filas)]
     for orden in permutations(range(ancho)):
-        if [i for i in orden if i in numericas] == numericas:
+        if libre or [i for i in orden if i in numericas] == numericas:
             yield orden
 
 
-def _coinciden(obtenido: list[Fila], esperado: list[Fila], ordenado: bool) -> bool:
+def _coinciden(
+    obtenido: list[Fila], esperado: list[Fila], ordenado: bool, libre: bool = False
+) -> bool:
     if len(obtenido) != len(esperado):
         return False
     if any(len(a) != len(b) for a, b in zip(obtenido, esperado, strict=True)):
         return False
     return any(
         _mismas_filas([[f[i] for i in orden] for f in obtenido], esperado, ordenado)
-        for orden in _ordenes_de_columnas(obtenido)
+        for orden in _ordenes_de_columnas(obtenido, libre)
     )
 
 
