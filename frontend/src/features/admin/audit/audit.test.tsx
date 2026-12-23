@@ -100,6 +100,17 @@ describe("auditoría", () => {
     expect(within(row).queryByText("Completado")).toBeNull();
   });
 
+  it("un rechazo guardado antes como «ok» no sale como completado", async () => {
+    stubApi({ ...entry, plan: { intent: "out_of_scope" } });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuditPage />
+      </QueryClientProvider>,
+    );
+    const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
+    expect(within(row).getByText("Rechazado")).toBeInTheDocument();
+  });
+
   it("lista los turnos con usuario final, key, fuente y resultado", async () => {
     stubApi();
     renderPage();

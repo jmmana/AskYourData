@@ -65,23 +65,28 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** Los rechazos de antes de la 1.2.1 se guardaron como `ok`, sin motivo; su plan sí lo dice. */
+const shownStatus = (entry: AuditEntry): AuditStatus =>
+  entry.status === "ok" && entry.plan?.intent === "out_of_scope" ? "rejected" : entry.status;
+
 const reason = (entry: AuditEntry) =>
   entry.error_code ? (REASON_LABELS[entry.error_code] ?? entry.error_code) : null;
 
 function StatusBadge({ entry }: { entry: AuditEntry }) {
   const known = entry.error_code !== null && entry.error_code in REASON_LABELS;
-  // Verde: respondió. Amarillo: ajeno a los datos, sin riesgo. Rojo: lo que hay que revisar.
+  const status = shownStatus(entry);
+  // Verde: respondió. Amarillo: ajeno a los datos, o sin motivo guardado. Rojo: hay que revisarlo.
   const [variant, Icon] =
-    entry.status === "ok"
+    status === "ok"
       ? (["success", Check] as const)
-      : entry.error_code === "out_of_scope"
+      : entry.error_code === "out_of_scope" || status !== entry.status
         ? (["warning", AlertTriangle] as const)
         : (["destructive", ShieldAlert] as const);
   return (
     <div className="grid justify-items-start gap-1">
       <Badge variant={variant} className="gap-1">
         <Icon className="size-3" aria-hidden />
-        {STATUS_LABELS[entry.status]}
+        {STATUS_LABELS[status]}
       </Badge>
       {known && <span className="text-xs text-muted-foreground">{reason(entry)}</span>}
     </div>
@@ -122,7 +127,7 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
           <DialogDescription>{dateTime(entry.created_at)}</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-2 gap-3">
-          <Detail label="Resultado" value={STATUS_LABELS[entry.status]} />
+          <Detail label="Resultado" value={STATUS_LABELS[shownStatus(entry)]} />
           <Detail label="Motivo" value={text(reason(entry))} />
           <Detail label="Usuario" value={text(entry.user_email)} />
           <Detail label="Usuario final" value={text(entry.external_user_id)} />
