@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Download, ScrollText } from "lucide-react";
+import { Download, ScrollText, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,15 @@ import { useI18n } from "@/lib/i18n";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
-  ok: "Correcto",
+  ok: "Completado",
   rejected: "Rechazado",
   error: "Error",
+};
+/** Por qué se rechazó; los demás códigos son técnicos y salen tal cual. */
+const REASON_LABELS: Record<string, string> = {
+  write_request: "Pidió cambiar datos",
+  hidden_data: "Pidió un dato oculto",
+  out_of_scope: "Ajeno a los datos",
 };
 const RATING_LABELS = { up: "👍 Correcta", down: "👎 Incorrecta" };
 const selectClass =
@@ -59,9 +65,21 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function StatusBadge({ status }: { status: AuditStatus }) {
+const reason = (entry: AuditEntry) =>
+  entry.error_code ? (REASON_LABELS[entry.error_code] ?? entry.error_code) : null;
+
+function StatusBadge({ entry }: { entry: AuditEntry }) {
+  const known = entry.error_code !== null && entry.error_code in REASON_LABELS;
+  // Una pregunta ajena a los datos no es un riesgo: no va en rojo.
+  const harmless = entry.status === "ok" || entry.error_code === "out_of_scope";
   return (
-    <Badge variant={status === "ok" ? "secondary" : "destructive"}>{STATUS_LABELS[status]}</Badge>
+    <div className="grid justify-items-start gap-1">
+      <Badge variant={harmless ? "secondary" : "destructive"} className="gap-1">
+        {!harmless && <ShieldAlert className="size-3" aria-hidden />}
+        {STATUS_LABELS[entry.status]}
+      </Badge>
+      {known && <span className="text-xs text-muted-foreground">{reason(entry)}</span>}
+    </div>
   );
 }
 
@@ -100,7 +118,7 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
         </DialogHeader>
         <dl className="grid grid-cols-2 gap-3">
           <Detail label="Resultado" value={STATUS_LABELS[entry.status]} />
-          <Detail label="Código de error" value={text(entry.error_code)} />
+          <Detail label="Motivo" value={text(reason(entry))} />
           <Detail label="Usuario" value={text(entry.user_email)} />
           <Detail label="Usuario final" value={text(entry.external_user_id)} />
           <Detail label="API key" value={text(entry.api_key_name)} />
@@ -311,7 +329,7 @@ export function AuditPage() {
                   <TableCell className="px-3 py-2">{text(entry.datasource)}</TableCell>
                   <TableCell className="max-w-xs truncate px-3 py-2">{text(entry.question)}</TableCell>
                   <TableCell className="px-3 py-2">
-                    <StatusBadge status={entry.status} />
+                    <StatusBadge entry={entry} />
                     {entry.rating && (
                       <span className="ml-2" title={RATING_LABELS[entry.rating]}>
                         {entry.rating === "up" ? "👍" : "👎"}
