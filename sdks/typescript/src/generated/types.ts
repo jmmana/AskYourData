@@ -335,6 +335,11 @@ export interface EvalRunOut {
   status: "running" | "done" | "error";
 }
 
+export interface ExpiredOut {
+  prompts: number;
+  turns: number;
+}
+
 /** Valor permitido (`select`) o alternativo (`url`) de un campo. */
 export interface FieldOption {
   label: string;
@@ -607,6 +612,18 @@ export interface Relationship {
 
 export interface ReplyCreate {
   text: string;
+}
+
+export interface RetentionIn {
+  audit_days: number | null;
+  prompts_days: number | null;
+}
+
+export interface RetentionOut {
+  audit_days: number | null;
+  oldest: string | null;
+  prompts_days: number | null;
+  total: number;
 }
 
 /** Tarea → id de proveedor, y cadena de respaldo en orden. */
