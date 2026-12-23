@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.3.1] - 2026-12-23
+
+Corrige respuestas que daban una cifra equivocada sin avisar y actualiza el guardián de SQL. Con `gemma4:31b`, en una corrida, la demo omnicanal acierta 101 de 102 preguntas (la 1.3.0, 99) y «Ventas», 142 de 143. No hay migraciones.
+
 ### Cambiado
 
 - sqlguardllm pasa de la 1.1.0 a la 1.2.2 (`>=1.2,<2`). El guardián decide igual: lo nuevo de esa versión es opcional y no se activa.
