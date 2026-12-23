@@ -351,15 +351,18 @@ AskYourData is in **active development**. [v1.3.2](https://github.com/jmmana/Ask
 
 ### Tests
 
-Last full local run on 2026-12-10 (counts have grown since; CI runs everything on every PR):
+All of them run in [CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml) on every change. To run them locally:
 
-| Suite | Result |
-|---|---|
-| Backend (`pytest`) | 1537 passed, 179 skipped (the multi-engine tests, which need real PostgreSQL, MySQL and SQL Server servers) |
-| Frontend (`vitest`) | 183 passed |
-| Embedded widget (`vitest`) | 14 passed |
+| Suite | From | Command |
+|---|---|---|
+| Backend | `backend/` | `uv run pytest` |
+| Golden questions, with recorded AI answers | `backend/` | `uv run python -m app.eval.recorded` |
+| Interface | `frontend/` | `pnpm test` and, with a browser, `pnpm test:e2e` |
+| Embedded chat | `embed/` | `pnpm test` |
 
-The browser (Playwright) suites and the multi-engine integration tests run in [CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml).
+The tests against real PostgreSQL, MySQL and SQL Server are skipped locally when there are no servers; CI always runs them.
+
+**Accuracy with a real AI.** With `gemma4:31b`, on 2026-12-23, the omnichannel demo got 102 and 100 of 102 questions right in two runs, and "Ventas" got 142 of 143 in both. The AI varies between runs. How it is measured: [evals/README.md](evals/README.md).
 
 ## Documentation
 

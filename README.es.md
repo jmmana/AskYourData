@@ -351,15 +351,18 @@ AskYourData está en **desarrollo activo**. La [v1.3.2](https://github.com/jmman
 
 ### Pruebas
 
-Ejecutadas en local el 2026-12-10 sobre este commit:
+Todas corren en el [CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml) en cada cambio. Para correrlas en local:
 
-| Suite | Resultado |
-|---|---|
-| Backend (`pytest`) | 1537 pasaron, 179 omitidas (las pruebas multimotor, que necesitan servidores reales de PostgreSQL, MySQL y SQL Server) |
-| Frontend (`vitest`) | 183 pasaron |
-| Widget embebido (`vitest`) | 14 pasaron |
+| Suite | Desde | Comando |
+|---|---|---|
+| Backend | `backend/` | `uv run pytest` |
+| Preguntas de referencia, con respuestas de la IA grabadas | `backend/` | `uv run python -m app.eval.recorded` |
+| Interfaz | `frontend/` | `pnpm test` y, con navegador, `pnpm test:e2e` |
+| Chat embebido | `embed/` | `pnpm test` |
 
-Las suites con navegador (Playwright) y las pruebas de integración multimotor corren en el [CI](https://github.com/jmmana/AskYourData/actions/workflows/ci.yml).
+Las pruebas contra PostgreSQL, MySQL y SQL Server reales se omiten en local si no hay servidores; el CI las corre siempre.
+
+**Exactitud con una IA real.** Con `gemma4:31b`, el 2026-12-23, la demo omnicanal acertó 102 y 100 de 102 preguntas en dos corridas, y «Ventas», 142 de 143 en las dos. La IA varía entre corridas. Cómo se mide: [evals/README.md](evals/README.md).
 
 ## Documentación
 
