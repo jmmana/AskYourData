@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.3.2] - 2026-12-23
+
+Dos correcciones de exactitud. Con `gemma4:31b`, en una corrida, la demo omnicanal acierta 102 de 102 preguntas (la 1.3.1, 101) y «Ventas», 142 de 143. No hay migraciones.
+
 ### Corregido
 
 - «¿Cuántos productos están bajo el mínimo?» cuenta cada producto una vez. A veces contaba filas de inventario, y un producto en tres bodegas sumaba tres.
