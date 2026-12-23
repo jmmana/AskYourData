@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.agent.hierarchy import MAX_LEVELS, join_path
+from app.agent.hierarchy import MAX_LEVELS, join_path, unclimbed_levels
 from app.engine.catalog import PlanFilter
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
@@ -53,3 +53,26 @@ def test_sin_una_relacion_directa_no_se_cuenta(model: SemanticModel) -> None:
         raise AssertionError(sql)
 
     assert join_path(model, "pagos", ITEM, PARENT, "sqlite", run) is None
+
+
+DIRECT = (
+    "SELECT e.nombre, SUM(f.total) FROM facturas f JOIN empleados e ON f.empleado_id = e.id "
+    "WHERE e.cargo = 'Gerente regional' GROUP BY e.nombre"
+)
+CLIMBED = (
+    "SELECT g.nombre, SUM(f.total) FROM facturas f JOIN empleados e ON f.empleado_id = e.id "
+    "JOIN empleados g ON e.jefe_id = g.id WHERE g.cargo = 'Gerente regional' GROUP BY g.nombre"
+)
+
+
+def test_ve_el_cargo_filtrado_sin_subir_por_la_jerarquia(model: SemanticModel) -> None:
+    assert unclimbed_levels(DIRECT, model, "sqlite") == [("facturas", ITEM)]
+
+
+@pytest.mark.parametrize(
+    "sql", [CLIMBED, "SELECT COUNT(*) FROM empleados WHERE cargo = 'Gerente regional'", "SELECT ("]
+)
+def test_no_discute_un_sql_que_sube_o_que_solo_mira_empleados(
+    model: SemanticModel, sql: str
+) -> None:
+    assert unclimbed_levels(sql, model, "sqlite") == []
