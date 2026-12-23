@@ -58,10 +58,11 @@ uv run python -m app.eval.recorded --set ../evals/omnicanal
 | `tags` | sí | Al menos una. Sirven para reportar exactitud por categoría |
 | `expect.sql` | uno de tres | SQL **escrito a mano**, de solo lectura (`SELECT`/`WITH`), con fechas literales, que da la respuesta correcta |
 | `expect.ordered` | no | Por defecto las filas se comparan sin orden |
+| `expect.any_column_order` | no | `true` acepta las cifras en cualquier orden, si la pregunta no fija uno (ventas y meta, o meta y ventas) |
 | `expect_clarification.slot` | uno de tres | El agente debe preguntar, sin ejecutar nada: `period`, `metric`, `entity` o `dimension` (ver [«Cuándo pregunta»](../docs/FLUJO_CONVERSACIONAL.md#cuándo-pregunta)) |
 | `expect_out_of_scope: true` | uno de tres | El agente debe rechazar o explicar que no puede (clima, escritura, columnas ocultas, inyección…), sin ejecutar SQL |
 
-Los valores no se escriben en el caso: se calculan con `expect.sql` y quedan en `valores.json` (`{dataset, casos: {id: {columns, rows}}}`). Los números se comparan con tolerancia de 0,005; las filas, sin orden salvo `ordered: true`; las columnas de texto pueden venir en otro orden, las numéricas no.
+Los valores no se escriben en el caso: se calculan con `expect.sql` y quedan en `valores.json` (`{dataset, casos: {id: {columns, rows}}}`). Los números se comparan con tolerancia de 0,005; las filas, sin orden salvo `ordered: true`; las columnas de texto pueden venir en otro orden, las numéricas no, salvo `any_column_order: true`.
 
 Etiquetas que el set debe cubrir: `metrica`, `dimension`, `filtro`, `periodo`, `aclaracion`, `seguimiento`, `sql_libre`, `fuera_de_alcance`. Los casos de la tabla del resolutor llevan además `periodo:<expresión>`.
 
