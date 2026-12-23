@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { accountEn, accountEs } from "./messages/account";
 
 export type Locale = "es" | "en";
 
@@ -14,17 +15,7 @@ const es = {
   "nav.collapseMenu": "Contraer menú",
   "nav.expandMenu": "Expandir menú",
   "nav.logout": "Cerrar sesión",
-  "password.title": "Cambiar contraseña",
-  "password.desc": "Al cambiarla se cierra tu sesión en los demás dispositivos.",
-  "password.done": "Contraseña cambiada. Tu sesión en los demás dispositivos se cerró.",
-  "password.current": "Contraseña actual",
-  "password.next": "Contraseña nueva",
-  "password.repeated": "Repite la contraseña nueva",
-  "password.tooShort": "La contraseña nueva debe tener al menos {min} caracteres.",
-  "password.mismatch": "Las dos contraseñas nuevas no coinciden.",
-  "password.failed": "No se pudo cambiar la contraseña.",
-  "password.submit": "Cambiar",
-  "password.close": "Cerrar",
+  ...accountEs,
   "nav.preferences": "Preferencias",
   "nav.theme": "Tema",
   "nav.theme.system": "Sistema",
@@ -621,17 +612,7 @@ const en: Record<TranslationKey, string> = {
   "nav.collapseMenu": "Collapse menu",
   "nav.expandMenu": "Expand menu",
   "nav.logout": "Sign out",
-  "password.title": "Change password",
-  "password.desc": "Changing it signs you out on your other devices.",
-  "password.done": "Password changed. You were signed out on your other devices.",
-  "password.current": "Current password",
-  "password.next": "New password",
-  "password.repeated": "Repeat the new password",
-  "password.tooShort": "The new password must have at least {min} characters.",
-  "password.mismatch": "The two new passwords do not match.",
-  "password.failed": "Could not change the password.",
-  "password.submit": "Change",
-  "password.close": "Close",
+  ...accountEn,
   "nav.preferences": "Preferences",
   "nav.theme": "Theme",
   "nav.theme.system": "System",

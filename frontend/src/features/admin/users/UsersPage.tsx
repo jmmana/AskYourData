@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,96 +11,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { createUser, deleteUser, listUsers, putGrants, updateUser, type ManagedUser, type UserInput } from "./api";
+import {
+  createUser,
+  deleteUser,
+  listTwoFactor,
+  listUsers,
+  putGrants,
+  updateUser,
+  type ManagedUser,
+  type UserInput,
+} from "./api";
 import { Alert } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useI18n } from "@/lib/i18n";
 import { GrantsDialog } from "./GrantsDialog";
+import { RemoveTwoFactorDialog } from "./RemoveTwoFactorDialog";
+import { UserDialog } from "./UserDialog";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : null);
 
-/** Crea un usuario o, con `user`, cambia su correo, su contraseña y si administra. */
-function UserDialog({
-  user,
-  pending,
-  error,
-  onSubmit,
-  onClose,
-}: {
-  user: ManagedUser | null;
-  pending: boolean;
-  error: string | null;
-  onSubmit: (input: UserInput) => void;
-  onClose: () => void;
-}) {
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [password, setPassword] = useState("");
-  const [isAdmin, setIsAdmin] = useState(user?.is_admin ?? false);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    onSubmit({ email: email.trim(), password, is_admin: isAdmin });
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{user ? "Editar usuario" : "Nuevo usuario"}</DialogTitle>
-          <DialogDescription>
-            {user
-              ? "Si pones una contraseña nueva, dásela tú: se cerrarán sus sesiones abiertas."
-              : "Después de crearlo, asígnale un rol en cada fuente de datos."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="grid gap-3">
-          <label className="grid gap-1 text-sm font-medium">
-            Correo
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            {user ? "Contraseña nueva (vacía: no cambia)" : "Contraseña"}
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required={user === null}
-              minLength={8}
-              autoComplete="new-password"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />
-            Es administrador
-          </label>
-          {error && (
-            <Alert variant="error" className="text-sm">
-              {error}
-            </Alert>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {user ? "Guardar" : "Crear usuario"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function UsersPage() {
   const { t } = useI18n();
+  const { user: me } = useAuth();
   const queryClient = useQueryClient();
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
+  const twoFactor = useQuery({ queryKey: ["users", "two-factor"], queryFn: listTwoFactor });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [changing, setChanging] = useState<ManagedUser | null>(null);
   const [removing, setRemoving] = useState<ManagedUser | null>(null);
+  const [unlocking, setUnlocking] = useState<ManagedUser | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["users"] });
 
   const create = useMutation({
@@ -174,7 +115,8 @@ export function UsersPage() {
               {users.data.map((user) => (
                 <TableRow key={user.id} className="border-b align-top last:border-0">
                   <TableCell className="px-3 py-2 font-medium">
-                    {user.email} {user.is_admin && <Badge>{t("users.admin")}</Badge>}
+                    {user.email} {user.is_admin && <Badge>{t("users.admin")}</Badge>}{" "}
+                    {twoFactor.data?.includes(user.id) && <Badge variant="outline">Dos pasos</Badge>}
                   </TableCell>
                   <TableCell className="px-3 py-2">
                     {user.grants.length === 0
@@ -205,6 +147,16 @@ export function UsersPage() {
                       >
                         {t("users.permissions")}
                       </Button>
+                      {twoFactor.data?.includes(user.id) && user.id !== me?.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Quitar los dos pasos de ${user.email}`}
+                          onClick={() => setUnlocking(user)}
+                        >
+                          Quitar dos pasos
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -252,6 +204,13 @@ export function UsersPage() {
           error={errorText(grants.error)}
           onSubmit={(items) => grants.mutate({ id: editing.id, items })}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {unlocking && (
+        <RemoveTwoFactorDialog
+          user={unlocking}
+          onDone={() => void refresh()}
+          onClose={() => setUnlocking(null)}
         />
       )}
       {removing && (

@@ -20,11 +20,15 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}`; el refresh token se entrega en la cookie `HttpOnly` `askyourdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
+| `POST` | `/api/v1/auth/login` | `{email, password, code?}` → `{access_token, token_type, expires_in, user}`. Si la cuenta usa dos pasos y falta `code`: **401** `two_factor_required`; si no es correcto o ya se usó: **401** `invalid_code`. El refresh token se entrega en la cookie `HttpOnly` `askyourdata_refresh` (`SameSite=Strict`, ruta `/api/v1/auth`, 7 días) |
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
 | `POST` | `/api/v1/auth/logout` | Borra la cookie y anula los tokens de esta sesión, incluido el JWT vigente; las sesiones del usuario en otros dispositivos siguen abiertas |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
 | `POST` | `/api/v1/auth/password` | Cambia la contraseña propia: `{current_password, new_password}` (8 o más caracteres). Cierra las demás sesiones y responde como el login. **403** `wrong_password` si la actual no es correcta; cuenta como intento de entrada |
+| `GET` | `/api/v1/auth/two-factor` | [Verificación en dos pasos](SEGURIDAD.md#verificación-en-dos-pasos) propia: `{enabled, recovery_codes_left}` |
+| `POST` | `/api/v1/auth/two-factor/start` | `{password}` → `{secret, uri}` para la app autenticadora. Aún no activa nada |
+| `POST` | `/api/v1/auth/two-factor/enable` | `{code}` → `{recovery_codes}`, que se muestran una sola vez. **403** `invalid_code` |
+| `POST` | `/api/v1/auth/two-factor/disable` | `{password, code}`: quita los dos pasos propios |
 | `GET` | `/api/v1/auth/oidc` | Otras formas de entrar configuradas: `[{id, name}]`. Pública |
 | `GET` | `/api/v1/auth/oidc/{id}/start` | Lleva el navegador a la página del proveedor |
 | `GET` | `/api/v1/auth/oidc/{id}/callback` | Vuelta del proveedor: deja la cookie de sesión y lleva a `/`; si falla, a `/login?sso_error=…` ([detalle](SEGURIDAD.md#entrar-con-google-o-microsoft)) |
@@ -239,7 +243,7 @@ Un tablero es una lista ordenada de preguntas guardadas propias. No guarda resul
 
 ### Usuarios y permisos por fuente
 
-Todas las rutas de `/api/v1/users` exigen un administrador. `POST` recibe `{email, password, is_admin?}` (contraseña de 8 o más caracteres; 409 si el correo ya existe). `PATCH` cambia `email`, `password` o `is_admin`. Cambiar la contraseña cierra las sesiones abiertas de ese usuario. No se puede eliminar al propio usuario ni dejar el sistema sin administradores (409).
+Todas las rutas de `/api/v1/users` exigen un administrador. `POST` recibe `{email, password, is_admin?}` (contraseña de 8 o más caracteres; 409 si el correo ya existe). `PATCH` cambia `email`, `password` o `is_admin`. Cambiar la contraseña cierra las sesiones abiertas de ese usuario. `GET /api/v1/two-factor` devuelve los ids de quienes usan [dos pasos](SEGURIDAD.md#verificación-en-dos-pasos) y `DELETE /api/v1/two-factor/{id}` se los quita a quien perdió su teléfono (409 `self_reset` sobre uno mismo). No se puede eliminar al propio usuario ni dejar el sistema sin administradores (409).
 
 `PUT /api/v1/users/{id}/grants` **reemplaza** los permisos del usuario:
 

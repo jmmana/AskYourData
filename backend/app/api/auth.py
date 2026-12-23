@@ -5,23 +5,25 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.db.models import User
 from app.db.session import get_session
+from app.security import two_factor
 from app.security.auth import (
     ACCESS_TTL,
     REFRESH_TTL,
     AuthError,
     LoginThrottle,
     Password,
+    authenticate,
     change_password,
     create_access_token,
     create_refresh_token,
     get_current_user,
     get_throttle,
-    login,
+    open_session,
     revoke_session,
     user_from_token,
 )
@@ -35,6 +37,8 @@ REFRESH_COOKIE_PATH = "/api/v1/auth"
 class LoginRequest(BaseModel):
     email: str
     password: str
+    # De la app autenticadora o de recuperación. Solo si la cuenta usa dos pasos.
+    code: str | None = Field(default=None, max_length=32)
 
 
 class PasswordChange(BaseModel):
@@ -93,7 +97,9 @@ def login_endpoint(
     session: Annotated[Session, Depends(get_session)],
     throttle: Annotated[LoginThrottle, Depends(get_throttle)],
 ) -> TokenResponse:
-    result = login(session, throttle, body.email, body.password)
+    user = authenticate(session, throttle, body.email, body.password)
+    two_factor.check_login(session, throttle, user, body.code)
+    result = open_session(user)
     set_refresh_cookie(response, result.refresh_token)
     return _token_response(result.user, result.access_token)
 
