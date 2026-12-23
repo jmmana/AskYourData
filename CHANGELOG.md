@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-22
+
+Más de una persona puede usar la aplicación con comodidad: tableros compartidos, entrada con Google o Microsoft, contraseñas propias y notas del modelo que la IA lee. Al actualizar se aplican tres migraciones de la base de la aplicación (`0014` a `0016`); haz antes una copia de seguridad.
+
 ### Añadido
 
 - Compartir un tablero con los demás usuarios. Lo ven sin poder cambiarlo, y cada persona ve solo los datos que sus permisos le dejan ver. Añade la migración `0014`.
