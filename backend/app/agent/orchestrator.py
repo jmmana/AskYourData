@@ -74,6 +74,7 @@ from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
 from app.agent.sql_period import period_problem
 from app.agent.sql_values import adjust_sql
+from app.agent.writes import asks_to_write
 from app.db.models import Conversation, Datasource, Message, QueryRun, User
 from app.engine.builder import BuilderError, OrderTerm, build_sql
 from app.engine.catalog import (
@@ -525,6 +526,8 @@ class Orchestrator:
             if run is None:
                 intent = (t.plan or {}).get("intent")
                 run = _Run("llm" if intent == "sql" else "catalog", "error" if t.failed else "ok")
+                if t.error_code is not None and not t.failed:
+                    run.status = "rejected"
             provider = self._audit_provider()
             self.session.add(
                 QueryRun(
@@ -582,6 +585,7 @@ class Orchestrator:
             refused = plan.intent == "out_of_scope"
             if refused:
                 yield _step("understand", "warning", _INTENTS["out_of_scope"])
+                t.error_code = "write_request" if asks_to_write(t.question) else "out_of_scope"
             yield from self._say(t, plan.answer or "", refused=refused)
             return
         if plan.intent == "clarify":
@@ -1028,6 +1032,7 @@ class Orchestrator:
             if guarded.allowed and term is not None:
                 t.run.status, t.last_plan = "rejected", None
                 yield _step("guard", "warning", _HIDDEN_STEP)
+                t.error_code = "hidden_data"
                 yield from self._say(t, _HIDDEN.format(term=term), refused=True)
                 return
             wrong_period = None

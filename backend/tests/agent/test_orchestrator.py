@@ -1039,6 +1039,8 @@ def test_lo_que_no_se_hace_sale_como_aviso(
     events = _turn(orchestrator, conversation, "Cambia la fecha de la tabla facturas")
     assert _of(events, "answer") == [{"text": "Solo puedo consultar datos.", "refused": True}]
     assert _of(events, "step")[-1]["status"] == "warning"
+    run = session.scalars(select(QueryRun)).one()
+    assert (run.status, run.error_code) == ("rejected", "write_request")
 
     events = _turn(orchestrator, conversation, "¿Qué es el ticket promedio?")
     assert _of(events, "answer") == [{"text": "Es el valor medio."}]
