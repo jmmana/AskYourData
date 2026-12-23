@@ -14,6 +14,9 @@ TODAY = date(2026, 11, 25)
 VALUES = {
     "empleados.cargo": ["Director comercial", "Gerente regional"],
     "clientes.segmento": ["EMPRESA", "PERSONA"],
+    "garantias.estado": ["APROBADA", "EN_REVISION", "RECHAZADA"],
+    "empleados.nombre": ["María"],
+    "productos.marca": ["Dorada", *(f"Marca {n}" for n in range(19))],
 }
 
 
@@ -32,6 +35,8 @@ def _run(sql: str) -> list[str]:
     [
         ("SELECT id FROM empleados WHERE cargo = 'director comercial'", "'Director comercial'"),
         ("SELECT e.id FROM empleados AS e WHERE 'director comercial' = e.cargo", "'Director com"),
+        ("SELECT id FROM garantias WHERE estado = 'APROBADO'", "estado = 'APROBADA'"),
+        ("SELECT id FROM garantias WHERE estado IN ('rechazados')", "('RECHAZADA')"),
         ("SELECT id FROM clientes WHERE segmento IN ('empresas', 'PERSONA')", "('EMPRESA', 'PER"),
         (
             "WITH RECURSIVE j AS (SELECT id FROM empleados WHERE cargo = 'director comercial' "
@@ -52,6 +57,8 @@ def test_un_texto_se_cambia_por_su_valor_real(
     [
         "SELECT id FROM empleados WHERE cargo = 'Director comercial'",  # ya es el real
         "SELECT id FROM empleados WHERE cargo = 'astronauta'",  # no existe: no se adivina
+        "SELECT id FROM empleados WHERE nombre = 'Mario'",  # otra persona, no otro género
+        "SELECT id FROM productos WHERE marca = 'Dorado'",  # tantos valores no son categorías
         "SELECT id FROM empleados WHERE cargo LIKE '%director%'",
         "WITH empleados AS (SELECT 1 AS cargo) SELECT 1 FROM empleados WHERE cargo = 'x'",
         "esto no es sql (",

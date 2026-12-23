@@ -21,6 +21,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Un porcentaje o una proporción ya no sale en 0 cuando la IA divide dos enteros en SQLite, PostgreSQL o SQL Server: el SQL conserva los decimales.
 - Un desglose que la métrica no admite ya no se pierde: «unidades devueltas por motivo y proveedor» salía solo por motivo cuando la IA cambiaba el proveedor por la marca.
 - En el diagrama de una consulta SQL ya se pueden arrastrar las tablas. Las tablas se acomodan por niveles según sus uniones, en un modal más grande; antes iban todas en una fila y, con muchas, no se leían. Este diagrama y el del esquema dejan un margen al abrirse.
+- Cuando la IA muestra el nombre de una cosa con el título de otra, como el producto en la columna «proveedor», la consulta se corrige o se rechaza en vez de responder con datos equivocados.
+- Un estado escrito en otro género encuentra su valor real: «APROBADO» busca `APROBADA`. Solo en columnas con pocas categorías.
+- Pedir varias cifras y ordenar por una de ellas ya no termina en un error de plan: la IA recibe el motivo y lo intenta otra vez.
 - Si alguien pregunta por una tabla que su rol no ve, el agente dice que no está disponible. Antes podía responder con otra parecida: pedían los proveedores y listaba los productos. Los datos ocultos no se mostraban.
 - Si se pide filtrar por algo que no está en el modelo («proveedores activos»), la IA recibe la instrucción de decir qué falta, en vez de responder sin ese filtro.
 
