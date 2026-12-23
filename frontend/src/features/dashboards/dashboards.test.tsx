@@ -55,7 +55,7 @@ function renderPage({ boards = [] as Board[], questions = QUESTIONS, url = "/tab
       if (target.endsWith("/api/v1/chat")) {
         if (body?.saved_question_id === "q3")
           return json({ status: "rejected", error: { message: "La métrica ya no existe" } });
-        const result = { columns: ["valor"], rows: [[10]], row_count: 1, truncated: false };
+        const result = { columns: ["valor"], rows: [[10]], row_count: 1, truncated: false, format: "currency", currency: "COP" };
         const sql = { sql: "SELECT 10", metric: "ventas" };
         return json({ status: "answered", sql, period: { label: "Este mes" }, result, answer: "10" });
       }
@@ -130,6 +130,8 @@ describe("tableros", () => {
     expect(await within(broken).findByText("La métrica ya no existe")).toBeInTheDocument();
     const good = screen.getByRole("region", { name: "Ventas" });
     expect(await within(good).findByText(/Este mes · Actualizado a las/)).toBeInTheDocument();
+    // Con la moneda, aunque quien mira no sea administrador.
+    expect(await within(good).findByText(/^\$\s*10/)).toBeInTheDocument();
     expect(runs()).toHaveLength(2);
 
     await click("Actualizar");

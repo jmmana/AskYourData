@@ -3,6 +3,8 @@ import { toNumber } from "./shape";
 export interface FormatOptions {
   locale: string;
   currency?: string | null;
+  /** La cifra ya es un porcentaje: solo se le añade el signo. */
+  percent?: boolean;
 }
 
 export const DEFAULT_LOCALE = "es-CO";
@@ -16,7 +18,7 @@ function safeLocale(locale: string): string {
 }
 
 /** Formatea una cifra con `Intl`; con moneda, en notación compacta si es muy grande. */
-export function formatNumber(value: number, { locale, currency }: FormatOptions): string {
+export function formatNumber(value: number, { locale, currency, percent }: FormatOptions): string {
   const tag = safeLocale(locale);
   if (currency) {
     const big = Math.abs(value) >= 1e6;
@@ -31,7 +33,8 @@ export function formatNumber(value: number, { locale, currency }: FormatOptions)
       // Moneda inválida: se muestra como número simple.
     }
   }
-  return new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value);
+  const text = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value);
+  return percent ? `${text}\u00a0%` : text;
 }
 
 export function formatPercent(ratio: number, locale: string): string {

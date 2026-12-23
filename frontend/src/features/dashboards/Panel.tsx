@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useAuth } from "@/features/auth/AuthProvider";
-import { getMetrics, getSemanticChatContext, type SavedQuestion } from "@/features/chat/api";
+import { getMetrics, type SavedQuestion } from "@/features/chat/api";
 import { requestedView } from "@/features/chat/results/requestedView";
 import { ResultView } from "@/features/chat/results/ResultView";
 import { useI18n } from "@/lib/i18n";
@@ -16,7 +15,6 @@ const FRESH_MS = 5 * 60 * 1000;
 /** Un panel: la pregunta guardada con los datos de ahora. Un fallo no afecta a los demás. */
 export function Panel({ question }: { question: SavedQuestion }) {
   const { t, locale } = useI18n();
-  const { user } = useAuth();
   const source = question.datasource_id;
   const panel = useQuery({
     queryKey: [PANEL_KEY, question.id],
@@ -29,11 +27,6 @@ export function Panel({ question }: { question: SavedQuestion }) {
   const metrics = useQuery({
     queryKey: ["chat-metrics", source],
     queryFn: () => getMetrics(source),
-  });
-  const semantic = useQuery({
-    queryKey: ["chat-semantic", source],
-    queryFn: () => getSemanticChatContext(source),
-    enabled: user?.is_admin ?? false,
   });
   const { result, sql, answer } = panel.data ?? {};
   const time = new Date(panel.dataUpdatedAt).toLocaleTimeString(locale, {
@@ -72,8 +65,6 @@ export function Panel({ question }: { question: SavedQuestion }) {
           result={result}
           sql={sql}
           requestedView={requestedView(question.name)}
-          locale={semantic.data?.format.locale}
-          currency={semantic.data?.format.currency}
           metricLabels={Object.fromEntries((metrics.data ?? []).map((m) => [m.name, m.label]))}
         />
       ) : (

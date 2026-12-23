@@ -159,6 +159,7 @@ def test_cuanto_vendi_este_mes_de_punta_a_punta(
     assert sql["period"]["start"] == "2026-11-01" and sql["period"]["end_exclusive"] == "2026-12-01"
     result = _of(events, "result")[0]
     assert result["row_count"] == 1 and len(result["rows"]) == 1 and not result["truncated"]
+    assert (result["format"], result["currency"], result["locale"]) == ("currency", "COP", "es-CO")
     answer = _of(events, "answer")[0]["text"]
     assert answer.startswith("Este mes llevas buenas ventas.") and "noviembre" in answer.lower()
     deltas = "".join(d["text"] for d in _of(events, "answer.delta"))
@@ -695,6 +696,8 @@ def test_llegar_al_maximo_de_filas_avisa_que_es_el_limite_de_la_fuente(
 
     result = _of(events, "result")[0]
     assert result["row_count"] == 3 and result["truncated"] is True
+    # Sin métrica no se sabe si son dinero: van sin moneda.
+    assert "format" not in result and "currency" not in result
     execute = [e.data for e in events if isinstance(e.data, Step) and e.data.id == "execute"]
     assert execute[-1].status == "warning"
     assert execute[-1].detail == "Se muestran 3 filas, el límite de esta fuente"
@@ -1400,3 +1403,15 @@ def test_un_filtro_que_contradice_la_metrica_se_rehace(
 
     assert "error" not in _types(events)
     assert _of(events, "result")[0]["rows"][0][0] > 0
+
+
+def test_una_cantidad_no_lleva_moneda(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway({**METRIC_PLAN, "metric": "num_facturas"}, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    result = _of(_turn(orchestrator, conversation, "¿Cuántas facturas van este mes?"), "result")[0]
+    assert result["format"] == "integer" and "currency" not in result
