@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import * as api from "./api";
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const queries = useQueryClient();
 
   useEffect(() => {
     let active = true;
@@ -38,9 +40,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.login(email, password);
     const current = await api.me();
     if (!current) throw new api.AuthApiError(401, "No se pudo iniciar sesión. Inténtalo de nuevo.");
+    // Lo consultado por la sesión anterior tenía otros permisos: no se reutiliza.
+    queries.clear();
     setUser(current);
     setStatus("authenticated");
-  }, []);
+  }, [queries]);
 
   const logout = useCallback(async () => {
     await api.logout();

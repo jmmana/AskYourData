@@ -21,7 +21,21 @@ interface Board {
   id: string;
   name: string;
   question_ids: string[];
+  shared?: boolean;
+  is_owner?: boolean;
+  owner?: string;
+  hidden_panels?: number;
 }
+
+/** Lo que responde la API: las preguntas completas y, si no se dice otra cosa, propio y privado. */
+const served = (board: Board) => ({
+  shared: false,
+  is_owner: true,
+  owner: "ana@example.com",
+  hidden_panels: 0,
+  ...board,
+  questions: board.question_ids.flatMap((id) => QUESTIONS.find((q) => q.id === id) ?? []),
+});
 
 function renderPage({ boards = [] as Board[], questions = QUESTIONS, url = "/tableros" } = {}) {
   const calls: { url: string; method: string; body: Record<string, unknown> | null }[] = [];
@@ -47,14 +61,14 @@ function renderPage({ boards = [] as Board[], questions = QUESTIONS, url = "/tab
       }
       if (target.includes("/dashboards")) {
         const id = target.split("/dashboards/")[1];
-        if (method === "GET") return json(stored);
+        if (method === "GET") return json(stored.map(served));
         if (method === "DELETE") {
           stored = stored.filter((b) => b.id !== id);
           return new Response(null, { status: 204 });
         }
         const board = { id: id ?? "nuevo", ...body } as Board;
         stored = [...stored.filter((b) => b.id !== id), board];
-        return json(board, id ? 200 : 201);
+        return json(served(board), id ? 200 : 201);
       }
       return json([]);
     }),
@@ -97,6 +111,7 @@ describe("tableros", () => {
     expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/dashboards"))?.body).toEqual({
       name: "Diario",
       question_ids: ["q2", "q1"],
+      shared: false,
     });
     await waitFor(() => expect(runs()).toHaveLength(2));
     expect(runs()[0].body).toEqual({
@@ -136,6 +151,45 @@ describe("tableros", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Eliminar" }),
     );
     expect(await screen.findByRole("region", { name: "Ventas" })).toBeInTheDocument();
+  });
+
+  it("comparte un tablero propio y avisa de que lo ven los demás", async () => {
+    const { calls } = renderPage({ boards: [{ id: "b1", name: "Diario", question_ids: ["q1"] }] });
+    await click("Editar");
+    await userEvent.click(screen.getByRole("switch", { name: "Compartir con los demás usuarios" }));
+    await click("Guardar");
+    expect(await screen.findByText("Compartido con los demás usuarios")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
+      name: "Diario",
+      question_ids: ["q1"],
+      shared: true,
+    });
+    await click("Eliminar");
+    expect(await screen.findByText(/también para las demás personas/)).toBeInTheDocument();
+  });
+
+  it("uno compartido por otra persona se ve, pero no se edita ni se elimina", async () => {
+    const { runs } = renderPage({
+      questions: [],
+      boards: [
+        {
+          id: "b1",
+          name: "Equipo",
+          question_ids: ["q1"],
+          shared: true,
+          is_owner: false,
+          owner: "luis@example.com",
+          hidden_panels: 2,
+        },
+      ],
+    });
+    expect(await screen.findByRole("region", { name: "Ventas" })).toBeInTheDocument();
+    expect(screen.getByText(/Compartido por luis@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/no tienes acceso a su fuente de datos: 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
+    for (const name of ["Editar", "Eliminar", "Nuevo tablero"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    await waitFor(() => expect(runs()[0].body?.saved_question_id).toBe("q1"));
   });
 
   it("no ejecuta más consultas a la vez que el máximo, aunque alguna falle", async () => {
