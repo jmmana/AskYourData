@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Estado: **vigente** (v1.3.1). Este documento es el contrato que siguen las tareas del backlog. Si una tarea necesita apartarse de él, se actualiza aquí primero (o se escribe un ADR).
+> Estado: **vigente** (v1.3.2). Este documento es el contrato que siguen las tareas del backlog. Si una tarea necesita apartarse de él, se actualiza aquí primero (o se escribe un ADR).
 
 ## Principios
 
