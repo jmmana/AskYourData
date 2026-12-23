@@ -1726,7 +1726,7 @@ function SchemaFlowInner({
       ),
     );
     const timer = window.setTimeout(() => {
-      void fitView({ padding: 0.14, duration: 220 });
+      void fitView({ padding: "6%", duration: 220 });
     }, 30);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1907,7 +1907,7 @@ function SchemaFlowInner({
     setNodes(nextNodes);
     setEdges(buildEdges(selectedTable, null, animatedEdges, isDark, nextPositions, {}, {}));
     window.setTimeout(() => {
-      void fitView({ padding: 0.14, duration: 220 });
+      void fitView({ padding: "6%", duration: 220 });
     }, 20);
   };
 
@@ -1931,7 +1931,7 @@ function SchemaFlowInner({
     setNodes(nextNodes);
     setEdges(buildEdges(null, null, animatedEdges, isDark, nextPositions, {}, {}));
     window.setTimeout(() => {
-      void fitView({ padding: 0.14, duration: 250 });
+      void fitView({ padding: "6%", duration: 250 });
     }, 20);
   };
 
@@ -2244,7 +2244,7 @@ function SchemaFlowInner({
             setSelectedEdgeId(null);
           }}
           fitView
-          fitViewOptions={{ padding: 0.14 }}
+          fitViewOptions={{ padding: "6%" }}
           minZoom={0.25}
           maxZoom={1.8}
           proOptions={{ hideAttribution: true }}
@@ -2448,7 +2448,7 @@ function SchemaFlowInner({
 
                   <button
                     type="button"
-                    onClick={() => void fitView({ padding: 0.14, duration: 250 })}
+                    onClick={() => void fitView({ padding: "6%", duration: 250 })}
                     title={t("chat.diagramFit")}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap shrink-0"
                   >
