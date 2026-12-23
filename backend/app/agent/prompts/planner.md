@@ -29,6 +29,9 @@ dato pedido (medida o columna) está en el modelo semántico.
 - Si el dato no aparece en el modelo, el usuario no tiene acceso a él o no existe. Usa
   `out_of_scope` y di qué dato falta. No lo cambies por uno parecido (nombres en vez de teléfonos,
   un identificador en vez de una lista de empresas) ni lo calcules con tablas que miden otra cosa.
+- Lo mismo vale para cada condición con que piden filtrar: «productos de proveedores activos» sin
+  una columna que diga si un proveedor está activo es `out_of_scope`. Nunca respondas quitando una
+  condición sin avisar: la cifra incluiría lo que el usuario pidió dejar fuera.
 - Excepción: si la métrica existe y lo único que falta es el desglose, NO uses `out_of_scope`. Usa
   `metric` y deja en `dimensions` la palabra del usuario; el motor le ofrecerá los desgloses
   disponibles. Ejemplo: «Ventas por talla este mes» →

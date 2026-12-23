@@ -16,7 +16,7 @@ import time
 import uuid
 from collections.abc import Generator, Iterator, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, cast
 
@@ -71,6 +71,7 @@ from app.agent.hierarchy import climb, join_path
 from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
+from app.agent.ratios import real_division
 from app.agent.sql_diagram import describe_sql
 from app.agent.sql_period import period_problem
 from app.agent.sql_values import adjust_sql
@@ -462,14 +463,23 @@ class Orchestrator:
             )
         )
         history = [Turn(cast(Literal["user", "assistant"], m.role), m.content) for m in recent]
+        # Nada se escribe hasta `_persist`: SQLite admite un solo escritor, y una escritura abierta
+        # mientras responde la IA dejaría esperando (y fallando) a los demás turnos.
+        asked_at = datetime.now(UTC)
         user_message = Message(
-            id=uuid.uuid4(), conversation_id=conversation.id, role="user", content=question
+            id=uuid.uuid4(),
+            conversation_id=conversation.id,
+            role="user",
+            content=question,
+            created_at=asked_at,
         )
         assistant = Message(
-            id=uuid.uuid4(), conversation_id=conversation.id, role="assistant", content=""
+            id=uuid.uuid4(),
+            conversation_id=conversation.id,
+            role="assistant",
+            content="",
+            created_at=asked_at + timedelta(microseconds=1),  # el historial ordena por fecha
         )
-        self.session.add_all([user_message, assistant])
-        self.session.flush()
         return _Turn(
             conversation=conversation,
             question=question,
@@ -521,6 +531,7 @@ class Orchestrator:
                 for e in t.events
                 if e.type not in ("answer.delta", "analysis.delta")
             ]
+            self.session.add_all([t.user_message, t.assistant])
             if t.last_plan is not None:
                 t.conversation.last_plan = t.last_plan
             # Auditoría: todo turno deja un registro, tenga o no consulta (solo conteos de filas).
@@ -1026,7 +1037,7 @@ class Orchestrator:
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         while True:
             yield _step("guard", "running")
-            sql = self._climb(t.question, sql)
+            sql = real_division(self._climb(t.question, sql), SQLGLOT_DIALECT[self.dialect])
             t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             # El guardián ya rechaza el SQL que usa la columna oculta; el que no la usa respondería
