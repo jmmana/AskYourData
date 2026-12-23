@@ -69,6 +69,7 @@ from app.agent.events import (
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.hidden import hidden_table_term, hidden_term
 from app.agent.hierarchy import climb, join_path
+from app.agent.measures import unmeasured_column
 from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
@@ -698,6 +699,17 @@ class Orchestrator:
     def _metric(self, t: _Turn, plan: Plan) -> Iterator[Event]:
         assert plan.metric is not None
         yield _step("verify", "running")
+        if reason := self._other_figure(t.question, plan.metric):
+            retry = _Fail("verify", "invalid_plan", reason)
+            try:
+                plan = yield from self._replan(t, plan, retry)
+            except _Fail as fail:
+                if fail is not retry:
+                    raise  # si la IA no da otro plan, sigue el que había
+            if plan.intent == "sql":
+                yield _step("verify", "done", _NO_METRIC)
+                yield from self._free_sql(t, plan)
+                return
         try:
             verified = self._verify(plan, t.question, t.prior_plan)
         except _Fail as fail:
@@ -817,6 +829,23 @@ class Orchestrator:
             raise fail  # el reintento no dio un plan útil: termina con el error original
         t.plan = new.model_dump(mode="json")
         return new
+
+    def _other_figure(self, question: str, name: str) -> str | None:
+        """Por qué la métrica no responde la pregunta, si pide una columna que ninguna mide."""
+        if self.saved_plan is not None:
+            return None
+        try:
+            metric = Catalog(self.model).find_metric(name)
+        except CatalogError:
+            return None  # lo explica la verificación
+        found = unmeasured_column(question, metric, self.model, self.role)
+        if found is None:
+            return None
+        term, field = found
+        return (
+            f"La pregunta pide «{term}» («{field}») y la métrica «{metric.name}» mide otra cosa. "
+            'Ninguna métrica usa esa columna: responde con `intent = "sql"`'
+        )
 
     def _verify(
         self, plan: Plan, question: str = "", prior_plan: Plan | None = None

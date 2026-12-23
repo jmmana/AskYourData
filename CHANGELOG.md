@@ -24,6 +24,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Cuando la IA muestra el nombre de una cosa con el título de otra, como el producto en la columna «proveedor», la consulta se corrige o se rechaza en vez de responder con datos equivocados.
 - Un estado escrito en otro género encuentra su valor real: «APROBADO» busca `APROBADA`. Solo en columnas con pocas categorías.
 - Pedir varias cifras y ordenar por una de ellas ya no termina en un error de plan: la IA recibe el motivo y lo intenta otra vez.
+- Preguntar por una cifra que ninguna métrica mide, como las existencias de hoy, ya no pide un período ni usa la métrica más parecida («Salidas de inventario»): se consulta la columna.
 - Si alguien pregunta por una tabla que su rol no ve, el agente dice que no está disponible. Antes podía responder con otra parecida: pedían los proveedores y listaba los productos. Los datos ocultos no se mostraban.
 - Si se pide filtrar por algo que no está en el modelo («proveedores activos»), la IA recibe la instrucción de decir qué falta, en vez de responder sin ese filtro.
 
