@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDiagram, TABLE_WIDTH } from "../sqlDiagramLayout";
+import { buildDiagram, TABLE_WIDTH, tableHeight } from "../sqlDiagramLayout";
 import type { SqlDiagram } from "../types";
 
 const diagram: SqlDiagram = {
@@ -81,5 +81,45 @@ describe("buildDiagram con una tabla unida dos veces", () => {
     });
     expect(nodes.map((n) => n.id)).toEqual(["t:f", "t:s", "t:su"]);
     expect(edges.filter((e) => e.type === "join").map((e) => e.target)).toEqual(["t:s", "t:su"]);
+  });
+});
+
+describe("buildDiagram con muchas tablas", () => {
+  const refs = ["garantias", "sucursales", "ciudades", "regiones", "detalle", "productos", "proveedores", "catalogo"];
+  const pairs = [
+    ["garantias", "sucursales"],
+    ["sucursales", "ciudades"],
+    ["ciudades", "regiones"],
+    ["garantias", "detalle"],
+    ["detalle", "productos"],
+    ["productos", "proveedores"],
+    ["productos", "catalogo"],
+  ];
+  const large: SqlDiagram = {
+    tables: refs.map((ref) => ({ ref, name: ref, columns: [{ name: "id", key: true, uses: ["join"] }] })),
+    joins: pairs.map(([left, right]) => ({
+      kind: "INNER",
+      left_ref: left,
+      left_column: "id",
+      right_ref: right,
+      right_column: "id",
+      condition: `${left}.id = ${right}.id`,
+    })),
+    limit: 1000,
+  };
+
+  it("usa una columna por nivel de unión y no una sola fila", () => {
+    const tables = buildDiagram(large).nodes.filter((n) => n.type === "table");
+    expect(new Set(tables.map((n) => n.position.x)).size).toBe(4);
+    const x = (ref: string) => tables.find((n) => n.id === `t:${ref}`)!.position.x;
+    for (const [left, right] of pairs) expect(x(right)).toBeGreaterThan(x(left));
+  });
+
+  it("las tablas de una misma columna no se enciman", () => {
+    const tables = buildDiagram(large).nodes.filter((n) => n.type === "table");
+    for (const a of tables)
+      for (const b of tables)
+        if (a !== b && a.position.x === b.position.x && a.position.y <= b.position.y)
+          expect(b.position.y - a.position.y).toBeGreaterThan(tableHeight(large.tables[0]));
   });
 });
