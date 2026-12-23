@@ -13,9 +13,10 @@ import {
   type EdgeProps,
   type Node,
   type NodeProps,
+  useNodesState,
 } from "@xyflow/react";
 import { Calendar, Database, Filter, Hash, KeyRound, ListOrdered, Sigma, Table2, Type } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { buildDiagram, GAP, STEP_WIDTH, TABLE_WIDTH } from "./sqlDiagramLayout";
 import type { ColumnUse, DiagramColumn, DiagramTable, SqlDiagram } from "./types";
@@ -23,8 +24,8 @@ import type { ColumnUse, DiagramColumn, DiagramTable, SqlDiagram } from "./types
 /**
  * Diagrama de la consulta generada: cada tabla con solo las columnas que usa, una línea por
  * cada JOIN que sale de la columna exacta y llega a la otra (con la condición completa), y los
- * pasos finales (filtros, agrupación, orden, límite) hasta el resultado. Se ajusta al ancho del
- * diálogo: nada queda cortado.
+ * pasos finales (filtros, agrupación, orden, límite) hasta el resultado. Se ajusta al
+ * diálogo, y las tablas se pueden arrastrar.
  */
 
 
@@ -275,22 +276,26 @@ function describe(diagram: SqlDiagram, t: ReturnType<typeof useI18n>["t"]): stri
 
 export function SqlDiagramView({ diagram }: { diagram: SqlDiagram }) {
   const { t } = useI18n();
-  const { nodes, edges } = useMemo(() => buildDiagram(diagram), [diagram]);
+  const { nodes: initialNodes, edges } = useMemo(() => buildDiagram(diagram), [diagram]);
+  // Sin guardar los cambios, React Flow no mueve la tabla que se arrastra.
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  useEffect(() => setNodes(initialNodes), [initialNodes, setNodes]);
   return (
     <figure className="flex flex-col gap-2">
       <div
-        className="h-[min(62vh,520px)] w-full overflow-hidden rounded-lg border bg-background"
+        className="h-[calc(90dvh-14rem)] min-h-64 w-full overflow-hidden rounded-lg border bg-background"
         aria-hidden
       >
         <ReactFlow
           nodes={nodes}
           edges={edges}
+          onNodesChange={onNodesChange}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           nodesConnectable={false}
           elementsSelectable={false}
           fitView
-          fitViewOptions={{ padding: 0.06, maxZoom: 1.1 }}
+          fitViewOptions={{ padding: 0.12, maxZoom: 1.1 }}
           minZoom={0.2}
           maxZoom={1.5}
           proOptions={{ hideAttribution: true }}

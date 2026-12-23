@@ -104,7 +104,7 @@ export function SqlDialog({
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className={diagram ? "max-w-6xl" : "max-w-3xl"}
+          className={diagram ? "max-w-7xl" : "max-w-3xl"}
           container={portalContainer(anchor)}
           closeLabel={t("chat.close")}
           onCloseAutoFocus={(event) => {
@@ -133,7 +133,7 @@ export function SqlDialog({
           {diagram && DiagramTabs ? (
             <Suspense
               fallback={
-                <p className="h-[min(62vh,520px)] text-sm text-muted-foreground">{t("chat.sqlDiagram.loading")}</p>
+                <p className="h-[calc(90dvh-14rem)] min-h-64 text-sm text-muted-foreground">{t("chat.sqlDiagram.loading")}</p>
               }
             >
               <DiagramTabs diagram={diagram} code={code} tab={tab} onTabChange={setTab} />
