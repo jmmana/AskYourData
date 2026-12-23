@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Download, ScrollText } from "lucide-react";
+import { AlertTriangle, Check, Download, ScrollText, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,13 +25,20 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
 
 const none = "—";
 const STATUS_LABELS: Record<AuditStatus, string> = {
-  ok: "Correcto",
+  ok: "Completado",
   rejected: "Rechazado",
   error: "Error",
+};
+/** Por qué se rechazó; los demás códigos son técnicos y salen tal cual. */
+const REASON_LABELS: Record<string, string> = {
+  write_request: "Pidió cambiar datos",
+  hidden_data: "Pidió un dato oculto",
+  out_of_scope: "Ajeno a los datos",
 };
 const RATING_LABELS = { up: "👍 Correcta", down: "👎 Incorrecta" };
 const selectClass =
@@ -59,9 +66,27 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function StatusBadge({ status }: { status: AuditStatus }) {
+/** Los rechazos de antes de la 1.2.1 se guardaron como `ok`, sin motivo; su plan sí lo dice. */
+const shownStatus = (entry: AuditEntry): AuditStatus =>
+  entry.status === "ok" && entry.plan?.intent === "out_of_scope" ? "rejected" : entry.status;
+
+const reason = (entry: AuditEntry) =>
+  entry.error_code ? (REASON_LABELS[entry.error_code] ?? entry.error_code) : null;
+
+function StatusBadge({ entry }: { entry: AuditEntry }) {
+  const status = shownStatus(entry);
+  // Verde: respondió. Amarillo: ajeno a los datos, o sin motivo guardado. Rojo: hay que revisarlo.
+  const [variant, Icon] =
+    status === "ok"
+      ? (["success", Check] as const)
+      : entry.error_code === "out_of_scope" || status !== entry.status
+        ? (["warning", AlertTriangle] as const)
+        : (["destructive", ShieldAlert] as const);
   return (
-    <Badge variant={status === "ok" ? "secondary" : "destructive"}>{STATUS_LABELS[status]}</Badge>
+    <Badge variant={variant} className="gap-1" title={reason(entry) ?? undefined}>
+      <Icon className="size-3" aria-hidden />
+      {STATUS_LABELS[status]}
+    </Badge>
   );
 }
 
@@ -85,6 +110,15 @@ function Code({ title, code }: { title: string; code: string | null }) {
   );
 }
 
+const TABS = [
+  ["summary", "Resumen"],
+  ["sql", "SQL"],
+  ["plan", "Plan"],
+  ["usage", "Uso de IA"],
+] as const;
+const tabClass =
+  "min-h-0 flex-1 content-start gap-4 overflow-y-auto pt-2 pr-1 data-[state=active]:grid";
+
 function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const filters = entry.filters_applied
     ? Object.entries(entry.filters_applied)
@@ -93,44 +127,70 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
     : "";
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      {/* Alto fijo y dentro de la ventana: lo largo se desplaza en su pestaña. */}
+      <DialogContent className="flex h-[32rem] max-h-[85dvh] w-[calc(100vw-2rem)] max-w-2xl flex-col">
         <DialogHeader>
           <DialogTitle>Detalle del turno</DialogTitle>
           <DialogDescription>{dateTime(entry.created_at)}</DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-2 gap-3">
-          <Detail label="Resultado" value={STATUS_LABELS[entry.status]} />
-          <Detail label="Código de error" value={text(entry.error_code)} />
-          <Detail label="Usuario" value={text(entry.user_email)} />
-          <Detail label="Usuario final" value={text(entry.external_user_id)} />
-          <Detail label="API key" value={text(entry.api_key_name)} />
-          <Detail label="Rol" value={text(entry.role)} />
-          <Detail label="Fuente" value={text(entry.datasource)} />
-          <Detail label="Versión del modelo semántico" value={text(entry.semantic_version)} />
-          <Detail label="Proveedor" value={text(entry.provider_kind)} />
-          <Detail label="Modelo" value={text(entry.model)} />
-          <Detail
-            label="Tokens (entrada / salida)"
-            value={`${text(entry.tokens_in)} / ${text(entry.tokens_out)}`}
-          />
-          <Detail
-            label="Costo"
-            value={entry.cost_usd === null ? none : `US$ ${Number(entry.cost_usd).toFixed(4)}`}
-          />
-          <Detail label="Duración" value={entry.elapsed_ms === null ? none : `${entry.elapsed_ms} ms`} />
-          <Detail label="Filas devueltas" value={text(entry.row_count)} />
-          <Detail label="Origen del SQL" value={entry.origin === "llm" ? "IA" : "Catálogo"} />
-          <Detail label="Tabla resumida" value={text(entry.summary_table)} />
-          <Detail label="Valoración" value={entry.rating ? RATING_LABELS[entry.rating] : none} />
-        </dl>
-        <Code title="Pregunta" code={entry.question} />
-        {entry.rating_comment && (
-          <Code title="Comentario de quien preguntó" code={entry.rating_comment} />
-        )}
-        <Code title="Plan" code={entry.plan ? JSON.stringify(entry.plan, null, 2) : null} />
-        <Code title="SQL candidato" code={entry.sql_candidate} />
-        <Code title="SQL final" code={entry.sql_final} />
-        <Code title="Filtros aplicados" code={filters || null} />
+        <Tabs defaultValue="summary" className="flex min-h-0 flex-1 flex-col">
+          <TabsList className="self-start">
+            {TABS.map(([value, label]) => (
+              <TabsTrigger key={value} value={value} className="px-2.5 sm:px-3">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="summary" className={tabClass}>
+            <Code title="Pregunta" code={entry.question} />
+            <dl className="grid grid-cols-2 gap-3">
+              <Detail label="Resultado" value={STATUS_LABELS[shownStatus(entry)]} />
+              <Detail label="Motivo" value={text(reason(entry))} />
+              <Detail label="Usuario" value={text(entry.user_email)} />
+              <Detail label="Usuario final" value={text(entry.external_user_id)} />
+              <Detail label="Rol" value={text(entry.role)} />
+              <Detail label="API key" value={text(entry.api_key_name)} />
+              <Detail label="Fuente" value={text(entry.datasource)} />
+              <Detail label="Filas devueltas" value={text(entry.row_count)} />
+              <Detail
+                label="Valoración"
+                value={entry.rating ? RATING_LABELS[entry.rating] : none}
+              />
+            </dl>
+            {entry.rating_comment && (
+              <Code title="Comentario de quien preguntó" code={entry.rating_comment} />
+            )}
+          </TabsContent>
+          <TabsContent value="sql" className={tabClass}>
+            <Code title="SQL final" code={entry.sql_final} />
+            <Code title="SQL candidato" code={entry.sql_candidate} />
+            <Code title="Filtros aplicados" code={filters || null} />
+          </TabsContent>
+          <TabsContent value="plan" className={tabClass}>
+            <Code title="Plan" code={entry.plan ? JSON.stringify(entry.plan, null, 2) : null} />
+          </TabsContent>
+          <TabsContent value="usage" className={tabClass}>
+            <dl className="grid grid-cols-2 gap-3">
+              <Detail label="Proveedor" value={text(entry.provider_kind)} />
+              <Detail label="Modelo" value={text(entry.model)} />
+              <Detail
+                label="Tokens (entrada / salida)"
+                value={`${text(entry.tokens_in)} / ${text(entry.tokens_out)}`}
+              />
+              <Detail
+                label="Costo"
+                value={entry.cost_usd === null ? none : `US$ ${Number(entry.cost_usd).toFixed(4)}`}
+              />
+              <Detail
+                label="Duración"
+                value={entry.elapsed_ms === null ? none : `${entry.elapsed_ms} ms`}
+              />
+              <Detail label="Versión del modelo semántico" value={text(entry.semantic_version)} />
+              <Detail label="Origen del SQL" value={entry.origin === "llm" ? "IA" : "Catálogo"} />
+              <Detail label="Tabla resumida" value={text(entry.summary_table)} />
+            </dl>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
@@ -294,24 +354,26 @@ export function AuditPage() {
           <Table className="w-full text-left text-sm">
             <TableHeader className="border-b text-xs text-muted-foreground">
               <TableRow>
-                {["Fecha", "Quién", "Fuente", "Pregunta", "Resultado", "Filas", "Costo", ""].map(
-                  (h) => (
+                {["Fecha", "Quién", "Pregunta", "Resultado", "Filas", ""].map((h) => (
                     <TableHead key={h || "acciones"} className="px-3 py-2 font-medium">
                       {h}
                     </TableHead>
-                  ),
-                )}
+                  ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {audit.data.items.map((entry) => (
-                <TableRow key={entry.id} className="border-b align-top last:border-0">
+                <TableRow key={entry.id} className="border-b whitespace-nowrap last:border-0">
                   <TableCell className="px-3 py-2">{dateTime(entry.created_at)}</TableCell>
                   <TableCell className="px-3 py-2">{who(entry)}</TableCell>
-                  <TableCell className="px-3 py-2">{text(entry.datasource)}</TableCell>
-                  <TableCell className="max-w-xs truncate px-3 py-2">{text(entry.question)}</TableCell>
+                  <TableCell
+                    className="w-full max-w-xs truncate px-3 py-2"
+                    title={entry.question ?? undefined}
+                  >
+                    {text(entry.question)}
+                  </TableCell>
                   <TableCell className="px-3 py-2">
-                    <StatusBadge status={entry.status} />
+                    <StatusBadge entry={entry} />
                     {entry.rating && (
                       <span className="ml-2" title={RATING_LABELS[entry.rating]}>
                         {entry.rating === "up" ? "👍" : "👎"}
@@ -319,9 +381,6 @@ export function AuditPage() {
                     )}
                   </TableCell>
                   <TableCell className="px-3 py-2">{text(entry.row_count)}</TableCell>
-                  <TableCell className="px-3 py-2">
-                    {entry.cost_usd === null ? none : `US$ ${Number(entry.cost_usd).toFixed(4)}`}
-                  </TableCell>
                   <TableCell className="px-3 py-2">
                     <Button
                       variant="ghost"
