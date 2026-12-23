@@ -120,6 +120,16 @@ El nivel de la fuente es el **máximo** que fija el administrador. Un intercepto
 
 Decisión en el [ADR 0012](adr/0012-quien-puede-ver-el-sql.md): cada rol del modelo declara `can_view_sql` (por defecto `true`). Con `false`, el backend **no emite ni guarda** el evento `sql` de sus turnos (stream, `POST /chat` e historial); la auditoría conserva `sql_final` para quien administra. `showSql` del chat embebido es solo presentación y no cuenta como control de acceso.
 
+## Entrar con Google o Microsoft
+
+Opcional, además del correo y la contraseña. Usa OpenID Connect (código de autorización con PKCE, `state` y `nonce`); los pasos para configurarlo están en [DESPLIEGUE.md](DESPLIEGUE.md#entrar-con-google-o-microsoft).
+
+- **No crea usuarios ni da permisos.** Solo entra quien un administrador ya dio de alta, con sus permisos de siempre.
+- **La primera vez se busca por correo y la cuenta queda ligada.** Después manda el identificador del proveedor, no el correo: si ese correo pasa a otra persona, no entra en la cuenta anterior.
+- **El correo debe estar verificado** (`email_verified`). Microsoft no envía ese dato, así que se usa el nombre de inicio de sesión y se exige el identificador de tu organización: no se aceptan `common` ni `organizations`, que admiten cuentas de cualquiera.
+- **Quitar el acceso:** elimina el usuario en AskYourData. Bloquearlo solo en Google o Microsoft impide entradas nuevas por esa vía, pero no cierra una sesión abierta ni anula su contraseña.
+- El motivo de un rechazo queda en el registro, sin el correo.
+
 ## Tableros compartidos
 
 Compartir un [tablero](API.md#tableros) comparte las preguntas, no los datos ni los accesos. Cada panel pasa por el guardián con el rol y los filtros de quien lo mira, así que dos personas pueden ver cifras distintas. Los paneles de una fuente sin acceso no se nombran, y ejecutar una pregunta ajena que no está compartida responde lo mismo que si no existiera. Cualquier usuario puede compartir los suyos: quien los recibe ve su nombre, el de las preguntas y el correo de quien los creó.

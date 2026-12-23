@@ -52,6 +52,20 @@ class User(Base):
     grants: Mapped[list["Grant"]] = relationship(back_populates="user")
 
 
+class UserIdentity(Base):
+    """Cuenta externa (OpenID Connect) con la que entra un usuario. Se liga la primera vez por el
+    correo y después manda `subject`, que el proveedor nunca reasigna; el correo sí puede cambiar de
+    dueño."""
+
+    __tablename__ = "user_identity"
+    __table_args__ = (UniqueConstraint("user_id", "issuer"),)
+
+    issuer: Mapped[str] = mapped_column(String(255), primary_key=True)
+    subject: Mapped[str] = mapped_column(String(255), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class LoginAttempt(Base):
     """Intento de inicio de sesión reciente. En la base y no en memoria para que el bloqueo
     cuente igual con varias réplicas."""

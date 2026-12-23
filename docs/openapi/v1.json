@@ -2721,6 +2721,24 @@
         "title": "Layout",
         "type": "object"
       },
+      "LoginProvider": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LoginProvider",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -5241,6 +5259,101 @@
           }
         },
         "summary": "Usuario autenticado",
+        "tags": [
+          "autenticación"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc": {
+      "get": {
+        "operationId": "list_login_providers_api_v1_auth_oidc_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoginProvider"
+                  },
+                  "title": "Response List Login Providers Api V1 Auth Oidc Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Formas de entrar además del correo y la contraseña",
+        "tags": [
+          "autenticación"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/{provider_id}/callback": {
+      "get": {
+        "operationId": "finish_login_api_v1_auth_oidc__provider_id__callback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vuelta del proveedor: abre la sesión y lleva a la aplicación",
+        "tags": [
+          "autenticación"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/{provider_id}/start": {
+      "get": {
+        "operationId": "start_login_api_v1_auth_oidc__provider_id__start_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lleva el navegador a la página de entrada del proveedor",
         "tags": [
           "autenticación"
         ]

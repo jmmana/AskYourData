@@ -52,19 +52,19 @@ def _user_info(user: User) -> UserInfo:
     return UserInfo(id=user.id, email=user.email, is_admin=user.is_admin)
 
 
-def _set_refresh_cookie(response: Response, token: str) -> None:
-    secure = os.environ.get("ASKYOURDATA_COOKIE_SECURE", "true").lower() not in (
-        "0",
-        "false",
-        "no",
-    )
+def cookie_secure() -> bool:
+    value = os.environ.get("ASKYOURDATA_COOKIE_SECURE", "true").lower()
+    return value not in ("0", "false", "no")
+
+
+def set_refresh_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         REFRESH_COOKIE,
         token,
         max_age=int(REFRESH_TTL.total_seconds()),
         path=REFRESH_COOKIE_PATH,
         httponly=True,
-        secure=secure,
+        secure=cookie_secure(),
         samesite="strict",
     )
 
@@ -85,7 +85,7 @@ def login_endpoint(
     throttle: Annotated[LoginThrottle, Depends(get_throttle)],
 ) -> TokenResponse:
     result = login(session, throttle, body.email, body.password)
-    _set_refresh_cookie(response, result.refresh_token)
+    set_refresh_cookie(response, result.refresh_token)
     return _token_response(result.user, result.access_token)
 
 
@@ -98,7 +98,7 @@ def refresh_endpoint(
     if not refresh_token:
         raise AuthError(401, "not_authenticated", "No hay sesión activa.")
     user, session_id = user_from_token(session, refresh_token, "refresh")
-    _set_refresh_cookie(response, create_refresh_token(user.id, session_id))
+    set_refresh_cookie(response, create_refresh_token(user.id, session_id))
     return _token_response(user, create_access_token(user.id, session_id))
 
 

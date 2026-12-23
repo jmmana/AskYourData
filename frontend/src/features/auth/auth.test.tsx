@@ -147,6 +147,29 @@ describe("autenticación", () => {
     expect(screen.queryByText("Cifras de ana@example.com")).not.toBeInTheDocument();
   });
 
+  it("ofrece solo los proveedores configurados y explica por qué no se pudo entrar", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/auth/oidc")
+          ? json([
+              { id: "google", name: "Google" },
+              { id: "oidc", name: "Mi empresa" },
+            ])
+          : json({ error: { message: "No hay sesión activa." } }, 401),
+      ),
+    );
+    renderAt("/login?sso_error=sso_no_account");
+
+    expect(await screen.findByRole("link", { name: "Continuar con Google" })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/oidc/google/start",
+    );
+    expect(screen.getByRole("link", { name: "Continuar con Mi empresa" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Microsoft/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Esa cuenta no tiene acceso.");
+  });
+
   it("cerrar sesión vuelve al login y descarta el token", async () => {
     vi.stubGlobal(
       "fetch",
@@ -182,11 +205,8 @@ describe("autenticación", () => {
 
     expect(screen.getByText("Pregúntale a tus datos.")).toBeInTheDocument();
     expect(screen.getByText("text-to-SQL conversacional · open source")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar con Google" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar con GitHub" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar con Microsoft" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar con Apple" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continuar con LinkedIn" })).toBeInTheDocument();
+    // Sin proveedores configurados no se ofrece ninguno.
+    expect(screen.queryByText(/Continuar con/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "¿Olvidaste tu contraseña?" }));
     expect(screen.getByRole("heading", { name: "Recuperar contraseña" })).toBeInTheDocument();

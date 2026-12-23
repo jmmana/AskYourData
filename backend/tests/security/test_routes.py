@@ -13,6 +13,10 @@ PUBLIC = {
     ("POST", f"{API_PREFIX}/auth/login"),
     ("POST", f"{API_PREFIX}/auth/refresh"),
     ("POST", f"{API_PREFIX}/auth/logout"),
+    # Entrar con Google o Microsoft: quien las llama aún no tiene sesión.
+    ("GET", f"{API_PREFIX}/auth/oidc"),
+    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/start"),
+    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/callback"),
 }
 
 

@@ -230,7 +230,11 @@ def authenticate(session: Session, throttle: LoginThrottle, email: str, password
 
 
 def login(session: Session, throttle: LoginThrottle, email: str, password: str) -> LoginResult:
-    user = authenticate(session, throttle, email, password)
+    return open_session(authenticate(session, throttle, email, password))
+
+
+def open_session(user: User) -> LoginResult:
+    """Sesión nueva para un usuario cuya identidad ya se comprobó."""
     sid = new_session_id()
     return LoginResult(user, create_access_token(user.id, sid), create_refresh_token(user.id, sid))
 
