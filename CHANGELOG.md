@@ -8,6 +8,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 - Compartir un tablero con los demás usuarios. Lo ven sin poder cambiarlo, y cada persona ve solo los datos que sus permisos le dejan ver. Añade la migración `0014`.
 - Entrar con Google, Microsoft u otro proveedor OpenID Connect, si se configura ([guía](docs/DESPLIEGUE.md#entrar-con-google-o-microsoft)). No crea usuarios: solo entra quien ya está dado de alta. Añade la migración `0015`.
+- Cambiar la contraseña propia desde el menú, sin depender de quien administra. Añade la migración `0016`.
+- Editar un usuario: correo, contraseña nueva y si administra. Antes había que usar la API.
 
 ### Cambiado
 
@@ -21,6 +23,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Seguridad
 
 - La lista de fuentes de datos muestra a cada persona solo aquellas en las que tiene permiso. Antes, cualquier usuario con sesión veía el nombre, el servidor y la base de todas (sin usuario ni contraseña). Sin acceso a ninguna, el chat explica qué hacer.
+- Cambiar una contraseña cierra las sesiones abiertas de ese usuario, también si la cambia quien administra. Antes seguían abiertas hasta 7 días sin uso.
 - Un error en las variables de entorno ya no escribe sus valores en el registro del arranque; podían incluir secretos.
 - Al cerrar sesión y entrar con otra cuenta en la misma pestaña se descartan los datos ya cargados; antes podían verse un momento los de la cuenta anterior.
 

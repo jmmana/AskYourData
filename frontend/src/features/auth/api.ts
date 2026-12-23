@@ -86,6 +86,26 @@ export async function me(): Promise<AuthUser | null> {
   return (await response.json()) as AuthUser;
 }
 
+/** Cambia la contraseña propia. Devuelve una sesión nueva: la anterior deja de valer. */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const response = await apiFetch("/api/v1/auth/password", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password: current, new_password: next }),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    throw new AuthApiError(
+      response.status,
+      body?.error?.message ?? "No se pudo cambiar la contraseña.",
+    );
+  }
+  await readSession(response);
+}
+
 export async function logout(): Promise<void> {
   setAccessToken(null);
   await post("logout").catch(() => undefined);

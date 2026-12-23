@@ -13,7 +13,13 @@ from app.api.errors import ApiError
 from app.db.models import Datasource, User
 from app.db.session import get_session
 from app.engine.rls import AttributeValue
-from app.security.auth import get_current_user, hash_password, normalize_email
+from app.security.auth import (
+    Password,
+    get_current_user,
+    hash_password,
+    normalize_email,
+    set_password,
+)
 from app.security.grants import GrantError, replace_grants, validate_grant
 from app.semantic import store
 
@@ -22,8 +28,6 @@ router = APIRouter(prefix="/users", tags=["usuarios"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
-
-Password = Annotated[str, Field(min_length=8, max_length=256)]
 
 
 class GrantIn(BaseModel):
@@ -139,7 +143,7 @@ def update_user(user_id: uuid.UUID, body: UserUpdate, session: SessionDep) -> Us
             raise ApiError(409, "email_taken", "Ya existe un usuario con ese correo")
         user.email = email
     if body.password is not None:
-        user.password_hash = hash_password(body.password)
+        set_password(user, body.password)
     if body.is_admin is not None and body.is_admin != user.is_admin:
         if not body.is_admin and _admin_count(session) <= 1:
             raise ApiError(409, "last_admin", "Debe quedar al menos un administrador")

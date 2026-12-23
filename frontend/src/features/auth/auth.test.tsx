@@ -170,6 +170,40 @@ describe("autenticación", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Esa cuenta no tiene acceso.");
   });
 
+  it("cambia la contraseña propia y sigue con la sesión nueva", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/auth/password")) {
+          sent.push(JSON.parse(init?.body as string));
+          return sent.length === 1
+            ? json({ error: { message: "La contraseña actual no es correcta." } }, 403)
+            : json({ ...session, access_token: "jwt-nuevo" });
+        }
+        return json(url.endsWith("/auth/me") ? session.user : session);
+      }),
+    );
+    renderAt("/chat");
+    await userEvent.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    await userEvent.type(screen.getByLabelText("Contraseña actual"), "vieja-123");
+    await userEvent.type(screen.getByLabelText("Contraseña nueva"), "nueva-123");
+    await userEvent.type(screen.getByLabelText("Repite la contraseña nueva"), "otra-1234");
+    const submit = screen.getByRole("button", { name: "Cambiar" });
+    await userEvent.click(submit);
+    expect(screen.getByRole("alert")).toHaveTextContent("no coinciden");
+    expect(sent).toEqual([]);
+
+    await userEvent.clear(screen.getByLabelText("Repite la contraseña nueva"));
+    await userEvent.type(screen.getByLabelText("Repite la contraseña nueva"), "nueva-123");
+    await userEvent.click(submit);
+    expect(await screen.findByText("La contraseña actual no es correcta.")).toBeInTheDocument();
+    await userEvent.click(submit);
+    expect(await screen.findByText(/Contraseña cambiada/)).toBeInTheDocument();
+    expect(sent[1]).toEqual({ current_password: "vieja-123", new_password: "nueva-123" });
+    expect(getAccessToken()).toBe("jwt-nuevo");
+  });
+
   it("cerrar sesión vuelve al login y descarta el token", async () => {
     vi.stubGlobal(
       "fetch",

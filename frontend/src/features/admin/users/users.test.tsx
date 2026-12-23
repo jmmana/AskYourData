@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -79,6 +79,34 @@ describe("usuarios", () => {
     );
     expect(await screen.findByText("ana@example.com")).toBeInTheDocument();
     expect(screen.getByText("Sin acceso a fuentes")).toBeInTheDocument();
+  });
+
+  it("cambia la contraseña de otra persona, y vacía no la toca", async () => {
+    const calls = stubApi();
+    render(
+      <MemoryRouter initialEntries={["/usuarios"]}>
+        <App />
+      </MemoryRouter>,
+    );
+    const open = async () =>
+      userEvent.click(await screen.findByRole("button", { name: "Editar ana@example.com" }));
+    await open();
+    await userEvent.type(screen.getByLabelText(/Contraseña nueva/), "clave-nueva-1");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await open();
+    await userEvent.click(screen.getByLabelText("Es administrador"));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(2));
+
+    const [first, second] = calls.filter((c) => c.method === "PATCH");
+    expect(first.url).toBe("/api/v1/users/u1");
+    expect(first.body).toEqual({
+      email: "ana@example.com",
+      is_admin: false,
+      password: "clave-nueva-1",
+    });
+    expect(second.body).toEqual({ email: "ana@example.com", is_admin: true });
   });
 
   it("asigna rol y atributos por fuente", async () => {
