@@ -5,7 +5,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.db.models import User
@@ -15,6 +15,8 @@ from app.security.auth import (
     REFRESH_TTL,
     AuthError,
     LoginThrottle,
+    Password,
+    change_password,
     create_access_token,
     create_refresh_token,
     get_current_user,
@@ -33,6 +35,13 @@ REFRESH_COOKIE_PATH = "/api/v1/auth"
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class PasswordChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str
+    new_password: Password
 
 
 class UserInfo(BaseModel):
@@ -98,8 +107,8 @@ def refresh_endpoint(
     if not refresh_token:
         raise AuthError(401, "not_authenticated", "No hay sesión activa.")
     user, session_id = user_from_token(session, refresh_token, "refresh")
-    set_refresh_cookie(response, create_refresh_token(user.id, session_id))
-    return _token_response(user, create_access_token(user.id, session_id))
+    set_refresh_cookie(response, create_refresh_token(user.id, session_id, user.session_version))
+    return _token_response(user, create_access_token(user.id, session_id, user.session_version))
 
 
 @router.post("/logout", status_code=204, summary="Cierra la sesión borrando la cookie")
@@ -110,6 +119,19 @@ def logout_endpoint(
     if token := request.cookies.get(REFRESH_COOKIE):
         revoke_session(session, token)
     response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
+
+
+@router.post("/password", summary="Cambia la contraseña propia y cierra las demás sesiones")
+def password_endpoint(
+    body: PasswordChange,
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    throttle: Annotated[LoginThrottle, Depends(get_throttle)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> TokenResponse:
+    result = change_password(session, throttle, user, body.current_password, body.new_password)
+    set_refresh_cookie(response, result.refresh_token)
+    return _token_response(result.user, result.access_token)
 
 
 @router.get("/me", summary="Usuario autenticado")

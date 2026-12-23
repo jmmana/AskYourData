@@ -8,6 +8,7 @@ import jwt
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
@@ -384,3 +385,48 @@ def test_no_crea_administrador_si_ya_existe_uno(
     with Session(engine) as session:
         assert ensure_initial_admin(session) is None
         assert session.query(User).count() == 2
+
+
+def _change(client: TestClient, token: str, current: str, new: str) -> Response:
+    return client.post(
+        f"{API_PREFIX}/auth/password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": current, "new_password": new},
+    )
+
+
+def _me(client: TestClient, token: str) -> int:
+    headers = {"Authorization": f"Bearer {token}"}
+    return client.get(f"{API_PREFIX}/auth/me", headers=headers).status_code
+
+
+def test_cambiar_la_contrasena_cierra_las_demas_sesiones(client: TestClient) -> None:
+    def enter(password: str) -> Response:
+        return client.post(
+            f"{API_PREFIX}/auth/login", json={"email": USER[0], "password": password}
+        )
+
+    other = enter(USER[1]).json()["access_token"]
+    other_cookie = client.cookies["askyourdata_refresh"]
+    mine = enter(USER[1]).json()["access_token"]
+
+    assert _change(client, mine, USER[1], "corta").status_code == 422
+    changed = _change(client, mine, USER[1], "clave-nueva-1")
+    assert changed.status_code == 200
+    # Quien la cambió sigue dentro con la sesión nueva; las anteriores ya no valen.
+    assert _me(client, changed.json()["access_token"]) == 200
+    assert client.post(f"{API_PREFIX}/auth/refresh").status_code == 200
+    assert _me(client, other) == _me(client, mine) == 401
+    client.cookies.clear()
+    client.cookies.set("askyourdata_refresh", other_cookie)
+    assert client.post(f"{API_PREFIX}/auth/refresh").status_code == 401
+    assert enter(USER[1]).status_code == 401
+    assert enter("clave-nueva-1").status_code == 200
+
+
+def test_cambiarla_exige_la_actual_y_no_deja_adivinarla(client: TestClient) -> None:
+    login = client.post(f"{API_PREFIX}/auth/login", json={"email": USER[0], "password": USER[1]})
+    token = login.json()["access_token"]
+    codes = [_change(client, token, "no-es", "clave-nueva-1").status_code for _ in range(6)]
+    assert codes == [403] * 5 + [429]
+    assert _me(client, token) == 200

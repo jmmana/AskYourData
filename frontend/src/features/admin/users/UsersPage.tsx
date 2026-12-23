@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { createUser, deleteUser, listUsers, putGrants, type ManagedUser, type UserInput } from "./api";
+import { createUser, deleteUser, listUsers, putGrants, updateUser, type ManagedUser, type UserInput } from "./api";
 import { Alert } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useI18n } from "@/lib/i18n";
@@ -20,20 +20,23 @@ import { GrantsDialog } from "./GrantsDialog";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : null);
 
-function CreateDialog({
+/** Crea un usuario o, con `user`, cambia su correo, su contraseña y si administra. */
+function UserDialog({
+  user,
   pending,
   error,
   onSubmit,
   onClose,
 }: {
+  user: ManagedUser | null;
   pending: boolean;
   error: string | null;
   onSubmit: (input: UserInput) => void;
   onClose: () => void;
 }) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(user?.is_admin ?? false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -44,9 +47,11 @@ function CreateDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nuevo usuario</DialogTitle>
+          <DialogTitle>{user ? "Editar usuario" : "Nuevo usuario"}</DialogTitle>
           <DialogDescription>
-            Después de crearlo, asígnale un rol en cada fuente de datos.
+            {user
+              ? "Si pones una contraseña nueva, dásela tú: se cerrarán sus sesiones abiertas."
+              : "Después de crearlo, asígnale un rol en cada fuente de datos."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3">
@@ -55,12 +60,12 @@ function CreateDialog({
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label className="grid gap-1 text-sm font-medium">
-            Contraseña
+            {user ? "Contraseña nueva (vacía: no cambia)" : "Contraseña"}
             <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              required
+              required={user === null}
               minLength={8}
               autoComplete="new-password"
             />
@@ -79,7 +84,7 @@ function CreateDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={pending}>
-              Crear usuario
+              {user ? "Guardar" : "Crear usuario"}
             </Button>
           </DialogFooter>
         </form>
@@ -94,6 +99,7 @@ export function UsersPage() {
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ManagedUser | null>(null);
+  const [changing, setChanging] = useState<ManagedUser | null>(null);
   const [removing, setRemoving] = useState<ManagedUser | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["users"] });
 
@@ -101,6 +107,14 @@ export function UsersPage() {
     mutationFn: createUser,
     onSuccess: () => {
       setCreating(false);
+      void refresh();
+    },
+  });
+  const change = useMutation({
+    mutationFn: ({ id, input: { password, ...rest } }: { id: string; input: UserInput }) =>
+      updateUser(id, password ? { ...rest, password } : rest),
+    onSuccess: () => {
+      setChanging(null);
       void refresh();
     },
   });
@@ -172,6 +186,17 @@ export function UsersPage() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label={`Editar ${user.email}`}
+                        onClick={() => {
+                          change.reset();
+                          setChanging(user);
+                        }}
+                      >
+                        {t("users.edit")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         aria-label={`Permisos de ${user.email}`}
                         onClick={() => {
                           grants.reset();
@@ -201,11 +226,22 @@ export function UsersPage() {
       )}
 
       {creating && (
-        <CreateDialog
+        <UserDialog
+          user={null}
           pending={create.isPending}
           error={errorText(create.error)}
           onSubmit={(input) => create.mutate(input)}
           onClose={() => setCreating(false)}
+        />
+      )}
+      {changing && (
+        <UserDialog
+          key={changing.id}
+          user={changing}
+          pending={change.isPending}
+          error={errorText(change.error)}
+          onSubmit={(input) => change.mutate({ id: changing.id, input })}
+          onClose={() => setChanging(null)}
         />
       )}
       {editing && (
