@@ -11,12 +11,23 @@ export interface Dashboard {
   name: string;
   /** Preguntas guardadas, en el orden de los paneles. */
   question_ids: string[];
+  /** Las preguntas de `question_ids`; en uno ajeno, solo las de fuentes con acceso. */
+  questions: SavedQuestion[];
+  /** Lo ven también los demás usuarios, cada uno con sus permisos. */
+  shared: boolean;
+  /** Solo quien lo creó puede editarlo o eliminarlo. */
+  is_owner: boolean;
+  /** Correo de quien lo creó. */
+  owner: string;
+  /** Paneles de fuentes a las que no tienes acceso. */
+  hidden_panels: number;
   created_at: string;
 }
 
 export interface DashboardDraft {
   name: string;
   question_ids: string[];
+  shared: boolean;
 }
 
 /** El turno sin streaming (`POST /chat`): solo lo que un panel usa. */
@@ -56,7 +67,7 @@ export async function listDashboards(): Promise<Dashboard[]> {
   return Array.isArray(data) ? (data as Dashboard[]) : [];
 }
 
-/** Crea el tablero o, con `id`, cambia su nombre y sus paneles. */
+/** Crea el tablero o, con `id`, cambia su nombre, sus paneles y si se comparte. */
 export async function saveDashboard(id: string | null, draft: DashboardDraft): Promise<Dashboard> {
   const response = id
     ? await apiFetch(`/api/v1/dashboards/${id}`, send("PATCH", draft))

@@ -347,7 +347,8 @@ class SavedQuestion(Base):
 
 
 class Dashboard(Base):
-    """Preguntas guardadas que su dueño ve juntas. No guarda resultados."""
+    """Preguntas guardadas que se ven juntas. No guarda resultados. Compartido, lo ven también los
+    demás usuarios, pero cada panel se ejecuta con los permisos de quien lo abre."""
 
     __tablename__ = "dashboard"
 
@@ -356,6 +357,7 @@ class Dashboard(Base):
         ForeignKey("user.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(255))
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
