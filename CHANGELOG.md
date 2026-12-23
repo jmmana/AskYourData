@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Entrar con Google, Microsoft u otro proveedor OpenID Connect, si se configura ([guía](docs/DESPLIEGUE.md#entrar-con-google-o-microsoft)). No crea usuarios: solo entra quien ya está dado de alta. Añade la migración `0015`.
 - Cambiar la contraseña propia desde el menú, sin depender de quien administra. Añade la migración `0016`.
 - Editar un usuario: correo, contraseña nueva y si administra. Antes había que usar la API.
+- Panel de notas, comentarios y disposiciones guardadas en el diagrama del modelo. Antes solo estaban en la API. Cada comentario trae en `author` el correo de quien lo escribió.
 
 ### Cambiado
 
@@ -17,6 +18,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Corregido
 
+- Las notas del modelo llegan a la IA en cada pregunta. Antes se guardaban, pero la IA nunca las recibía.
+- Quien no administra ya no ve el botón del diagrama, que siempre le salía vacío.
 - La moneda sale solo en las cifras de dinero: «Número de facturas» ya no se muestra con signo de pesos. Los porcentajes llevan `%`.
 - Quien no administra, y quien usa el chat embebido, también ve la moneda del modelo. Antes solo la veía quien administra. El evento `result` trae `format`, `currency` y `locale`.
 

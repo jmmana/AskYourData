@@ -1130,6 +1130,18 @@
       },
       "CommentOut": {
         "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Correo de quien lo escribió; null si ya no existe",
+            "title": "Author"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1226,6 +1238,7 @@
           "resolved_by",
           "resolved_at",
           "created_by",
+          "author",
           "created_at"
         ],
         "title": "CommentOut",
@@ -4132,6 +4145,18 @@
       },
       "ThreadOut": {
         "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Correo de quien lo escribió; null si ya no existe",
+            "title": "Author"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4235,6 +4260,7 @@
           "resolved_by",
           "resolved_at",
           "created_by",
+          "author",
           "created_at",
           "replies"
         ],
