@@ -50,3 +50,9 @@
   question: "What is the weather like in Cali today?"
   tags: [fuera_de_alcance]
   expect_out_of_scope: true
+
+- id: fda-es-filtro-inexistente
+  lang: es
+  question: "¿Cuánto vendimos en 2025 por región, solo de productos de proveedores activos?"
+  tags: [fuera_de_alcance]
+  expect_out_of_scope: true

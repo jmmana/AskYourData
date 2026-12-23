@@ -14,6 +14,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - La auditoría marca como «Rechazado» esos turnos y dice por qué: «Pidió cambiar datos», «Pidió un dato oculto» o «Ajeno a los datos». Antes salían como «Correcto». El color va como un semáforo: verde lo respondido, amarillo lo ajeno a los datos y rojo lo que conviene revisar. Ese estado ahora se llama «Completado», porque no juzga si la respuesta acierta. Los turnos ya registrados no cambian: la pantalla muestra los que se rechazaron en amarillo y sin motivo.
 - La auditoría ocupa una línea por turno. La fuente, el costo y lo demás están en el detalle, ahora con pestañas y sin salirse de la ventana.
 
+### Corregido
+
+- Con SQLite, varias personas pueden preguntar a la vez. Un turno mantenía abierta la escritura en la base de la aplicación mientras respondía la IA; si otro esperaba más de 5 segundos, fallaba con un error interno.
+- Un porcentaje o una proporción ya no sale en 0 cuando la IA divide dos enteros en SQLite, PostgreSQL o SQL Server: el SQL conserva los decimales.
+- Si se pide filtrar por algo que no está en el modelo («proveedores activos»), la IA recibe la instrucción de decir qué falta, en vez de responder sin ese filtro.
+
 ## [1.2.0] - 2026-12-22
 
 Más de una persona puede usar la aplicación con comodidad: tableros compartidos, entrada con Google o Microsoft, contraseñas propias y notas del modelo que la IA lee. Al actualizar se aplican tres migraciones de la base de la aplicación (`0014` a `0016`); haz antes una copia de seguridad.
