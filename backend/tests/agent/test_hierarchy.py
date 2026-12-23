@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.agent.hierarchy import MAX_LEVELS, join_path, unclimbed_levels
+from app.agent.hierarchy import MAX_LEVELS, climb, join_path
 from app.engine.catalog import PlanFilter
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
@@ -65,14 +65,44 @@ CLIMBED = (
 )
 
 
-def test_ve_el_cargo_filtrado_sin_subir_por_la_jerarquia(model: SemanticModel) -> None:
-    assert unclimbed_levels(DIRECT, model, "sqlite") == [("facturas", ITEM)]
+QUESTION = "Ventas por gerente regional"
+
+
+def _third_level(sql: str) -> list[str]:
+    return ["Gerente regional"] if "n2." in sql else []
+
+
+@pytest.mark.parametrize("sql", [DIRECT, DIRECT.replace("WHERE e.cargo = 'Gerente regional' ", "")])
+def test_sube_hasta_el_nivel_y_conserva_el_alias(model: SemanticModel, sql: str) -> None:
+    assert climb(sql, model, QUESTION, "sqlite", _third_level) == (
+        "SELECT e.nombre, SUM(f.total) FROM facturas AS f "
+        "JOIN empleados AS n0 ON f.empleado_id = n0.id JOIN empleados AS n1 ON n0.jefe_id = n1.id "
+        "JOIN empleados AS e ON n1.jefe_id = e.id "
+        "WHERE e.cargo = 'Gerente regional' GROUP BY e.nombre"
+    )
 
 
 @pytest.mark.parametrize(
-    "sql", [CLIMBED, "SELECT COUNT(*) FROM empleados WHERE cargo = 'Gerente regional'", "SELECT ("]
+    ("sql", "question"),
+    [
+        (CLIMBED, QUESTION),
+        ("SELECT COUNT(*) FROM empleados WHERE cargo = 'Gerente regional'", QUESTION),
+        ("SELECT (", QUESTION),
+        (DIRECT, "¿Cuánto vendió Ana, gerente regional?"),
+        (DIRECT.replace("e.nombre", "nombre"), QUESTION),
+        (
+            DIRECT.replace("WHERE", "JOIN sucursales s ON s.id = e.sucursal_id WHERE"),
+            QUESTION,
+        ),
+    ],
 )
-def test_no_discute_un_sql_que_sube_o_que_solo_mira_empleados(
-    model: SemanticModel, sql: str
+def test_no_toca_lo_que_no_entiende_con_certeza(
+    model: SemanticModel, sql: str, question: str
 ) -> None:
-    assert unclimbed_levels(sql, model, "sqlite") == []
+    assert climb(sql, model, question, "sqlite", _third_level) == sql
+
+
+def test_quien_vende_ya_esta_en_su_nivel(model: SemanticModel) -> None:
+    sql = DIRECT.replace("Gerente regional", "Asesor de ventas")
+    question = "Ventas por asesor de ventas"
+    assert climb(sql, model, question, "sqlite", lambda _: ["Asesor de ventas"]) == sql

@@ -352,6 +352,33 @@ def test_la_tienda_de_una_ciudad_pregunta_aunque_la_ia_filtre_por_ciudad(
     assert "Bogotá Titán" in sql and "ciudad" not in sql
 
 
+def test_ciudad_y_tienda_a_la_vez_no_vuelven_a_preguntar(
+    session: Session,
+    model: SemanticModel,
+    datasource: Datasource,
+    demo_url: str,
+    query_executor: QueryExecutor,
+) -> None:
+    plan = {
+        "intent": "metric",
+        "metric": "ventas_netas",
+        "period_text": "este mes",
+        "filters": [
+            {"field": "sucursales.ciudad", "op": "=", "value": "Bogotá"},
+            {"field": "sucursales.nombre", "op": "contains", "value": "Bogotá"},
+        ],
+    }
+    orchestrator, conversation = _orchestrator(
+        session, model, datasource, demo_url, query_executor, [plan, "Listo."]
+    )
+
+    list(orchestrator.run(conversation, "Ventas de la tienda de Bogotá este mes"))
+    second = list(orchestrator.run(conversation, "Bogotá Titán"))
+
+    assert "clarification" not in [e.type for e in second]
+    assert "result" in [e.type for e in second]
+
+
 def test_un_solo_local_con_el_nombre_de_la_tabla() -> None:
     """En omnicanal «tiendas» es sinónimo de la tabla, no de la columna, y la ciudad va aparte."""
     yaml = importlib.import_module("yaml")

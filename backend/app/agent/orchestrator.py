@@ -67,7 +67,8 @@ from app.agent.events import (
 )
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.hidden import hidden_term
-from app.agent.hierarchy import join_path, unclimbed_levels
+from app.agent.hierarchy import climb, join_path
+from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
@@ -82,6 +83,7 @@ from app.engine.catalog import (
     DimensionNotAllowedError,
     PlanFilter,
     VerifiedPlan,
+    normalize,
 )
 from app.engine.compare import CompareError, compare_previous
 from app.engine.dialects import SQLGLOT_DIALECT, Dialect
@@ -152,7 +154,6 @@ _HIDDEN = (
     "de los datos disponibles."
 )
 _REPAIR_PROBLEM = {
-    "level": "La consulta no desglosa como pide la pregunta: se intenta corregir",
     "period": "La consulta no usa el período de la pregunta: se intenta corregir",
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
@@ -807,6 +808,8 @@ class Orchestrator:
                 # «¿Qué día se vendió más?» ordena días; sin ellos saldría el total del período.
                 plan.time_grain = ranked_grain(question)
             self._check_level(catalog, plan, verified, question)
+            if reason := contradiction(verified.metric, verified.filters):
+                raise _Fail("verify", "invalid_plan", reason)
             if self.datasource.execute and verified.filters:
                 hidden = catalog.hidden_dimensions(verified.metric, self.role)
                 others = [d for d in verified.metric.dimensions if d not in hidden]
@@ -861,18 +864,6 @@ class Orchestrator:
         dialect = SQLGLOT_DIALECT[self.dialect]
         return join_path(self.model, table, item, parent, dialect, self._search_values)
 
-    def _level_problem(self, question: str, sql: str) -> str | None:
-        """El mismo desglose puesto como filtro, pero en el SQL de la IA."""
-        dialect = SQLGLOT_DIALECT[self.dialect]
-        for table, item in unclimbed_levels(sql, self.model, dialect):
-            found = level_as_filter(self.model, [item], question)
-            if found is None:
-                continue
-            path = self._level_path(table, *found)
-            if path is not None and " AS n1 " in path:
-                return _level_reason(*found, path)
-        return None
-
     def _single_entities(
         self, plan: Plan, verified: VerifiedPlan, question: str, others: list[str]
     ) -> VerifiedPlan:
@@ -888,7 +879,12 @@ class Orchestrator:
                 filters[i] = PlanFilter(field, "contains", item.value)
                 changed = {"field": field, "op": "contains"}
                 plan.filters[i] = plan.filters[i].model_copy(update=changed)
-        return replace(verified, filters=tuple(filters))
+        # Si la IA filtró por la ciudad y también por la tienda, ahora es el mismo filtro dos
+        # veces: la respuesta de la persona cambiaría solo uno y se volvería a preguntar.
+        keys = [(f.field, normalize(str(f.value))) for f in filters]
+        kept = [i for i, key in enumerate(keys) if key not in keys[:i]]
+        plan.filters = [plan.filters[i] for i in kept]
+        return replace(verified, filters=tuple(filters[i] for i in kept))
 
     def _check_ambiguous(
         self, catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
@@ -1019,6 +1015,8 @@ class Orchestrator:
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         while True:
             yield _step("guard", "running")
+            sql = self._climb(t.question, sql)
+            t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             # El guardián ya rechaza el SQL que usa la columna oculta; el que no la usa respondería
             # con otro dato.
@@ -1028,10 +1026,10 @@ class Orchestrator:
                 yield _step("guard", "warning", _HIDDEN_STEP)
                 yield from self._say(t, _HIDDEN.format(term=term))
                 return
-            wrong: tuple[str, str] | None = None
+            wrong_period = None
             if guarded.allowed and not repaired:
-                wrong = self._other_answer(t.question, sql)
-            if guarded.allowed and wrong is None:
+                wrong_period = period_problem(t.question, sql, self.period_config, self.now())
+            if guarded.allowed and wrong_period is None:
                 guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
@@ -1043,8 +1041,8 @@ class Orchestrator:
                     if repaired or fail.code != "execution_error" or fail.timed_out:
                         raise
                     stage, problem, notice = "execute", fail.message, _REPAIR_PROBLEM["execute"]
-            elif wrong is not None:
-                stage, problem, notice = "guard", wrong[1], _REPAIR_PROBLEM[wrong[0]]
+            elif wrong_period is not None:
+                stage, problem, notice = "guard", wrong_period, _REPAIR_PROBLEM["period"]
             else:
                 if repaired or guarded.user_config_problem:
                     raise self._rejection(guarded)
@@ -1055,7 +1053,6 @@ class Orchestrator:
             yield _step(stage, "warning", notice)
             yield _step("repair", "running")
             sql = self._repair(t, sql, problem)
-            t.last_plan["sql"] = sql  # el plan que queda es el que se ejecutó
             for notice in t.fallbacks:
                 yield _step("repair", "warning", notice)
             t.fallbacks = []
@@ -1063,16 +1060,12 @@ class Orchestrator:
             yield _step("repair", "done")
         yield from self._answer(t, outcome)
 
-    def _other_answer(self, question: str, sql: str) -> tuple[str, str] | None:
-        """Por qué un SQL válido respondería otra cosa: `(clave del aviso, qué corregir)`."""
-        found = {
-            "period": period_problem(question, sql, self.period_config, self.now()),
-            "level": self._level_problem(question, sql),
-        }
-        problems = [(key, text) for key, text in found.items() if text is not None]
-        if not problems:
-            return None
-        return problems[0][0], " ".join(text for _, text in problems)
+    def _climb(self, question: str, sql: str) -> str:
+        """«Por gerente regional»: si la IA no sube por la jerarquía, lo hace el código."""
+        if not self.datasource.execute:
+            return sql
+        dialect = SQLGLOT_DIALECT[self.dialect]
+        return climb(sql, self.model, question, dialect, self._search_values)
 
     def _repair(self, t: _Turn, sql: str, problem: str) -> str:
         """Pide a la IA una corrección con el mensaje exacto del guardián o de la base."""
@@ -1406,15 +1399,15 @@ def _load_plan(raw: dict[str, Any] | None) -> Plan | None:
 
 
 def _level_reason(item: PlanFilter, parent: str, path: str | None) -> str:
-    climb = (
+    joins = (
         f"Une así, sin más niveles: {path}. El último alias es ese nivel"
         if path is not None
         else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
     )
     return (
         f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada registro "
-        f"con {item.field} = '{item.value}'. {climb}. Agrupa por el nombre de cada registro de ese "
-        f"nivel, no por {item.field}: ahí todos valen lo mismo"
+        f"con {item.field} = '{item.value}'. {joins}: filtra ahí por ese valor. "
+        f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: ahí todos valen lo mismo"
     )
 
 
