@@ -134,7 +134,7 @@ The demo data and the model's wording are Spanish, so the answer is too. The exa
 | 📝 | **Rich answers**: a written analysis with facts checked against the data (off by default, `datasource.analysis`), a downloadable table (CSV, XLSX) and a SQL viewer | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (analysis switch off by default) |
 | 👁️ | **Who can see the SQL** is decided per role and enforced in the backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | stable |
 | 🧰 | **Client SDKs** for Python, TypeScript and .NET: chat, typed SSE streaming, embed session tokens | [`sdks/`](sdks/README.md) | experimental (beta) |
-| 🗺️ | **Model diagrams, notes and comments** on the semantic model | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API merged, interface in progress) |
+| 🗺️ | **Model diagrams, notes and comments**: the AI reads the notes on every question; comments are between people | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | on `main`; ships in the next version |
 
 *Stable* means shipped in [v1.0.0](https://github.com/jmmana/AskYourData/releases/tag/v1.0.0) and covered by tests in CI. *Experimental* means beta or still being built; expect changes.
 
@@ -251,7 +251,7 @@ AskYourData does not have to be another tab: it can live inside your product.
 
 | Mode | Who calls | Credential |
 |---|---|---|
-| **Full app** | People, from the AskYourData interface | User and password |
+| **Full app** | People, from the AskYourData interface | User and password, or [Google, Microsoft or another OpenID Connect provider](docs/DESPLIEGUE.md#entrar-con-google-o-microsoft) |
 | **Headless API** | Your backend: asks and receives SQL, result and answer | A **server API key** (`ayd_...`) with scopes, data sources and roles |
 | **Embedded chat** | Your frontend, with your colors and your users | A 15-minute **session token** that your backend issues; the API key never reaches the browser |
 
@@ -347,7 +347,7 @@ AskYourData is in **active development**. [v1.1.3](https://github.com/jmmana/Ask
 | [**M3 · Enterprise ready**](https://github.com/jmmana/AskYourData/milestone/4) | Login and roles, audit, privacy levels, API keys, embeddable chat, SDKs | closed |
 | [**M4 · Measurable quality**](https://github.com/jmmana/AskYourData/milestone/5) | Evaluation set, observability, multi-engine tests, v1.0 | closed (v1.0.0) |
 
-**What is next:** the model diagrams interface, raising accuracy further ([#325](https://github.com/jmmana/AskYourData/issues/325)) and the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
+**What is next:** the interface migration to WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). The product was renamed to AskYourData on 2026-12-09; the migration notes are in the [CHANGELOG](CHANGELOG.md). Detailed plan: [docs/ROADMAP.md](docs/ROADMAP.md) and the [project board](https://github.com/users/jmmana/projects/2).
 
 ### Tests
 
