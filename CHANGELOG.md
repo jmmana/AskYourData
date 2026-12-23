@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.1.3] - 2026-12-22
+
+Corrige respuestas que daban una cifra vacía o de otra cosa sin avisar. Con `gemma4:31b`, la exactitud queda como en la 1.1.2: «Ventas», 142 y 143 de 143 preguntas en dos corridas; omnicanal, 88 y 88 de 90.
+
 ### Corregido
 
 - Una lista con nombres incompletos («Chipichape y Buenavista») usa los nombres reales; antes esas tiendas quedaban fuera del total sin avisar. Si un nombre es dudoso, se pregunta solo por ese.
