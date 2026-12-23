@@ -42,6 +42,7 @@ from app.agent.clarify import (
 )
 from app.agent.dimensions import (
     level_as_filter,
+    missing_breakdown,
     ranked_grain,
     unknown_breakdown,
     unrequested_dimensions,
@@ -920,9 +921,8 @@ class Orchestrator:
             ask = metric_question(candidates)
             raise _Ask(ask.question, ask.options, ask.slot, "verify")
 
-    @staticmethod
     def _drop_unrequested_dimensions(
-        catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
+        self, catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
     ) -> None:
         """Quita del plan las dimensiones que la pregunta no nombra y lo deja dicho en el plan.
 
@@ -941,6 +941,9 @@ class Orchestrator:
         if not removed:
             return
         plan.dimensions = [d for d in plan.dimensions if d not in removed]
+        missing = missing_breakdown(self.model, catalog.find_metric(plan.metric), question)
+        if missing is not None:
+            plan.dimensions.append(missing)  # `verify` lo rechaza y la IA lo resuelve con SQL
         note = f"Dimensiones descartadas por no estar en la pregunta: {', '.join(removed)}."
         plan.reasoning = f"{plan.reasoning} {note}".strip()
 

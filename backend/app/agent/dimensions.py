@@ -261,3 +261,35 @@ def unrequested_dimensions(
         if _asks_unknown_breakdown(question, known):
             return []
     return removed
+
+
+_LIST_WORDS = 6  # hasta dónde llega una lista de desgloses: «por motivo, canal y proveedor»
+
+
+def missing_breakdown(model: SemanticModel, metric: Metric, question: str) -> str | None:
+    """El desglose que la pregunta pide y la métrica no admite: `proveedores.nombre`.
+
+    La IA a veces lo cambia por uno parecido de la métrica (la marca en vez del proveedor). Al
+    quitar ese, la respuesta saldría sin el proveedor y sin decirlo.
+    """
+    raw = _WORD.findall(normalize(question))
+    tables = {table.name: table for table in model.tables}
+    covered = {metric.table, *(d.partition(".")[0] for d in metric.dimensions)}
+    known = list(_metric_terms(metric))
+    for name in covered & tables.keys():
+        known += [name, *tables[name].synonyms]
+        for column in tables[name].columns:
+            known += [column.name, *column.synonyms]
+    for i, word in enumerate(raw):
+        if word not in _MARKERS:
+            continue
+        listed = [_forms(w) for w in raw[i + 1 : i + 1 + _LIST_WORDS]]
+        for table in model.tables:
+            columns = [c for c in table.columns if c.role == "dimension" and not c.hidden]
+            if table.name in covered or not columns:
+                continue
+            for term in (table.name, *table.synonyms):
+                if mentions(listed, term) and not any(mentions(tokens(term), k) for k in known):
+                    named = next((c for c in columns if c.name == "nombre"), columns[0])
+                    return f"{table.name}.{named.name}"
+    return None
