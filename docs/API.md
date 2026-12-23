@@ -106,7 +106,7 @@ Todas las rutas exigen sesión y acceso a la fuente (403 `no_access`); la fuente
 | `POST` | `/api/v1/datasources/{id}/comments/{comment_id}/replies` | Responde `{text}` (hasta 2000 caracteres); devuelve el hilo |
 | `POST` | `/api/v1/datasources/{id}/comments/{comment_id}/resolve` · `/reopen` | Marca o desmarca el hilo como resuelto |
 
-`target_kind` es `table`, `column` o `relationship`; `target_ref` es `tabla`, `tabla.columna` o `origen.col->destino.col` (como en `relationships` del modelo). Un destino que no existe en el modelo vigente, o que el rol no ve, responde 422 `target_not_found`. Las notas son contexto para la IA; los comentarios no llegan a ella.
+`target_kind` es `table`, `column` o `relationship`; `target_ref` es `tabla`, `tabla.columna` o `origen.col->destino.col` (como en `relationships` del modelo). Un destino que no existe en el modelo vigente, o que el rol no ve, responde 422 `target_not_found`. Las notas llegan a la IA en cada pregunta, junto a la descripción de su tabla o columna y con las tablas y columnas ocultas del rol fuera; los comentarios no llegan a ella. Cada comentario trae en `author` el correo de quien lo escribió.
 
 ## Proveedores de IA
 

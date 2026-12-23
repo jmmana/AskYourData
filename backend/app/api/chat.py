@@ -52,6 +52,7 @@ from app.llm.gateway import Gateway, ProviderConfig
 from app.llm.routing import Candidate, Router, load_router
 from app.security.crypto import SecretKeyError, decrypt
 from app.security.limits import check_api_key_budget, check_turn
+from app.semantic.notes import with_notes
 from app.semantic.schema import SemanticModel
 from app.settings.env import get_settings
 from app.settings.registry import datasource_uuid, provider_uuid
@@ -435,6 +436,7 @@ async def chat_stream(
         replays = body.saved_question_id is not None
         check_turn(session, Principal("user", frozenset(), user=user), saved=replays)
     body, replay = _saved(session, user, datasource, body)
+    model = with_notes(session, datasource.id, model, role)
     provider = _provider(session, override) if replay is None else None
     try:
         url = decrypt(datasource.url_encrypted, cipher)
@@ -548,6 +550,7 @@ async def chat(
     if principal.api_key is not None:
         check_api_key_budget(session, principal.api_key)
     body, replay = _saved(session, principal.user, datasource, body)
+    model = with_notes(session, datasource.id, model, role)
     conversation = _conversation(
         session, datasource, body, user=principal.user, api_key=principal.api_key, owner=owner
     )

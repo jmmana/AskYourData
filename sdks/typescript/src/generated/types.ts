@@ -142,6 +142,7 @@ export interface CommentCreate {
 }
 
 export interface CommentOut {
+  author: string | null;
   created_at: string;
   created_by: string | null;
   datasource_id: string;
@@ -658,6 +659,7 @@ export interface TestResult {
 }
 
 export interface ThreadOut {
+  author: string | null;
   created_at: string;
   created_by: string | null;
   datasource_id: string;

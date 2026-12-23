@@ -133,8 +133,8 @@ describe("SchemaFlowDiagram", () => {
     expect(screen.getByRole("button", { name: "Exportar imagen" })).toBeInTheDocument();
 
     // Iconos de comentario por columna (con y sin comentario)
-    expect(screen.getByLabelText("Tiene comentario: total")).toBeInTheDocument();
-    expect(screen.getByLabelText("Agregar comentario a nombre")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tiene descripción: total")).toBeInTheDocument();
+    expect(screen.getByLabelText("Agregar descripción a nombre")).toBeInTheDocument();
 
     const fixBtn = screen.getByRole("button", { name: "Aplicar regla de contraste" });
     await userEvent.click(fixBtn);
@@ -161,17 +161,17 @@ describe("SchemaFlowDiagram", () => {
       </div>,
     );
 
-    const addNombreCommentBtn = await screen.findByLabelText("Agregar comentario a nombre");
+    const addNombreCommentBtn = await screen.findByLabelText("Agregar descripción a nombre");
     fireEvent.click(addNombreCommentBtn);
 
-    const tableInput = await screen.findByLabelText("Comentario de tabla (para la IA)");
-    const colInput = await screen.findByLabelText("Comentario de columna: nombre");
+    const tableInput = await screen.findByLabelText("Descripción de la tabla (para la IA)");
+    const colInput = await screen.findByLabelText("Descripción de la columna: nombre");
 
     await userEvent.clear(tableInput);
     await userEvent.type(tableInput, "Catálogo oficial de sedes");
     await userEvent.type(colInput, "Nombre comercial visible en reportes");
 
-    await userEvent.click(screen.getByRole("button", { name: "Guardar comentarios" }));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar descripciones" }));
 
     expect(onSaveTableAnnotations).toHaveBeenCalledWith({
       tableName: "sucursales",
@@ -183,7 +183,7 @@ describe("SchemaFlowDiagram", () => {
       },
     });
     expect(await screen.findByText("Guardado para la IA")).toBeInTheDocument();
-    expect(await screen.findByLabelText("Tiene comentario: nombre")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Tiene descripción: nombre")).toBeInTheDocument();
   });
 
   it("exporta el diagrama como imagen PNG desde el menú de opciones", async () => {

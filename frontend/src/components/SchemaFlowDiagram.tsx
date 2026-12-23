@@ -71,6 +71,16 @@ import {
   type ExportableEdge,
   type ExportableNode,
 } from "@/lib/diagramExport";
+import type { Target } from "@/features/diagrams/api";
+import {
+  makeRelationKey,
+  readStoredLayout,
+  resolveDiagramStorageKey,
+  writeStoredLayout,
+  type EdgeSide,
+  type EdgeSidePreference,
+  type LayoutMode,
+} from "@/lib/diagramLayout";
 import { useI18n } from "@/lib/i18n";
 import {
   findTableColorConflicts,
@@ -80,141 +90,7 @@ import {
 } from "@/lib/schemaColors";
 import { useTheme } from "@/lib/theme";
 
-type LayoutMode = "flow" | "grid";
-type EdgeSide = "top" | "bottom" | "left" | "right";
 type EdgeSideChoice = EdgeSide | "auto";
-
-interface EdgeSidePreference {
-  sourceSide?: EdgeSide;
-  targetSide?: EdgeSide;
-  sourceRatio?: number;
-  targetRatio?: number;
-}
-
-const DIAGRAM_LAYOUT_STORAGE_PREFIX = "askyourdata.diagramLayout.";
-
-interface StoredDiagramLayout {
-  layoutMode?: LayoutMode;
-  positions?: Record<string, { x: number; y: number }>;
-  edgeSides?: Record<string, EdgeSidePreference>;
-  edgeWaypoints?: Record<string, { x: number; y: number }>;
-}
-
-function isValidEdgeSide(value: unknown): value is EdgeSide {
-  return value === "top" || value === "bottom" || value === "left" || value === "right";
-}
-
-function makeRelationKey(rel: SemanticRelationshipSummary): string {
-  return `${rel.from.trim()}->${rel.to.trim()}`;
-}
-
-function resolveDiagramStorageKey(
-  storageKey: string | undefined,
-  tables: SemanticTableSummary[],
-): string {
-  if (storageKey && storageKey.trim() !== "") {
-    return `${DIAGRAM_LAYOUT_STORAGE_PREFIX}${storageKey.trim()}`;
-  }
-  const fingerprint = tables
-    .map((t) => t.name)
-    .slice()
-    .sort()
-    .join(",");
-  return `${DIAGRAM_LAYOUT_STORAGE_PREFIX}schema:${fingerprint || "default"}`;
-}
-
-function readStoredLayout(key: string): StoredDiagramLayout | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return null;
-    const obj = parsed as Record<string, unknown>;
-    const layoutMode =
-      obj.layoutMode === "flow" || obj.layoutMode === "grid" ? obj.layoutMode : undefined;
-    const positions: Record<string, { x: number; y: number }> = {};
-    if (obj.positions && typeof obj.positions === "object") {
-      for (const [name, coord] of Object.entries(obj.positions as Record<string, unknown>)) {
-        if (
-          coord &&
-          typeof coord === "object" &&
-          typeof (coord as { x?: unknown }).x === "number" &&
-          Number.isFinite((coord as { x: number }).x) &&
-          typeof (coord as { y?: unknown }).y === "number" &&
-          Number.isFinite((coord as { y: number }).y)
-        ) {
-          positions[name] = {
-            x: Math.round((coord as { x: number }).x),
-            y: Math.round((coord as { y: number }).y),
-          };
-        }
-      }
-    }
-    const edgeSides: Record<string, EdgeSidePreference> = {};
-    if (obj.edgeSides && typeof obj.edgeSides === "object") {
-      for (const [relKey, pref] of Object.entries(obj.edgeSides as Record<string, unknown>)) {
-        if (pref && typeof pref === "object") {
-          const p = pref as {
-            sourceSide?: unknown;
-            targetSide?: unknown;
-            sourceRatio?: unknown;
-            targetRatio?: unknown;
-          };
-          const nextPref: EdgeSidePreference = {};
-          if (isValidEdgeSide(p.sourceSide)) nextPref.sourceSide = p.sourceSide;
-          if (isValidEdgeSide(p.targetSide)) nextPref.targetSide = p.targetSide;
-          if (typeof p.sourceRatio === "number" && Number.isFinite(p.sourceRatio)) {
-            nextPref.sourceRatio = Math.max(0.05, Math.min(0.95, p.sourceRatio));
-          }
-          if (typeof p.targetRatio === "number" && Number.isFinite(p.targetRatio)) {
-            nextPref.targetRatio = Math.max(0.05, Math.min(0.95, p.targetRatio));
-          }
-          if (
-            nextPref.sourceSide ||
-            nextPref.targetSide ||
-            nextPref.sourceRatio != null ||
-            nextPref.targetRatio != null
-          ) {
-            edgeSides[relKey] = nextPref;
-          }
-        }
-      }
-    }
-    const edgeWaypoints: Record<string, { x: number; y: number }> = {};
-    if (obj.edgeWaypoints && typeof obj.edgeWaypoints === "object") {
-      for (const [relKey, coord] of Object.entries(
-        obj.edgeWaypoints as Record<string, unknown>,
-      )) {
-        if (
-          coord &&
-          typeof coord === "object" &&
-          typeof (coord as { x?: unknown }).x === "number" &&
-          Number.isFinite((coord as { x: number }).x) &&
-          typeof (coord as { y?: unknown }).y === "number" &&
-          Number.isFinite((coord as { y: number }).y)
-        ) {
-          edgeWaypoints[relKey] = {
-            x: Math.round((coord as { x: number }).x),
-            y: Math.round((coord as { y: number }).y),
-          };
-        }
-      }
-    }
-    return { layoutMode, positions, edgeSides, edgeWaypoints };
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredLayout(key: string, payload: StoredDiagramLayout): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(payload));
-  } catch {
-    // Ignorar errores de cuota o modo privado.
-  }
-}
 
 interface TableColumnItem {
   name: string;
@@ -1042,6 +918,8 @@ interface SchemaFlowProps {
   onAskTable?: (tableName: string) => void;
   onTableColorChange?: (tableName: string, colorId: string | null) => void;
   onSaveTableAnnotations?: (payload: SaveTableAnnotationsInput) => Promise<void> | void;
+  /** Avisa qué elemento está elegido; debe ser estable entre dibujados. */
+  onSelect?: (target: Target | null) => void;
 }
 
 interface TableSideInspectorProps {
@@ -1358,6 +1236,7 @@ function SchemaFlowInner({
   onAskTable,
   onTableColorChange,
   onSaveTableAnnotations,
+  onSelect,
 }: SchemaFlowInnerProps) {
   const { locale, t } = useI18n();
   const { resolvedTheme } = useTheme();
@@ -2314,6 +2193,17 @@ function SchemaFlowInner({
       ),
     };
   }, [selectedEdgeId, relationships, edgeSideOverrides, edgeWaypoints, tableAccentMap, isDark]);
+
+  const selectedRelation = selectedEdgeMeta?.relKey;
+  useEffect(() => {
+    if (selectedRelation) {
+      onSelect?.({ target_kind: "relationship", target_ref: selectedRelation });
+    } else if (selectedTable && selectedColumn) {
+      onSelect?.({ target_kind: "column", target_ref: `${selectedTable}.${selectedColumn}` });
+    } else {
+      onSelect?.(selectedTable ? { target_kind: "table", target_ref: selectedTable } : null);
+    }
+  }, [onSelect, selectedRelation, selectedTable, selectedColumn]);
 
   const sideOptions: Array<{
     value: EdgeSideChoice;

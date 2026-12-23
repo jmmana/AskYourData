@@ -131,6 +131,7 @@ class CommentOut(BaseModel):
     resolved_by: uuid.UUID | None
     resolved_at: datetime | None
     created_by: uuid.UUID | None
+    author: str | None = Field(description="Correo de quien lo escribió; null si ya no existe")
     created_at: datetime
 
 
@@ -391,13 +392,26 @@ def delete_note(
     return Response(status_code=204)
 
 
-def _comment_out(row: ModelComment) -> CommentOut:
-    return CommentOut.model_validate(row, from_attributes=True)
+_COMMENT_FIELDS = CommentOut.model_fields.keys() - {"author"}
 
 
-def _thread(root: ModelComment, replies: list[ModelComment]) -> ThreadOut:
-    mine = [_comment_out(r) for r in replies if r.parent_id == root.id]
-    return ThreadOut(**_comment_out(root).model_dump(), replies=mine)
+def _threads(
+    session: Session, roots: list[ModelComment], replies: list[ModelComment]
+) -> list[ThreadOut]:
+    ids = {r.created_by for r in (*roots, *replies) if r.created_by}
+    found = session.execute(select(User.id, User.email).where(User.id.in_(ids))) if ids else ()
+    emails: dict[uuid.UUID | None, str] = {user_id: email for user_id, email in found}
+
+    def out(row: ModelComment) -> dict[str, Any]:
+        fields = {name: getattr(row, name) for name in _COMMENT_FIELDS}
+        return {**fields, "author": emails.get(row.created_by)}
+
+    return [
+        ThreadOut(
+            **out(root), replies=[CommentOut(**out(r)) for r in replies if r.parent_id == root.id]
+        )
+        for root in roots
+    ]
 
 
 def _root_or_404(session: Session, datasource_id: uuid.UUID, comment_id: uuid.UUID) -> ModelComment:
@@ -452,8 +466,7 @@ def list_comments(
         for r in session.scalars(query.order_by(ModelComment.created_at))
         if ctx.target_visible(r.target_kind, r.target_ref)
     ]
-    replies = _replies(session, [r.id for r in roots])
-    return [_thread(r, replies) for r in roots]
+    return _threads(session, roots, _replies(session, [r.id for r in roots]))
 
 
 @router.post("/comments", response_model=ThreadOut, status_code=201)
@@ -472,7 +485,7 @@ def create_comment(
     )
     session.add(row)
     session.commit()
-    return _thread(row, [])
+    return _threads(session, [row], [])[0]
 
 
 @router.get("/comments/{comment_id}", response_model=ThreadOut)
@@ -481,7 +494,7 @@ def get_comment(
 ) -> ThreadOut:
     ctx = _Ctx(session, user, datasource_id)
     root = _visible_root(session, ctx, datasource_id, comment_id)
-    return _thread(root, _replies(session, [root.id]))
+    return _threads(session, [root], _replies(session, [root.id]))[0]
 
 
 @router.post("/comments/{comment_id}/replies", response_model=ThreadOut, status_code=201)
@@ -506,7 +519,7 @@ def reply_comment(
         )
     )
     session.commit()
-    return _thread(root, _replies(session, [root.id]))
+    return _threads(session, [root], _replies(session, [root.id]))[0]
 
 
 def _set_resolved(
@@ -518,7 +531,7 @@ def _set_resolved(
     root.resolved_by = user.id if value else None
     root.resolved_at = _now() if value else None
     session.commit()
-    return _thread(root, _replies(session, [root.id]))
+    return _threads(session, [root], _replies(session, [root.id]))[0]
 
 
 @router.post("/comments/{comment_id}/resolve", response_model=ThreadOut)
