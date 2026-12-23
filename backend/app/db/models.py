@@ -342,7 +342,7 @@ class QueryRun(Base):
     tokens_out: Mapped[int | None] = mapped_column(Integer, nullable=True)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
     status: Mapped[str] = mapped_column(String(20))  # ok | rejected | error
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now, index=True)
     # Auditoría (docs/SEGURIDAD.md#auditoría). Sin claves foráneas a propósito: el registro
     # sobrevive al borrado del usuario, la fuente o la key.
     user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True, index=True)
@@ -363,10 +363,21 @@ class QueryRun(Base):
     # Solo en turnos con respuesta: es lo que se copia al guardar la pregunta.
     executed_plan: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # Lo enviado a la IA, sin datos de la base (`privacy.stored_prompts`). Vacía si no se usó la IA;
-    # nula en los turnos anteriores a la 0017. Pesa: solo se lee al pedirla.
+    # nula en los turnos anteriores a la 0017 y en los que ya cumplieron su retención. Pesa: solo se
+    # lee al pedirla.
     prompts: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, deferred=True)
 
     message: Mapped[Message] = relationship(back_populates="query_run")
+
+
+class AppSetting(Base):
+    """Un ajuste que quien administra cambia desde la aplicación, por ejemplo la retención."""
+
+    __tablename__ = "app_setting"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now, onupdate=_now)
 
 
 class SavedQuestion(Base):

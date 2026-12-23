@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Check, Download, ScrollText, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Check, Download, History, ScrollText, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import {
   type AuditPrompt,
   type AuditStatus,
 } from "./api";
+import { RetentionDialog } from "./RetentionDialog";
 import { Alert } from "@/components/ui/alert";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -164,7 +165,7 @@ function Prompts({ id }: { id: string }) {
   const note = prompts.isPending
     ? "Cargando…"
     : prompts.data === null
-      ? "Este turno es anterior a que se guardara lo enviado."
+      ? "No hay texto guardado: el turno es anterior a esta función o ya cumplió el plazo de retención."
       : prompts.data.length === 0
         ? "Este turno no usó la IA."
         : "Esto es lo que recibió la IA. Los datos de tu base no se guardan aquí: donde iban hay un aviso entre corchetes.";
@@ -279,6 +280,7 @@ export function AuditPage() {
   const [filters, setFilters] = useState<AuditFilters>(emptyFilters);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<AuditEntry | null>(null);
+  const [editingRetention, setEditingRetention] = useState(false);
 
   const audit = useQuery({
     queryKey: ["audit", filters, page],
@@ -313,9 +315,14 @@ export function AuditPage() {
           </h1>
           <p className="text-muted-foreground">{t("audit.subtitle")}</p>
         </div>
-        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-          <Download aria-hidden /> {t("audit.exportCsv")}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={() => setEditingRetention(true)}>
+            <History aria-hidden /> {t("audit.retention")}
+          </Button>
+          <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+            <Download aria-hidden /> {t("audit.exportCsv")}
+          </Button>
+        </div>
       </div>
 
       <form
@@ -494,6 +501,7 @@ export function AuditPage() {
         </div>
       </div>
 
+      {editingRetention && <RetentionDialog onClose={() => setEditingRetention(false)} />}
       {selected && <EntryDialog entry={selected} onClose={() => setSelected(null)} />}
     </section>
   );

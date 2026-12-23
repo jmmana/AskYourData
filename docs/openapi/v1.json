@@ -2345,6 +2345,24 @@
         "title": "EvalRunOut",
         "type": "object"
       },
+      "ExpiredOut": {
+        "properties": {
+          "prompts": {
+            "title": "Prompts",
+            "type": "integer"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turns",
+          "prompts"
+        ],
+        "title": "ExpiredOut",
+        "type": "object"
+      },
       "FieldOption": {
         "description": "Valor permitido (`select`) o alternativo (`url`) de un campo.",
         "properties": {
@@ -3847,6 +3865,96 @@
         "title": "ReplyCreate",
         "type": "object"
       },
+      "RetentionIn": {
+        "properties": {
+          "audit_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 31.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Days"
+          },
+          "prompts_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompts Days"
+          }
+        },
+        "required": [
+          "audit_days",
+          "prompts_days"
+        ],
+        "title": "RetentionIn",
+        "type": "object"
+      },
+      "RetentionOut": {
+        "properties": {
+          "audit_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 31.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Days"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest"
+          },
+          "prompts_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompts Days"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audit_days",
+          "prompts_days",
+          "total",
+          "oldest"
+        ],
+        "title": "RetentionOut",
+        "type": "object"
+      },
       "RoutingIn": {
         "description": "Tarea → id de proveedor, y cadena de respaldo en orden.",
         "properties": {
@@ -5292,6 +5400,107 @@
           }
         },
         "summary": "Exporta la auditoría filtrada en CSV",
+        "tags": [
+          "auditoría"
+        ]
+      }
+    },
+    "/api/v1/audit/retention": {
+      "get": {
+        "operationId": "get_retention_api_v1_audit_retention_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cuánto tiempo se guarda la auditoría",
+        "tags": [
+          "auditoría"
+        ]
+      },
+      "put": {
+        "operationId": "put_retention_api_v1_audit_retention_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cambia los plazos y borra lo que ya los cumplió",
+        "tags": [
+          "auditoría"
+        ]
+      }
+    },
+    "/api/v1/audit/retention/preview": {
+      "post": {
+        "operationId": "preview_retention_api_v1_audit_retention_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cuánto se borraría con esos plazos, sin borrar nada",
         "tags": [
           "auditoría"
         ]

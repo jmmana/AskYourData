@@ -175,7 +175,7 @@ describe("auditoría", () => {
       [/1\. Entender la pregunta/, /^Reglas$/, /Modelo semántico \(tablas/, /### facturas/, /2\. Redactar la respuesta/, /Columnas: total/],
     ],
     ["que no se usó la IA", [], [/no usó la IA/]],
-    ["que el turno es anterior", null, [/anterior a que se guardara/]],
+    ["que el turno es anterior", null, [/anterior a esta función/]],
   ])("«Enviado a la IA» muestra %s y se pide solo al abrirla", async (_, prompts, shown) => {
     const urls = stubApi(entry, prompts);
     const user = userEvent.setup();
