@@ -91,7 +91,7 @@ def test_sube_hasta_el_nivel_y_conserva_el_alias(model: SemanticModel, sql: str)
     ("sql", "question"),
     [
         (THREE_LEVELS, QUESTION),
-        (CLIMBED.replace("JOIN empleados g", "LEFT JOIN empleados g"), QUESTION),
+        (CLIMBED.replace("JOIN empleados g", "FULL JOIN empleados g"), QUESTION),
         (CLIMBED.replace("e.jefe_id = g.id", "e.sucursal_id = g.sucursal_id"), QUESTION),
         ("SELECT COUNT(*) FROM empleados WHERE cargo = 'Gerente regional'", QUESTION),
         ("SELECT (", QUESTION),
@@ -191,3 +191,13 @@ def test_una_consulta_por_region_no_responde_por_gerente(model: SemanticModel) -
     assert level_missing(sql, model, QUESTION, "sqlite") == (ITEM, PARENT)
     assert level_missing(sql, model, "Ventas por sucursal", "sqlite") is None
     assert level_missing(DIRECT, model, QUESTION, "sqlite") is None
+
+
+@pytest.mark.parametrize("sql", [CLIMBED, FOUR_LEVELS])
+def test_tambien_con_left_join(model: SemanticModel, sql: str) -> None:
+    left = sql.replace("JOIN empleados", "LEFT JOIN empleados")
+    fitted = climb(sql, model, QUESTION, "sqlite", _third_level)
+    assert fitted.count("JOIN") == 3
+    assert climb(left, model, QUESTION, "sqlite", _third_level) == fitted.replace(
+        "JOIN empleados", "LEFT JOIN empleados"
+    )

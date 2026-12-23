@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from cryptography.fernet import MultiFernet
 from fastapi import APIRouter, Depends, Response, UploadFile
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
 from sqlalchemy.orm import Session
 
 from app.api.datasources import get_request_cipher
@@ -103,6 +103,13 @@ def _current_or_404(session: Session, datasource_id: uuid.UUID) -> SemanticModel
     if row is None:
         raise ApiError(404, "semantic_model_not_found", "La fuente aún no tiene modelo semántico")
     return row
+
+
+# Fija el esquema publicado: FastAPI le agrega `format` según su versión y `v1` no debe cambiar.
+ModelFile = Annotated[
+    UploadFile,
+    WithJsonSchema({"type": "string", "contentMediaType": "application/octet-stream"}),
+]
 
 
 @router.get("", summary="Versión vigente del modelo semántico", dependencies=ADMIN)
@@ -343,7 +350,7 @@ def _read_import(name: str, content: bytes, dialect: str | None) -> Imported:
     dependencies=ADMIN,
 )
 async def import_semantic(
-    datasource_id: uuid.UUID, file: UploadFile, session: SessionDep
+    datasource_id: uuid.UUID, file: ModelFile, session: SessionDep
 ) -> ImportPreview:
     datasource = session.get(Datasource, datasource_id)
     if datasource is None:

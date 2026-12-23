@@ -183,13 +183,13 @@ def _fit(
     missing = levels - len(seen)
     extra = [f"nivel{number}" for number in range(1, missing + 1)]
     _, join, low, high = last
-    if missing < 1 or join.side or join.kind not in ("", "INNER") or set(extra) & set(sources):
-        return None
     joined = join.this.alias_or_name.lower()
+    if missing < 1 or not _is_plain(join, left=joined == alias) or set(extra) & set(sources):
+        return None
     top_name, chain = high.table, []
     if joined == alias:  # la unión añade el nivel de arriba: se sube desde el de abajo
         for name in extra:
-            chain.append(_link(table, name, low.copy(), exp.column(parent_id, name)))
+            chain.append(_link(table, name, low.copy(), exp.column(parent_id, name), join.side))
             low.set("table", exp.to_identifier(name))
     else:  # la unión añade el de abajo: se baja desde el de arriba
         for name in extra:
@@ -219,7 +219,9 @@ def _drop_above(
     extra = chain[held[0] + 1 :]
     if [join.this.alias_or_name.lower() for join in joins] != extra:
         return False
-    if any(join.side for join in joins) or _used_outside(tree, set(extra), joins):
+    if not all(_is_plain(join, left=True) for join in joins) or _used_outside(
+        tree, set(extra), joins
+    ):
         return False
     select.set("joins", [j for j in select.args["joins"] if not any(j is d for d in joins)])
     return True
@@ -247,7 +249,7 @@ def _shorten(
     extra = set(chain[levels - 1 : -1])
     links = [above[alias] for alias in chain[levels - 2 : -1]]
     for top, join, _, _ in links:
-        if join.side or join.kind not in ("", "INNER") or join.this.alias_or_name.lower() != top:
+        if not _is_plain(join, left=True) or join.this.alias_or_name.lower() != top:
             return False
     joins = [join for _, join, _, _ in links]
     if _used_outside(tree, extra, joins):
@@ -258,8 +260,14 @@ def _shorten(
     return True
 
 
-def _link(table: str, name: str, low: exp.Expr, high: exp.Expr) -> exp.Join:
-    return exp.Join(this=exp.alias_(exp.to_table(table), name, table=True), on=low.eq(high))
+def _link(table: str, name: str, low: exp.Expr, high: exp.Expr, side: str = "") -> exp.Join:
+    joined = exp.alias_(exp.to_table(table), name, table=True)
+    return exp.Join(this=joined, on=low.eq(high), side=side or None)
+
+
+def _is_plain(join: exp.Join, *, left: bool) -> bool:
+    """`JOIN` o, si se acepta, `LEFT JOIN`: al subir da lo mismo, porque se filtra por el nivel."""
+    return join.side in (("", "LEFT") if left else ("",)) and join.kind in ("", "INNER", "OUTER")
 
 
 def _links(model: SemanticModel, low: str, high: str) -> bool:

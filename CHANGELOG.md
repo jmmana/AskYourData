@@ -8,6 +8,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 - Elegir cuánto tiempo se guarda la auditoría, en Auditoría → Retención. Hay un plazo para los turnos y otro para el texto enviado a la IA, que es lo que más ocupa. Mientras nadie elija un plazo se guarda todo, como hasta ahora. Añade la migración `0018` y las rutas `/api/v1/audit/retention`.
 
+### Cambiado
+
+- Dependencias al día, entre ellas FastAPI 0.168, LiteLLM 1.114, sqlglot 30.41 y cryptography 51.
+
+### Corregido
+
+- «Ventas por gerente regional» también se corrige cuando la IA une los niveles de más o de menos con `LEFT JOIN`.
+
 ## [1.3.2] - 2026-12-23
 
 Dos correcciones de exactitud. Con `gemma4:31b`, en una corrida, la demo omnicanal acierta 102 de 102 preguntas (la 1.3.1, 101) y «Ventas», 142 de 143. No hay migraciones.
