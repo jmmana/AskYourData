@@ -7,7 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Cambiado
 
 - Cuando se pide algo que no se hace, como cambiar o borrar datos, el chat lo muestra como un aviso con su icono y no como una respuesta más; el paso sale en advertencia. El evento `answer` trae `refused: true`, y `POST /chat` también.
-- La auditoría marca como «Rechazado» esos turnos y dice por qué: «Pidió cambiar datos», «Pidió un dato oculto» o «Ajeno a los datos». Antes salían como «Correcto». Ese estado ahora se llama «Completado», porque no juzga si la respuesta acierta. Los turnos ya registrados no cambian.
+- La auditoría marca como «Rechazado» esos turnos y dice por qué: «Pidió cambiar datos», «Pidió un dato oculto» o «Ajeno a los datos». Antes salían como «Correcto». El color va como un semáforo: verde lo respondido, amarillo lo ajeno a los datos y rojo lo que conviene revisar. Ese estado ahora se llama «Completado», porque no juzga si la respuesta acierta. Los turnos ya registrados no cambian.
 
 ## [1.2.0] - 2026-12-22
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Download, ScrollText, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Check, Download, ScrollText, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,12 +70,17 @@ const reason = (entry: AuditEntry) =>
 
 function StatusBadge({ entry }: { entry: AuditEntry }) {
   const known = entry.error_code !== null && entry.error_code in REASON_LABELS;
-  // Una pregunta ajena a los datos no es un riesgo: no va en rojo.
-  const harmless = entry.status === "ok" || entry.error_code === "out_of_scope";
+  // Verde: respondió. Amarillo: ajeno a los datos, sin riesgo. Rojo: lo que hay que revisar.
+  const [variant, Icon] =
+    entry.status === "ok"
+      ? (["success", Check] as const)
+      : entry.error_code === "out_of_scope"
+        ? (["warning", AlertTriangle] as const)
+        : (["destructive", ShieldAlert] as const);
   return (
     <div className="grid justify-items-start gap-1">
-      <Badge variant={harmless ? "secondary" : "destructive"} className="gap-1">
-        {!harmless && <ShieldAlert className="size-3" aria-hidden />}
+      <Badge variant={variant} className="gap-1">
+        <Icon className="size-3" aria-hidden />
         {STATUS_LABELS[entry.status]}
       </Badge>
       {known && <span className="text-xs text-muted-foreground">{reason(entry)}</span>}

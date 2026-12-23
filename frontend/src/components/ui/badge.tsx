@@ -11,6 +11,10 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         accent: "border-transparent bg-accent text-accent-foreground",
         outline: "text-foreground",
+        success:
+          "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+        warning:
+          "border-transparent bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
         destructive: "border-transparent bg-destructive text-destructive-foreground",
       },
     },
