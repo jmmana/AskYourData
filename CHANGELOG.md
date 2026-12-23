@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Cambiado
+
+- sqlguardllm pasa de la 1.1.0 a la 1.2.2 (`>=1.2,<2`). El guardián decide igual: lo nuevo de esa versión es opcional y no se activa.
+- Al comparar una cifra con su meta o su presupuesto, la consulta muestra las dos y el porcentaje. Antes a veces salía solo el porcentaje, o una proporción como 1,15.
+
+### Corregido
+
+- «Ventas por gerente regional» también se corrige cuando la IA desglosa por vendedor, sube niveles de menos o de más, o responde por región.
+- Si la IA elige una métrica que el rol no ve, el chat avisa que ese dato no está disponible. Antes salía como un error.
+- Una consulta con un total y una columna sin agrupar se corrige o se rechaza. SQLite la aceptaba y daba el total de todas las tiendas con el nombre de una sola.
+- El período se vuelve a revisar después de corregir una consulta: «octubre» podía sumar los octubres de todos los años. Si no se puede confirmar, la respuesta pide revisar las fechas.
+
 ## [1.3.0] - 2026-12-23
 
 Una demo más grande, una auditoría que muestra qué se envió a la IA y menos respuestas equivocadas. Con `gemma4:31b`, la demo omnicanal de 26 tablas acierta 99 de 102 preguntas en una corrida. Al actualizar se aplica una migración de la base de la aplicación (`0017`); haz antes una copia de seguridad.

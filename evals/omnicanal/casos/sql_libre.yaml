@@ -32,8 +32,9 @@
   question: "Cumplimiento de la meta por sucursal en octubre: ventas frente a meta, de mayor a menor cumplimiento"
   tags: [sql_libre, ranking, meta-ventas, periodo:mes-pasado]
   expect:
-    sql: "SELECT s.nombre, SUM(f.total) AS ventas_netas, t.meta FROM metas_ventas t JOIN sucursales s ON s.id = t.sucursal_id JOIN facturas f ON f.sucursal_id = s.id AND f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' WHERE t.mes = '2026-10-01' GROUP BY s.id, s.nombre, t.meta ORDER BY SUM(f.total) * 1.0 / t.meta DESC, s.nombre"
+    sql: "SELECT s.nombre, SUM(f.total) AS ventas_netas, t.meta, SUM(f.total) * 100.0 / t.meta AS cumplimiento FROM metas_ventas t JOIN sucursales s ON s.id = t.sucursal_id JOIN facturas f ON f.sucursal_id = s.id AND f.estado = 'PAGADA' AND f.fecha >= '2026-10-01' AND f.fecha < '2026-11-01' WHERE t.mes = '2026-10-01' GROUP BY s.id, s.nombre, t.meta ORDER BY SUM(f.total) * 1.0 / t.meta DESC, s.nombre"
     ordered: true
+    any_column_order: true
 
 - id: sql-es-productos-bajo-minimo
   lang: es

@@ -38,3 +38,8 @@ def test_coinciden(
     obtenido: list[list[Any]], esperado: list[list[Any]], ordenado: bool, iguales: bool
 ) -> None:
     assert _coinciden(obtenido, esperado, ordenado) is iguales
+
+
+def test_las_cifras_en_otro_orden_solo_si_el_caso_lo_acepta() -> None:
+    assert _coinciden([["Cali", 10, 20]], [["Cali", 20, 10]], False, libre=True)
+    assert not _coinciden([["Cali", 10, 21]], [["Cali", 20, 10]], False, libre=True)

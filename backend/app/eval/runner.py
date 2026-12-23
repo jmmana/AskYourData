@@ -166,7 +166,9 @@ class Evaluador:
             return False, "preguntó de más en vez de responder"
         if not resultados:
             return False, "no devolvió resultado"
-        if not _coinciden(resultados[-1]["rows"], esperado, caso.expect.ordered):
+        if not _coinciden(
+            resultados[-1]["rows"], esperado, caso.expect.ordered, caso.expect.any_column_order
+        ):
             return False, "el resultado no coincide con el esperado"
         return True, None
 

@@ -29,6 +29,8 @@ UNRELATED_JOIN = "unrelated_join"
 REPEATED_MEASURE = "repeated_measure"
 MISMATCHED_KEYS = "mismatched_keys"
 MISLABELED = "mislabeled"
+UNGROUPED = "ungrouped"
+WRONG_LEVEL = "wrong_level"
 
 
 class UnknownRoleError(ValueError):
