@@ -257,6 +257,7 @@ erDiagram
         decimal cost_usd
         string status "ok | rejected | error"
         json executed_plan "el que respondió; se copia al guardar"
+        json prompts "lo enviado a la IA, sin datos de la base"
     }
     SAVED_QUESTION {
         uuid id PK

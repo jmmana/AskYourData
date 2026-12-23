@@ -362,6 +362,9 @@ class QueryRun(Base):
     # El plan que respondió, tras las aclaraciones y reparaciones (`plan` es el que propuso la IA).
     # Solo en turnos con respuesta: es lo que se copia al guardar la pregunta.
     executed_plan: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # Lo enviado a la IA, sin datos de la base (`privacy.stored_prompts`). Vacía si no se usó la IA;
+    # nula en los turnos anteriores a la 0017. Pesa: solo se lee al pedirla.
+    prompts: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, deferred=True)
 
     message: Mapped[Message] = relationship(back_populates="query_run")
 

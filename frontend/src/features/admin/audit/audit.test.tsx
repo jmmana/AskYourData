@@ -6,7 +6,7 @@ import { vi } from "vitest";
 import { App } from "@/app/App";
 import { setAccessToken } from "@/features/auth/api";
 import { AuditPage } from "./AuditPage";
-import type { AuditEntry } from "./api";
+import type { AuditEntry, AuditPrompt } from "./api";
 
 const session = {
   access_token: "jwt",
@@ -50,7 +50,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function stubApi(shown: AuditEntry = entry) {
+function stubApi(shown: AuditEntry = entry, prompts: AuditPrompt[] | null = null) {
   const urls: string[] = [];
   const fetchMock = vi.fn(async (url: string) => {
     if (url.endsWith("/auth/me")) return json(session.user);
@@ -58,6 +58,10 @@ function stubApi(shown: AuditEntry = entry) {
     if (url.includes("/audit/export")) {
       urls.push(url);
       return new Response("fecha,estado\n", { status: 200 });
+    }
+    if (url.endsWith("/audit/r1/prompts")) {
+      urls.push(url);
+      return json({ prompts });
     }
     if (url.includes("/audit")) {
       urls.push(url);
@@ -159,6 +163,31 @@ describe("auditoría", () => {
     expect(within(dialog).getByText("US$ 0.0031")).toBeInTheDocument();
     expect(within(dialog).getByText("Versión del modelo semántico")).toBeInTheDocument();
     expect(within(dialog).getByText("3")).toBeInTheDocument();
+  });
+
+  it.each<[string, AuditPrompt[] | null, RegExp[]]>([
+    [
+      "el texto de cada llamada",
+      [
+        { task: "planner", messages: [{ role: "system", content: "### facturas" }] },
+        { task: "answer", messages: [{ role: "user", content: "Columnas: total" }] },
+      ],
+      [/1\. Entender la pregunta/, /### facturas/, /2\. Redactar la respuesta/, /Columnas: total/],
+    ],
+    ["que no se usó la IA", [], [/no usó la IA/]],
+    ["que el turno es anterior", null, [/anterior a que se guardara/]],
+  ])("«Enviado a la IA» muestra %s y se pide solo al abrirla", async (_, prompts, shown) => {
+    const urls = stubApi(entry, prompts);
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuditPage />
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: /Ver detalle/ }));
+    expect(urls.some((u) => u.endsWith("/prompts"))).toBe(false);
+    await user.click(screen.getByRole("tab", { name: "Enviado a la IA" }));
+    for (const text of shown) expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it("exporta el CSV con los filtros vigentes", async () => {

@@ -17,6 +17,7 @@ import {
   PAGE_SIZE,
   emptyFilters,
   exportAudit,
+  getPrompts,
   listAudit,
   type AuditEntry,
   type AuditFilters,
@@ -115,9 +116,52 @@ const TABS = [
   ["sql", "SQL"],
   ["plan", "Plan"],
   ["usage", "Uso de IA"],
+  ["prompts", "Enviado a la IA"],
 ] as const;
 const tabClass =
   "min-h-0 flex-1 content-start gap-4 overflow-y-auto pt-2 pr-1 data-[state=active]:grid";
+
+const TASK_LABELS: Record<string, string> = {
+  planner: "Entender la pregunta",
+  sql: "Corregir el SQL",
+  answer: "Redactar la respuesta",
+  analysis: "Analizar el resultado",
+};
+const ROLE_LABELS: Record<string, string> = { system: "Instrucciones", user: "Mensaje" };
+
+/** Se pide al abrir la pestaña: el modelo semántico completo pesa. */
+function Prompts({ id }: { id: string }) {
+  const prompts = useQuery({ queryKey: ["audit-prompts", id], queryFn: () => getPrompts(id) });
+  if (prompts.isError) {
+    return (
+      <Alert variant="error" className="text-sm">
+        {errorText(prompts.error)}
+      </Alert>
+    );
+  }
+  const note = prompts.isPending
+    ? "Cargando…"
+    : prompts.data === null
+      ? "Este turno es anterior a que se guardara lo enviado."
+      : prompts.data.length === 0
+        ? "Este turno no usó la IA."
+        : "Esto es lo que recibió la IA. Los datos de tu base no se guardan aquí: donde iban hay un aviso entre corchetes.";
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{note}</p>
+      {prompts.data?.map((prompt, i) => (
+        <section key={i} className="grid min-w-0 gap-3">
+          <h3 className="text-sm font-semibold">
+            {i + 1}. {TASK_LABELS[prompt.task] ?? prompt.task}
+          </h3>
+          {prompt.messages.map((message, j) => (
+            <Code key={j} title={ROLE_LABELS[message.role] ?? message.role} code={message.content} />
+          ))}
+        </section>
+      ))}
+    </>
+  );
+}
 
 function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const filters = entry.filters_applied
@@ -134,7 +178,7 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
           <DialogDescription>{dateTime(entry.created_at)}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="summary" className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="self-start">
+          <TabsList className="max-w-full justify-start self-start overflow-x-auto">
             {TABS.map(([value, label]) => (
               <TabsTrigger key={value} value={value} className="px-2.5 sm:px-3">
                 {label}
@@ -189,6 +233,9 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
               <Detail label="Origen del SQL" value={entry.origin === "llm" ? "IA" : "Catálogo"} />
               <Detail label="Tabla resumida" value={text(entry.summary_table)} />
             </dl>
+          </TabsContent>
+          <TabsContent value="prompts" className={tabClass}>
+            <Prompts id={entry.id} />
           </TabsContent>
         </Tabs>
       </DialogContent>
