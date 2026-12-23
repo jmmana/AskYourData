@@ -259,6 +259,7 @@ function JoinLine(props: EdgeProps<JoinEdge>) {
 
 const nodeTypes = { table: TableCard, steps: StepsCard, result: ResultCard };
 const edgeTypes = { join: JoinLine };
+const FIT = { padding: 0.06, maxZoom: 1.1 };
 
 /** Resumen en texto para lectores de pantalla: qué tablas, cómo se unen y qué se hace después. */
 function describe(diagram: SqlDiagram, t: ReturnType<typeof useI18n>["t"]): string[] {
@@ -294,14 +295,14 @@ export function SqlDiagramView({ diagram }: { diagram: SqlDiagram }) {
           edgeTypes={edgeTypes}
           nodesConnectable={false}
           elementsSelectable={false}
-          fitView
-          fitViewOptions={{ padding: 0.12, maxZoom: 1.1 }}
+          // La propiedad `fitView` ajusta la vista inicial sin margen: las tablas quedan al borde.
+          onInit={(flow) => void flow.fitView(FIT)}
           minZoom={0.2}
           maxZoom={1.5}
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
-          <Controls showInteractive={false} />
+          <Controls showInteractive={false} fitViewOptions={FIT} />
         </ReactFlow>
       </div>
       <figcaption className="sr-only">
