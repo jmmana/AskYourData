@@ -1,3 +1,4 @@
+import { ShieldAlert } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,24 @@ export function Exchange({
           {thinkingLabel ?? t("chat.thinking")}
         </Alert>
       )}
-      {text && <Markdown text={text} />}
+      {text && turn.refused ? (
+        <Alert
+          as="div"
+          role="status"
+          className="flex gap-3 rounded-xl border border-amber-500/60 bg-amber-50 p-3 dark:bg-amber-950/40"
+        >
+          <ShieldAlert
+            className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300"
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <p className="font-semibold text-amber-800 dark:text-amber-200">{t("chat.refused")}</p>
+            <Markdown text={text} />
+          </div>
+        </Alert>
+      ) : (
+        text && <Markdown text={text} />
+      )}
       {turn.result && (
         <ResultView
           result={turn.result}

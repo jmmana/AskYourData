@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Cuando se pide algo que no se hace, como cambiar o borrar datos, el chat lo muestra como un aviso con su icono y no como una respuesta más; el paso sale en advertencia. El evento `answer` trae `refused: true`, y `POST /chat` también.
+
 ## [1.2.0] - 2026-12-22
 
 Más de una persona puede usar la aplicación con comodidad: tableros compartidos, entrada con Google o Microsoft, contraseñas propias y notas del modelo que la IA lee. Al actualizar se aplican tres migraciones de la base de la aplicación (`0014` a `0016`); haz antes una copia de seguridad.

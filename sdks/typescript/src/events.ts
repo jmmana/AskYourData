@@ -60,7 +60,7 @@ export type ClarificationEvent = { type: "clarification"; data: ClarificationDat
 export type SqlEvent = { type: "sql"; data: SqlData };
 export type ResultEvent = { type: "result"; data: ResultData };
 export type AnswerDeltaEvent = { type: "answer.delta"; data: { text: string } };
-export type AnswerEvent = { type: "answer"; data: { text: string } };
+export type AnswerEvent = { type: "answer"; data: { text: string; refused?: boolean } };
 export type AnalysisDeltaEvent = { type: "analysis.delta"; data: { text: string } };
 export type AnalysisEvent = {
   type: "analysis";

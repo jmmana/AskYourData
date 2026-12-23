@@ -140,7 +140,7 @@ _INTENTS: dict[Intent, str] = {
     "sql": "Necesita una consulta a la medida",
     "clarify": "Falta un dato para responder",
     "explain": "Pide una explicación",
-    "out_of_scope": "No se puede responder con estos datos",
+    "out_of_scope": "No se puede hacer con estos datos",
 }
 _SAVED = "Pregunta guardada: se repite la misma consulta con los datos de hoy"
 _RESUMED = "Completa la pregunta anterior con tu respuesta"
@@ -579,7 +579,10 @@ class Orchestrator:
         if plan.intent == "out_of_scope":
             plan = yield from self._offer_breakdowns(t, plan)
         if plan.intent in ("explain", "out_of_scope"):
-            yield from self._say(t, plan.answer or "")
+            refused = plan.intent == "out_of_scope"
+            if refused:
+                yield _step("understand", "warning", _INTENTS["out_of_scope"])
+            yield from self._say(t, plan.answer or "", refused=refused)
             return
         if plan.intent == "clarify":
             plan = self._cap_clarification(t, plan)
@@ -1025,7 +1028,7 @@ class Orchestrator:
             if guarded.allowed and term is not None:
                 t.run.status, t.last_plan = "rejected", None
                 yield _step("guard", "warning", _HIDDEN_STEP)
-                yield from self._say(t, _HIDDEN.format(term=term))
+                yield from self._say(t, _HIDDEN.format(term=term), refused=True)
                 return
             wrong_period = None
             if guarded.allowed and not repaired:
@@ -1350,10 +1353,10 @@ class Orchestrator:
         t.analysis_facts = facts_payload(writer.facts)
         yield Event(Analysis(text=writer.text, source=writer.source))
 
-    def _say(self, t: _Turn, text: str) -> Iterator[Event]:
+    def _say(self, t: _Turn, text: str, *, refused: bool = False) -> Iterator[Event]:
         final = " ".join([text, *t.notes]) if t.notes else text
         t.text = final
-        yield Event(Answer(text=final))
+        yield Event(Answer(text=final, refused=refused or None))
 
     def _ask(self, t: _Turn, ask: _Ask) -> Iterator[Event]:
         if ask.step is not None:

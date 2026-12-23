@@ -173,7 +173,7 @@ El endpoint `POST /api/v1/chat/stream` responde con `text/event-stream`. Cada ev
 | `sql` | `{sql, dialect, origin: catalog · llm, summary_table?, filters_applied[], period?, metric?}` | Muestra el bloque SQL con insignias |
 | `result` | `{columns[], rows[][], row_count, truncated, elapsed_ms, format?, currency?, locale?}`. `format` es el de la métrica (`currency`, `integer`, `number` o `percent`; no llega en consultas a la medida) y `currency` solo llega si es dinero | Tarjeta KPI, tabla o gráfico |
 | `answer.delta` | `{text}` | Escribe la respuesta en vivo |
-| `answer` | `{text}` | Texto final completo |
+| `answer` | `{text, refused?}` | Texto final completo. `refused: true` si lo pedido no se hace (cambiar datos, algo ajeno a ellos u oculto): se muestra como aviso |
 | `analysis.delta` | `{text}` | Escribe el análisis en vivo debajo de la respuesta |
 | `analysis` | `{text, source: llm · template}` | Texto final del análisis; `source` indica si lo redactó el modelo o la plantilla local |
 | `error` | `{code, message, recoverable}` | Muestra el error con acción sugerida |
