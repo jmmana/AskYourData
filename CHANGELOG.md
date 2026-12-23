@@ -4,6 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Corregido
+
+- «¿Cuántos productos están bajo el mínimo?» cuenta cada producto una vez. A veces contaba filas de inventario, y un producto en tres bodegas sumaba tres.
+- «Ventas en línea» y «ventas por internet» usan el canal `ONLINE` sin preguntar cuál es.
+
 ## [1.3.1] - 2026-12-23
 
 Corrige respuestas que daban una cifra equivocada sin avisar y actualiza el guardián de SQL. Con `gemma4:31b`, en una corrida, la demo omnicanal acierta 101 de 102 preguntas (la 1.3.0, 99) y «Ventas», 142 de 143. No hay migraciones.
