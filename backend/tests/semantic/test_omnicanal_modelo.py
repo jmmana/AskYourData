@@ -41,9 +41,9 @@ def _tipo(texto: str) -> str:
     return re.sub(r"\s+", "", texto).lower()
 
 
-def test_cubre_las_18_tablas_y_la_vista_sin_sobrar_ninguna(modelo: SemanticModel) -> None:
+def test_cubre_las_26_tablas_y_la_vista_sin_sobrar_ninguna(modelo: SemanticModel) -> None:
     assert {t.name for t in modelo.tables} == {*TABLAS, "catalogo"}
-    assert len(modelo.tables) == 19
+    assert len(modelo.tables) == 27
 
 
 def test_cada_tabla_y_columna_existe_con_su_tipo(

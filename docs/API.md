@@ -57,7 +57,7 @@ Ver la lista exige sesión; crear, cambiar, borrar y probar la conexión exigen 
 
 La instalación vacía **no crea ninguna demo** ([ADR 0011](adr/0011-demo-ampliada-con-semilla.md)): la persona administradora elige. Ambas rutas exigen sesión de administrador (`403` si no). La base se genera en el servidor con semilla fija; **no usa internet**.
 
-- `GET /api/v1/demos` → `[{id, name, description, tables, approx_size_mb, approx_seconds, uses_internet, status, datasource_id}]`. `id` es `ventas` (7 tablas) u `omnicanal` (18 tablas). `status` es `available` o `loaded` (`datasource_id` solo si está cargada). El tamaño y el tiempo son aproximados, para mostrarlos antes de confirmar.
+- `GET /api/v1/demos` → `[{id, name, description, tables, approx_size_mb, approx_seconds, uses_internet, status, datasource_id}]`. `id` es `ventas` (7 tablas) u `omnicanal` (26 tablas). `status` es `available` o `loaded` (`datasource_id` solo si está cargada). El tamaño y el tiempo son aproximados, para mostrarlos antes de confirmar.
 - `POST /api/v1/demos/{id}` (sin cuerpo) genera la base, crea la fuente de datos y publica la versión 1 de su modelo semántico. **Idempotente**: `201` si la creó, `200` si ya estaba cargada (misma respuesta, mismo `datasource_id`); `404` con `error.code = demo_not_found` si el id no existe. Tarda unos segundos y la respuesta llega al terminar.
 
 Para despliegues automáticos, `ASKYOURDATA_DEMO=true` (o `ventas`) carga «Ventas» al arrancar y `ASKYOURDATA_DEMO=omnicanal` carga «Comercio omnicanal», solo si no hay otras fuentes. Sin definir, vacía o `false`, no se crea nada (antes se creaba «Ventas» por defecto).

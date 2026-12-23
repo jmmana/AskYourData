@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
+- La demo «Comercio omnicanal» pasa de 18 a 26 tablas y de 16 a 24 métricas: órdenes de compra, envíos, garantías, casos de soporte, encuestas y gastos. Las empresas ahora también compran en tienda y en línea. Si ya la tenías cargada, elimina su fuente y cárgala otra vez para ver las tablas nuevas.
 - Pestaña «Enviado a la IA» en el detalle de la auditoría: el texto de cada llamada, con el modelo semántico incluido. No guarda filas, cifras ni otros valores de la base; donde iban queda un aviso. Los turnos anteriores no lo tienen. Añade la migración `0017` y la ruta `GET /api/v1/audit/{id}/prompts`.
 
 ### Cambiado
@@ -19,6 +20,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Con SQLite, varias personas pueden preguntar a la vez. Un turno mantenía abierta la escritura en la base de la aplicación mientras respondía la IA; si otro esperaba más de 5 segundos, fallaba con un error interno.
 - Un porcentaje o una proporción ya no sale en 0 cuando la IA divide dos enteros en SQLite, PostgreSQL o SQL Server: el SQL conserva los decimales.
 - Un desglose que la métrica no admite ya no se pierde: «unidades devueltas por motivo y proveedor» salía solo por motivo cuando la IA cambiaba el proveedor por la marca.
+- Si alguien pregunta por una tabla que su rol no ve, el agente dice que no está disponible. Antes podía responder con otra parecida: pedían los proveedores y listaba los productos. Los datos ocultos no se mostraban.
 - Si se pide filtrar por algo que no está en el modelo («proveedores activos»), la IA recibe la instrucción de decir qué falta, en vez de responder sin ese filtro.
 
 ## [1.2.0] - 2026-12-22

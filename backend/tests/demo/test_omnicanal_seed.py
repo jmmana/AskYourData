@@ -24,8 +24,8 @@ def _uno(db: sqlite3.Connection, sql: str) -> int:
     return int(fila[0])
 
 
-def test_llena_las_18_tablas(db: sqlite3.Connection) -> None:
-    assert len(TABLAS) == 18
+def test_llena_las_26_tablas(db: sqlite3.Connection) -> None:
+    assert len(TABLAS) == 26
     for tabla in TABLAS:
         assert _uno(db, f"SELECT COUNT(*) FROM {tabla}") > 0, tabla
 
@@ -148,5 +148,5 @@ def test_cli_dataset_omnicanal(tmp_path: Path) -> None:
     args = ["--dataset", "omnicanal", "--out", str(ruta), "--seed", "1", "--hasta", "2026-12-01"]
     assert main(args) == 0
     conn = sqlite3.connect(ruta)
-    assert _uno(conn, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'") == 18
+    assert _uno(conn, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'") == 26
     conn.close()

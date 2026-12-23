@@ -1,4 +1,4 @@
-"""Generador reproducible de la demo «Comercio omnicanal» (18 tablas, ADR 0011).
+"""Generador reproducible de la demo «Comercio omnicanal» (26 tablas, ADR 0011).
 
 Uso (desde `backend/`):
 
@@ -25,12 +25,15 @@ from pathlib import Path
 from typing import Any
 
 from app.demo.omnicanal_esquema import TABLAS, crear_esquema
+from app.demo.omnicanal_operacion import generar_operacion
 
 DIAS_VENTANA = 730
 NUM_FACTURAS = 20_000
 NUM_CLIENTES = 3_000
 NUM_PROVEEDORES = 24
 IVA_PORCENTAJE = 19
+# Parte de las compras en tienda y en línea que hace una empresa (el mayorista es solo de empresas).
+PARTE_EMPRESA = 0.1
 
 # región -> ciudades
 GEOGRAFIA: dict[str, list[str]] = {
@@ -446,12 +449,13 @@ def _generar_datos(seed: int, hasta: date, n_facturas: int) -> dict[str, list[Fi
                 )  # fmt: skip
                 devuelto.append((bodega_id, producto_id, fecha_dev.isoformat(), cant_dev))
 
+    facturas = _compras_de_empresas(seed, facturas, clientes, ciudad_region)
     inventario, movimientos = _inventario(
         rng, ventas_bodega, devuelto, geo, productos, inicio, hasta
     )
     metas = _metas(rng, sucursales, ventas_mes, inicio, hasta)
 
-    return {
+    datos: dict[str, list[Fila]] = {
         "regiones": geo["regiones"],
         "ciudades": geo["ciudades"],
         "sucursales": sucursales,
@@ -471,6 +475,30 @@ def _generar_datos(seed: int, hasta: date, n_facturas: int) -> dict[str, list[Fi
         "movimientos_inventario": movimientos,
         "metas_ventas": metas,
     }
+    return datos | generar_operacion(seed, inicio, hasta, datos)
+
+
+def _compras_de_empresas(
+    seed: int, facturas: list[Fila], clientes: list[Fila], ciudad_region: dict[int, int]
+) -> list[Fila]:
+    """Pasa a empresas una parte de las compras en tienda y en línea.
+
+    La empresa es de la misma región que el cliente anterior, así la bodega que surtió la compra
+    sigue siendo la correcta. Con su propia secuencia aleatoria: lo demás no cambia.
+    """
+    rng = random.Random(f"empresas-{seed}")
+    region = {c[0]: ciudad_region[c[1]] for c in clientes}
+    empresas: dict[int, list[int]] = defaultdict(list)
+    for cliente in clientes:
+        if cliente[5] == "EMPRESA":
+            empresas[region[cliente[0]]].append(cliente[0])
+    filas: list[Fila] = []
+    for factura in facturas:
+        opciones = empresas[region[factura[3]]]
+        if factura[7] != "MAYORISTA" and opciones and rng.random() < PARTE_EMPRESA:
+            factura = (*factura[:3], rng.choice(opciones), *factura[4:])
+        filas.append(factura)
+    return filas
 
 
 def _fin_de_mes(mes_iso: str, hasta: date) -> date:

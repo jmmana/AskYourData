@@ -23,7 +23,7 @@ const DEMOS = [
     id: "omnicanal",
     name: "Comercio omnicanal",
     description: "Tienda grande.",
-    tables: 18,
+    tables: 26,
     approx_size_mb: 20,
     approx_seconds: 12,
     uses_internet: false,
