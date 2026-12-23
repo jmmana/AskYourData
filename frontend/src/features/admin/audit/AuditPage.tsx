@@ -21,6 +21,7 @@ import {
   listAudit,
   type AuditEntry,
   type AuditFilters,
+  type AuditPrompt,
   type AuditStatus,
 } from "./api";
 import { Alert } from "@/components/ui/alert";
@@ -129,6 +130,24 @@ const TASK_LABELS: Record<string, string> = {
 };
 const ROLE_LABELS: Record<string, string> = { system: "Instrucciones", user: "Mensaje" };
 
+/** Separa el modelo semántico, que es lo que más se busca, de las instrucciones que lo rodean. */
+function blocks(message: AuditPrompt["messages"][number]) {
+  const title = ROLE_LABELS[message.role] ?? message.role;
+  const found = /^<modelo_semantico>\n[^]*?^<\/modelo_semantico>/m.exec(message.content);
+  const parts = found
+    ? [
+        { title, code: message.content.slice(0, found.index), open: false },
+        { title: "Modelo semántico (tablas, columnas y métricas)", code: found[0], open: true },
+        {
+          title: "Después del modelo",
+          code: message.content.slice(found.index + found[0].length),
+          open: true,
+        },
+      ]
+    : [{ title, code: message.content, open: message.role !== "system" }];
+  return parts.map((part) => ({ ...part, code: part.code.trim() })).filter((part) => part.code);
+}
+
 /** Se pide al abrir la pestaña: el modelo semántico completo pesa. */
 function Prompts({ id }: { id: string }) {
   const prompts = useQuery({ queryKey: ["audit-prompts", id], queryFn: () => getPrompts(id) });
@@ -154,8 +173,13 @@ function Prompts({ id }: { id: string }) {
           <h3 className="text-sm font-semibold">
             {i + 1}. {TASK_LABELS[prompt.task] ?? prompt.task}
           </h3>
-          {prompt.messages.map((message, j) => (
-            <Code key={j} title={ROLE_LABELS[message.role] ?? message.role} code={message.content} />
+          {prompt.messages.flatMap(blocks).map((block, j) => (
+            <details key={j} open={block.open} className="min-w-0">
+              <summary className="cursor-pointer text-sm font-medium">{block.title}</summary>
+              <pre className="mt-1 whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs [overflow-wrap:anywhere]">
+                {block.code}
+              </pre>
+            </details>
           ))}
         </section>
       ))}
@@ -178,7 +202,7 @@ function EntryDialog({ entry, onClose }: { entry: AuditEntry; onClose: () => voi
           <DialogDescription>{dateTime(entry.created_at)}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="summary" className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="max-w-full justify-start self-start overflow-x-auto">
+          <TabsList className="h-auto flex-wrap justify-start self-start">
             {TABS.map(([value, label]) => (
               <TabsTrigger key={value} value={value} className="px-2.5 sm:px-3">
                 {label}
