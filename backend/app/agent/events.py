@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.semantic.schema import MetricFormat
+
 EventType = Literal[
     "turn.started",
     "step",
@@ -126,6 +128,11 @@ class ResultData(_Data):
     row_count: int
     truncated: bool
     elapsed_ms: int
+    # Cómo mostrar las cifras. `format` es el de la métrica: sin ella (SQL a la medida) no se sabe
+    # si son dinero o cantidades, y van sin moneda, igual que en el texto de la respuesta.
+    format: MetricFormat | None = None
+    currency: str | None = None
+    locale: str | None = None
 
 
 class AnswerDelta(_Data):

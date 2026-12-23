@@ -14,7 +14,6 @@ import type { TurnState } from "./turnReducer";
 
 export interface ResultFormat {
   locale?: string;
-  currency?: string;
   metricLabels: Record<string, string>;
 }
 

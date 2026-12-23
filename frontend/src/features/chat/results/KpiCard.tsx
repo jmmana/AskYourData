@@ -17,7 +17,7 @@ const TREND = {
   flat: { Icon: ArrowRight, word: "Sin cambio", color: "text-muted-foreground" },
 } as const;
 
-export function KpiCard({ label, period, value, previous, locale, currency }: KpiCardProps) {
+export function KpiCard({ label, period, value, previous, locale, currency, percent }: KpiCardProps) {
   const current = toNumber(value);
   const before = toNumber(previous);
   const change = current !== null && before !== null ? variation(current, before) : null;
@@ -29,7 +29,7 @@ export function KpiCard({ label, period, value, previous, locale, currency }: Kp
         {period ? ` · ${period}` : ""}
       </p>
       <p className="text-3xl font-semibold tabular-nums">
-        {current !== null ? formatNumber(current, { locale, currency }) : String(value ?? "—")}
+        {current !== null ? formatNumber(current, { locale, currency, percent }) : String(value ?? "—")}
       </p>
       {change && trend && (
         <p className={`flex items-center gap-1 text-sm ${trend.color}`}>

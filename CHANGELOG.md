@@ -8,6 +8,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 - Compartir un tablero con los demás usuarios. Lo ven sin poder cambiarlo, y cada persona ve solo los datos que sus permisos le dejan ver. Añade la migración `0014`.
 
+### Corregido
+
+- La moneda sale solo en las cifras de dinero: «Número de facturas» ya no se muestra con signo de pesos. Los porcentajes llevan `%`.
+- Quien no administra, y quien usa el chat embebido, también ve la moneda del modelo. Antes solo la veía quien administra. El evento `result` trae `format`, `currency` y `locale`.
+
 ### Seguridad
 
 - Al cerrar sesión y entrar con otra cuenta en la misma pestaña se descartan los datos ya cargados; antes podían verse un momento los de la cuenta anterior.

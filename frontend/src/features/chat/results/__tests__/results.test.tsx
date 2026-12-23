@@ -120,6 +120,16 @@ describe("utilidades", () => {
 });
 
 describe("ResultView", () => {
+  it.each([
+    ["currency", "USD", "$450.00"],
+    ["percent", null, "450\u00a0%"],
+    ["integer", null, "450"],
+    [undefined, undefined, "450"],
+  ] as const)("con formato %s y moneda %s muestra %s", (format, currency, text) => {
+    render(<ResultView result={{ ...result(["valor"], [[450]]), format, currency, locale: "en-US" }} />);
+    expect(screen.getByText(text, { normalizer: (value) => value })).toBeInTheDocument();
+  });
+
   it("muestra la tarjeta con etiqueta, período y variación con flecha y texto", () => {
     render(
       <ResultView

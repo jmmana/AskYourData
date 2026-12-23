@@ -54,6 +54,9 @@ class ResultData(BaseModel):
     row_count: int = 0
     truncated: bool = False
     elapsed_ms: int = 0
+    format: str | None = None
+    currency: str | None = None
+    locale: str | None = None
 
 
 class AnswerDeltaData(BaseModel):

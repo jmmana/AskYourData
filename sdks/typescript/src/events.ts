@@ -25,6 +25,11 @@ export interface ResultData {
   row_count?: number;
   truncated: boolean;
   elapsed_ms?: number;
+  /** El de la métrica; falta si no se conoce (consulta a la medida). */
+  format?: "currency" | "integer" | "number" | "percent" | null;
+  /** Solo si `format` es `currency`. */
+  currency?: string | null;
+  locale?: string | null;
 }
 
 export interface ClarificationData {
