@@ -146,6 +146,7 @@ Eventos y su contenido: [FLUJO_CONVERSACIONAL.md](FLUJO_CONVERSACIONAL.md#evento
 ```mermaid
 erDiagram
     USER ||--o{ GRANT : tiene
+    USER ||--o{ USER_IDENTITY : "entra con"
     DATASOURCE ||--o{ GRANT : "se otorga en"
     DATASOURCE ||--o{ SEMANTIC_MODEL_VERSION : versiona
     USER ||--o{ CONVERSATION : abre
@@ -182,6 +183,10 @@ erDiagram
         string email
         string password_hash
         bool is_admin
+    }
+    USER_IDENTITY {
+        string issuer PK
+        string subject PK "identificador en Google, Microsoft…"
     }
     GRANT {
         uuid user_id FK

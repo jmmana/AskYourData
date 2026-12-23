@@ -7,6 +7,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Añadido
 
 - Compartir un tablero con los demás usuarios. Lo ven sin poder cambiarlo, y cada persona ve solo los datos que sus permisos le dejan ver. Añade la migración `0014`.
+- Entrar con Google, Microsoft u otro proveedor OpenID Connect, si se configura ([guía](docs/DESPLIEGUE.md#entrar-con-google-o-microsoft)). No crea usuarios: solo entra quien ya está dado de alta. Añade la migración `0015`.
+
+### Cambiado
+
+- La pantalla de entrada muestra solo las formas de entrar configuradas. Antes tenía cinco botones (Google, GitHub, Microsoft, Apple y LinkedIn) que no hacían nada.
 
 ### Corregido
 
@@ -16,6 +21,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Seguridad
 
 - La lista de fuentes de datos muestra a cada persona solo aquellas en las que tiene permiso. Antes, cualquier usuario con sesión veía el nombre, el servidor y la base de todas (sin usuario ni contraseña). Sin acceso a ninguna, el chat explica qué hacer.
+- Un error en las variables de entorno ya no escribe sus valores en el registro del arranque; podían incluir secretos.
 - Al cerrar sesión y entrar con otra cuenta en la misma pestaña se descartan los datos ya cargados; antes podían verse un momento los de la cuenta anterior.
 
 ## [1.1.3] - 2026-12-22

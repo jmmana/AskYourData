@@ -352,6 +352,10 @@ PERMITIDAS = {
     ("POST", f"{API_PREFIX}/auth/login"),
     ("POST", f"{API_PREFIX}/auth/refresh"),
     ("POST", f"{API_PREFIX}/auth/logout"),
+    # Públicas, como el login: no miran ninguna credencial.
+    ("GET", f"{API_PREFIX}/auth/oidc"),
+    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/start"),
+    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/callback"),
 }
 
 
