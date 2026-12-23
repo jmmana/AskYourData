@@ -120,16 +120,26 @@ def equal_values(field: str, term: str, run: Runner) -> list[str]:
 # letra: «Mario» no es «María».
 _AGREES = re.compile(r"(.*(?:ad|id|iv))[oa]s?")
 
+# Formas de decir lo mismo que ningún parecido de letras encuentra: «en línea» es `ONLINE`.
+_ONLINE = {"online", "en linea", "internet", "web", "virtual", "digital", "ecommerce", "e-commerce"}
+_ONLINE_TERMS = _ONLINE | {"linea", "por internet", "on line", "on-line", "la web", "pagina web"}
+
 
 def agreeing_values(field: str, term: str, run: Runner) -> list[str]:
-    """Valores de una columna de categorías iguales a `term` salvo el género: «APROBADO» →
-    «APROBADA». Con `SEARCH_LIMIT` valores o más no es una lista de categorías, y no se busca."""
-    wanted = _AGREES.fullmatch(normalize(term))
-    if wanted is None:
+    """Valores de una columna de categorías que dicen lo mismo que `term` con otra palabra: el
+    género («APROBADO» → «APROBADA») o la venta en línea («internet» → «ONLINE»).
+
+    Con `SEARCH_LIMIT` valores o más no es una lista de categorías, y no se busca."""
+    text = normalize(term).strip()
+    wanted = _AGREES.fullmatch(text)
+    if wanted is None and text not in _ONLINE_TERMS:
         return []
     values = [v for v in run(sample_sql(field)) if isinstance(v, str)]
     if len(values) >= SEARCH_LIMIT:
         return []
+    if text in _ONLINE_TERMS:
+        return [value for value in values if normalize(value) in _ONLINE]
+    assert wanted is not None
     found = ((value, _AGREES.fullmatch(normalize(value))) for value in values)
     return [value for value, match in found if match and match[1] == wanted[1]]
 

@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.agent.clarify import ALL_OPTION, Pending, apply_reply
 from app.agent.entities import (
+    SEARCH_LIMIT,
     EntityQuestion,
+    agreeing_values,
     like_pattern,
     resolve_filters,
     search_sql,
@@ -426,3 +428,11 @@ def test_un_solo_local_con_el_nombre_de_la_tabla() -> None:
 
     assert field("Ventas de la tienda de Medellín el mes pasado") == "sucursales.nombre"
     assert field("Ventas en Medellín el mes pasado") is None
+
+
+@pytest.mark.parametrize("term", ["línea", "en línea", "Internet", "web"])
+def test_en_linea_es_el_canal_online(term: str) -> None:
+    channels = ["MAYORISTA", "ONLINE", "TIENDA"]
+    assert agreeing_values("facturas.canal", term, lambda _: channels) == ["ONLINE"]
+    assert agreeing_values("facturas.canal", term, lambda _: ["TIENDA"]) == []
+    assert agreeing_values("productos.nombre", term, lambda _: ["ONLINE"] * SEARCH_LIMIT) == []
