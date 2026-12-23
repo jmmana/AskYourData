@@ -24,6 +24,7 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
 | `POST` | `/api/v1/auth/logout` | Borra la cookie y anula los tokens de esta sesión, incluido el JWT vigente; las sesiones del usuario en otros dispositivos siguen abiertas |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
+| `POST` | `/api/v1/auth/password` | Cambia la contraseña propia: `{current_password, new_password}` (8 o más caracteres). Cierra las demás sesiones y responde como el login. **403** `wrong_password` si la actual no es correcta; cuenta como intento de entrada |
 | `GET` | `/api/v1/auth/oidc` | Otras formas de entrar configuradas: `[{id, name}]`. Pública |
 | `GET` | `/api/v1/auth/oidc/{id}/start` | Lleva el navegador a la página del proveedor |
 | `GET` | `/api/v1/auth/oidc/{id}/callback` | Vuelta del proveedor: deja la cookie de sesión y lleva a `/`; si falla, a `/login?sso_error=…` ([detalle](SEGURIDAD.md#entrar-con-google-o-microsoft)) |
@@ -234,7 +235,7 @@ Un tablero es una lista ordenada de preguntas guardadas propias. No guarda resul
 
 ### Usuarios y permisos por fuente
 
-Todas las rutas de `/api/v1/users` exigen un administrador. `POST` recibe `{email, password, is_admin?}` (contraseña de 8 o más caracteres; 409 si el correo ya existe). `PATCH` cambia `email`, `password` o `is_admin`. No se puede eliminar al propio usuario ni dejar el sistema sin administradores (409).
+Todas las rutas de `/api/v1/users` exigen un administrador. `POST` recibe `{email, password, is_admin?}` (contraseña de 8 o más caracteres; 409 si el correo ya existe). `PATCH` cambia `email`, `password` o `is_admin`. Cambiar la contraseña cierra las sesiones abiertas de ese usuario. No se puede eliminar al propio usuario ni dejar el sistema sin administradores (409).
 
 `PUT /api/v1/users/{id}/grants` **reemplaza** los permisos del usuario:
 

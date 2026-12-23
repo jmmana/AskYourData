@@ -465,6 +465,11 @@ export interface NoteUpdate {
   text: string;
 }
 
+export interface PasswordChange {
+  current_password: string;
+  new_password: string;
+}
+
 export interface PeriodOut {
   end_exclusive: string;
   grain: string;
