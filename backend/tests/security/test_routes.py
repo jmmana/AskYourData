@@ -42,6 +42,7 @@ def test_toda_ruta_de_la_api_fuera_de_la_lista_exige_sesion() -> None:
 # Escrituras que puede hacer un usuario sin permisos de administrador. Una ruta nueva que
 # modifica algo exige administrador o se agrega aquí a propósito.
 USER_WRITES = {
+    ("POST", f"{API_PREFIX}/auth/password"),  # la propia, y pide la actual
     ("POST", f"{API_PREFIX}/chat"),
     ("POST", f"{API_PREFIX}/chat/stream"),
     ("POST", f"{API_PREFIX}/chat/{{turn_id}}/cancel"),

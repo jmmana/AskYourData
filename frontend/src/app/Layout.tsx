@@ -1,4 +1,5 @@
 import {
+  KeyRound,
   Languages,
   LogOut,
   Menu,
@@ -13,6 +14,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
 import { useI18n } from "@/lib/i18n";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -190,6 +192,7 @@ function PreferencesControls({ collapsed = false }: { collapsed?: boolean }) {
 function SessionFooter({ collapsed = false }: { collapsed?: boolean }) {
   const { user, logout } = useAuth();
   const { t } = useI18n();
+  const [changing, setChanging] = useState(false);
   return (
     <div className={cn("mt-auto flex flex-col gap-3 border-t pt-4", collapsed && "items-center")}>
       <PreferencesControls collapsed={collapsed} />
@@ -198,6 +201,17 @@ function SessionFooter({ collapsed = false }: { collapsed?: boolean }) {
           {user.email}
         </p>
       )}
+      <Button
+        variant="ghost"
+        size={collapsed ? "icon" : "sm"}
+        className={cn(!collapsed && "justify-start")}
+        title={collapsed ? t("password.title") : undefined}
+        aria-label={collapsed ? t("password.title") : undefined}
+        onClick={() => setChanging(true)}
+      >
+        <KeyRound className="size-4" aria-hidden /> {!collapsed && t("password.title")}
+      </Button>
+      {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
       {collapsed ? (
         <Button
           variant="ghost"

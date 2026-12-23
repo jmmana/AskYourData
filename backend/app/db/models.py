@@ -48,6 +48,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Va en cada token: al cambiar la contraseña sube, y los anteriores dejan de valer.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     grants: Mapped[list["Grant"]] = relationship(back_populates="user")
 

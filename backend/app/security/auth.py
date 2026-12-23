@@ -14,6 +14,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request
+from pydantic import Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -29,6 +30,8 @@ ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=7)
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_WINDOW_SECONDS = 15 * 60
+
+Password = Annotated[str, Field(min_length=8, max_length=256)]
 
 _hasher = PasswordHasher()
 # Hash de relleno: se verifica cuando el correo no existe para no revelarlo por tiempo de respuesta.
@@ -77,13 +80,16 @@ def get_secret_key() -> str:
 class TokenClaims:
     user_id: uuid.UUID
     session_id: str
+    version: int
 
 
 def new_session_id() -> str:
     return uuid.uuid4().hex
 
 
-def _encode(user_id: uuid.UUID, kind: str, ttl: timedelta, session_id: str | None) -> str:
+def _encode(
+    user_id: uuid.UUID, kind: str, ttl: timedelta, session_id: str | None, version: int
+) -> str:
     now = datetime.now(UTC)
     claims: dict[str, Any] = {
         "sub": str(user_id),
@@ -93,16 +99,19 @@ def _encode(user_id: uuid.UUID, kind: str, ttl: timedelta, session_id: str | Non
         "jti": uuid.uuid4().hex,
         # Igual en todos los tokens de un mismo inicio de sesión: es lo que se anula al cerrarla.
         "sid": session_id or new_session_id(),
+        "ver": version,
     }
     return jwt.encode(claims, get_secret_key(), algorithm=ALGORITHM)
 
 
-def create_access_token(user_id: uuid.UUID, session_id: str | None = None) -> str:
-    return _encode(user_id, "access", ACCESS_TTL, session_id)
+def create_access_token(user_id: uuid.UUID, session_id: str | None = None, version: int = 0) -> str:
+    return _encode(user_id, "access", ACCESS_TTL, session_id, version)
 
 
-def create_refresh_token(user_id: uuid.UUID, session_id: str | None = None) -> str:
-    return _encode(user_id, "refresh", REFRESH_TTL, session_id)
+def create_refresh_token(
+    user_id: uuid.UUID, session_id: str | None = None, version: int = 0
+) -> str:
+    return _encode(user_id, "refresh", REFRESH_TTL, session_id, version)
 
 
 def decode_token(token: str, kind: str) -> TokenClaims:
@@ -115,8 +124,9 @@ def decode_token(token: str, kind: str) -> TokenClaims:
             raise jwt.InvalidTokenError("tipo de token incorrecto")
         # Los tokens anteriores a `sid` usan su `jti`: así también se pueden anular.
         session_id = str(claims.get("sid") or claims.get("jti") or "")
-        return TokenClaims(uuid.UUID(str(claims["sub"])), session_id)
-    except (jwt.InvalidTokenError, ValueError) as exc:
+        version = int(claims.get("ver", 0))  # los anteriores a `ver` son de la primera
+        return TokenClaims(uuid.UUID(str(claims["sub"])), session_id, version)
+    except (jwt.InvalidTokenError, ValueError, TypeError) as exc:
         raise AuthError(401, "invalid_token", "Credencial inválida o expirada.") from exc
 
 
@@ -124,7 +134,11 @@ def user_from_token(session: Session, token: str, kind: str) -> tuple[User, str]
     """Usuario y sesión de un token vigente cuya sesión no se ha cerrado."""
     claims = decode_token(token, kind)
     user = session.get(User, claims.user_id)
-    if user is None or session.get(RevokedSession, claims.session_id) is not None:
+    if (
+        user is None
+        or claims.version != user.session_version
+        or session.get(RevokedSession, claims.session_id) is not None
+    ):
         raise AuthError(401, "invalid_token", "Credencial inválida o expirada.")
     return user, claims.session_id
 
@@ -235,8 +249,35 @@ def login(session: Session, throttle: LoginThrottle, email: str, password: str) 
 
 def open_session(user: User) -> LoginResult:
     """Sesión nueva para un usuario cuya identidad ya se comprobó."""
-    sid = new_session_id()
-    return LoginResult(user, create_access_token(user.id, sid), create_refresh_token(user.id, sid))
+    sid, version = new_session_id(), user.session_version
+    return LoginResult(
+        user,
+        create_access_token(user.id, sid, version),
+        create_refresh_token(user.id, sid, version),
+    )
+
+
+def set_password(user: User, password: str) -> None:
+    """Pone la contraseña y cierra las sesiones abiertas del usuario. Falta el `commit`."""
+    user.password_hash = hash_password(password)
+    user.session_version = (user.session_version or 0) + 1
+
+
+def change_password(
+    session: Session, throttle: LoginThrottle, user: User, current: str, new: str
+) -> LoginResult:
+    """Cambia la contraseña propia y abre una sesión nueva para quien la cambió. Pedir la actual
+    cuenta como un intento de entrada: una sesión robada no sirve para adivinarla."""
+    try:
+        user = authenticate(session, throttle, user.email, current)
+    except AuthError as exc:
+        if exc.status_code != 401:
+            raise
+        # Un 401 haría que la interfaz diera la sesión por cerrada.
+        raise AuthError(403, "wrong_password", "La contraseña actual no es correcta.") from exc
+    set_password(user, new)
+    session.commit()
+    return open_session(user)
 
 
 # --- Administrador inicial --------------------------------------------------------------------

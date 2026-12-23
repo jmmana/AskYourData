@@ -52,6 +52,9 @@ export async function listUsers(): Promise<ManagedUser[]> {
 export const createUser = (input: UserInput) =>
   request<ManagedUser>("/api/v1/users", { method: "POST", body: JSON.stringify(input) });
 
+export const updateUser = (id: string, changes: Partial<UserInput>) =>
+  request<ManagedUser>(`/api/v1/users/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+
 export const deleteUser = (id: string) => request<void>(`/api/v1/users/${id}`, { method: "DELETE" });
 
 export const putGrants = (id: string, grants: Grant[]) =>
