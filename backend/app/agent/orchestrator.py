@@ -1407,7 +1407,8 @@ def _level_reason(item: PlanFilter, parent: str, path: str | None) -> str:
     return (
         f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada registro "
         f"con {item.field} = '{item.value}'. {joins}: filtra ahí por ese valor. "
-        f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: ahí todos valen lo mismo"
+        f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: "
+        "ahí todos valen lo mismo"
     )
 
 

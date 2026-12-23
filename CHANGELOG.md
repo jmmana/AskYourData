@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - «¿Qué día de 2025 se vendió más?» ya no responde a veces con el total del año.
 - «Ventas por gerente regional» también se corrige cuando la IA propone de entrada una consulta a la medida que no sube por la jerarquía. Lo corrige el programa, sin usar IA.
 - «Facturas pendientes» ya no se calcula con una métrica que solo cuenta las pagadas, que daba un total vacío.
+- «La tienda de Bogotá» pregunta siempre cuál. Si la IA ya filtraba por tienda, sumaba todas las de la ciudad sin avisar.
 - Tras elegir una tienda, el agente ya no vuelve a preguntar cuál si la IA había filtrado también por la ciudad.
 
 ## [1.1.2] - 2026-12-22
