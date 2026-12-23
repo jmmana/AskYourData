@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -60,6 +60,21 @@ class AuditPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class PromptMessageOut(BaseModel):
+    role: str
+    content: str
+
+
+class PromptOut(BaseModel):
+    task: str  # planner | sql | answer | analysis
+    messages: list[PromptMessageOut]
+
+
+class PromptsOut(BaseModel):
+    # `null`: el turno es anterior a que se guardara; vacía: no se usó la IA.
+    prompts: list[PromptOut] | None
 
 
 def _out(entry: AuditEntry) -> AuditEntryOut:
@@ -134,3 +149,11 @@ def export_audit(filters: FiltersDep, session: SessionDep) -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="auditoria.csv"'},
     )
+
+
+@router.get("/{run_id}/prompts", summary="Lo enviado a la IA en un turno, sin datos de la base")
+def read_prompts(run_id: uuid.UUID, session: SessionDep) -> PromptsOut:
+    found, prompts = service.find_prompts(session, run_id)
+    if not found:
+        raise HTTPException(404, "Ese turno no está en la auditoría.")
+    return PromptsOut.model_validate({"prompts": prompts})

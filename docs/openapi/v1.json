@@ -3288,6 +3288,68 @@
         "title": "ProbeResult",
         "type": "object"
       },
+      "PromptMessageOut": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "PromptMessageOut",
+        "type": "object"
+      },
+      "PromptOut": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/PromptMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "messages"
+        ],
+        "title": "PromptOut",
+        "type": "object"
+      },
+      "PromptsOut": {
+        "properties": {
+          "prompts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PromptOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompts"
+          }
+        },
+        "required": [
+          "prompts"
+        ],
+        "title": "PromptsOut",
+        "type": "object"
+      },
       "ProviderCreate": {
         "properties": {
           "config": {
@@ -5230,6 +5292,49 @@
           }
         },
         "summary": "Exporta la auditoría filtrada en CSV",
+        "tags": [
+          "auditoría"
+        ]
+      }
+    },
+    "/api/v1/audit/{run_id}/prompts": {
+      "get": {
+        "operationId": "read_prompts_api_v1_audit__run_id__prompts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lo enviado a la IA en un turno, sin datos de la base",
         "tags": [
           "auditoría"
         ]

@@ -205,3 +205,21 @@ def test_filtra_y_exporta_la_valoracion(
     assert [(r["rating"], r["rating_comment"]) for r in rows] == [("down", "'=1+1")]
     assert client.get("/api/v1/audit", params={"rating": "up"}).json()["items"] == []
     assert client.get("/api/v1/audit", params={"rating": "raro"}).status_code == 422
+
+
+def test_lo_enviado_a_la_ia_se_pide_aparte(
+    client: TestClient, factory: sessionmaker[Session], seeded: Datasource
+) -> None:
+    prompts = [{"task": "planner", "messages": [{"role": "system", "content": "### facturas"}]}]
+    with factory() as session:
+        old, run = session.query(QueryRun).order_by(QueryRun.created_at).limit(2)
+        run.prompts = prompts
+        session.commit()
+        old_id, run_id = old.id, run.id
+
+    assert client.get(f"/api/v1/audit/{run_id}/prompts").json() == {"prompts": prompts}
+    assert client.get(f"/api/v1/audit/{old_id}/prompts").json() == {"prompts": None}
+    assert client.get(f"/api/v1/audit/{uuid.uuid4()}/prompts").status_code == 404
+    # Pesa: ni la lista ni la exportación lo llevan.
+    assert "### facturas" not in client.get("/api/v1/audit").text
+    assert "### facturas" not in client.get("/api/v1/audit/export").text
