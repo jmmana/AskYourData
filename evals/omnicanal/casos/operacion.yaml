@@ -1,0 +1,80 @@
+# Compras, envíos, posventa y gastos: una pregunta por métrica y varias que cruzan áreas.
+# Formato: evals/README.md. Los SQL son escritos a mano sobre la base «omnicanal».
+
+- id: met-es-envios
+  lang: es
+  question: "¿Cuántos envíos despachamos el mes pasado?"
+  tags: [metrica, envios]
+  expect:
+    sql: "SELECT COUNT(*) AS envios FROM envios e WHERE e.fecha_despacho >= '2026-10-01' AND e.fecha_despacho < '2026-11-01'"
+
+- id: met-es-entregas-a-tiempo
+  lang: es
+  question: "¿Qué porcentaje de entregas a tiempo tuvo cada transportadora el año pasado?"
+  tags: [metrica, entregas-a-tiempo, dimension]
+  expect:
+    sql: "SELECT t.nombre, ROUND(SUM(CASE WHEN e.fecha_entrega <= e.fecha_prometida THEN 1 ELSE 0 END) * 1.0 / COUNT(e.fecha_entrega), 4) AS a_tiempo FROM envios e JOIN transportadoras t ON t.id = e.transportadora_id WHERE e.fecha_despacho >= '2025-01-01' AND e.fecha_despacho < '2026-01-01' GROUP BY t.nombre"
+
+- id: met-es-costo-envios
+  lang: es
+  question: "Costo de los envíos por región de destino el año pasado"
+  tags: [metrica, costo-envios, dimension]
+  expect:
+    sql: "SELECT r.nombre, SUM(e.costo) AS costo FROM envios e JOIN ciudades c ON c.id = e.ciudad_id JOIN regiones r ON r.id = c.region_id WHERE e.fecha_despacho >= '2025-01-01' AND e.fecha_despacho < '2026-01-01' GROUP BY r.nombre"
+
+- id: met-es-compras-proveedores
+  lang: es
+  question: "¿Cuánto sumaron las compras a proveedores el trimestre pasado?"
+  tags: [metrica, compras-proveedores]
+  expect:
+    sql: "SELECT SUM(o.total) AS compras FROM ordenes_compra o WHERE o.estado = 'RECIBIDA' AND o.fecha >= '2026-07-01' AND o.fecha < '2026-10-01'"
+
+- id: met-es-garantias
+  lang: es
+  question: "Garantías reportadas por categoría principal el año pasado"
+  tags: [metrica, garantias, dimension, join-profundo]
+  expect:
+    sql: "SELECT k.categoria_principal, COUNT(*) AS garantias FROM garantias g JOIN factura_detalle d ON d.id = g.factura_detalle_id JOIN productos p ON p.id = d.producto_id JOIN catalogo k ON k.categoria_id = p.categoria_id WHERE g.fecha >= '2025-01-01' AND g.fecha < '2026-01-01' GROUP BY k.categoria_principal"
+
+- id: met-es-casos-soporte
+  lang: es
+  question: "¿Cuántos casos de soporte hubo por motivo el mes pasado?"
+  tags: [metrica, casos-soporte, dimension]
+  expect:
+    sql: "SELECT b.motivo, COUNT(*) AS casos FROM casos_soporte b WHERE b.fecha >= '2026-10-01' AND b.fecha < '2026-11-01' GROUP BY b.motivo"
+
+- id: met-es-calificacion
+  lang: es
+  question: "Calificación promedio por región el año pasado"
+  tags: [metrica, calificacion, dimension]
+  expect:
+    sql: "SELECT r.nombre, ROUND(AVG(q.calificacion * 1.0), 2) AS calificacion FROM encuestas_satisfaccion q JOIN facturas f ON f.id = q.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades c ON c.id = s.ciudad_id JOIN regiones r ON r.id = c.region_id WHERE q.fecha >= '2025-01-01' AND q.fecha < '2026-01-01' GROUP BY r.nombre"
+
+- id: met-es-gastos
+  lang: es
+  question: "Gastos operativos por tipo de gasto el año pasado"
+  tags: [metrica, gastos, dimension]
+  expect:
+    sql: "SELECT g.tipo, SUM(g.valor) AS gastos FROM gastos_sucursal g WHERE g.mes >= '2025-01-01' AND g.mes < '2026-01-01' GROUP BY g.tipo"
+
+- id: ope-es-vendedores-tecnologia
+  lang: es
+  question: "En 2025, ¿cuáles fueron los 10 vendedores que más vendieron de la categoría principal Tecnología a clientes PERSONA en el canal TIENDA? Muestra vendedor, su jefe, tienda, ciudad, región y valor vendido"
+  tags: [sql_libre, join-profundo, jerarquia]
+  expect:
+    sql: "SELECT e.nombre AS vendedor, j.nombre AS jefe, s.nombre AS tienda, c.nombre AS ciudad, r.nombre AS region, SUM(d.total_linea) AS valor FROM factura_detalle d JOIN facturas f ON f.id = d.factura_id JOIN clientes k ON k.id = f.cliente_id JOIN productos p ON p.id = d.producto_id JOIN catalogo g ON g.categoria_id = p.categoria_id JOIN empleados e ON e.id = f.empleado_id JOIN empleados j ON j.id = e.jefe_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades c ON c.id = s.ciudad_id JOIN regiones r ON r.id = c.region_id WHERE f.estado = 'PAGADA' AND f.canal = 'TIENDA' AND k.segmento = 'PERSONA' AND g.categoria_principal = 'Tecnología' AND f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01' GROUP BY e.id, e.nombre, j.nombre, s.nombre, c.nombre, r.nombre ORDER BY valor DESC LIMIT 10"
+    ordered: true
+
+- id: ope-es-garantias-proveedor-region
+  lang: es
+  question: "En 2025, muéstrame región de la tienda, proveedor, número de garantías aprobadas y costo de esas garantías, solo de productos de la categoría principal Hogar. Deja solo los que tengan más de 2 garantías"
+  tags: [sql_libre, join-profundo]
+  expect:
+    sql: "SELECT r.nombre AS region, v.nombre AS proveedor, COUNT(*) AS garantias, SUM(g.costo) AS costo FROM garantias g JOIN factura_detalle d ON d.id = g.factura_detalle_id JOIN productos p ON p.id = d.producto_id JOIN catalogo k ON k.categoria_id = p.categoria_id JOIN proveedores v ON v.id = p.proveedor_id JOIN facturas f ON f.id = d.factura_id JOIN sucursales s ON s.id = f.sucursal_id JOIN ciudades c ON c.id = s.ciudad_id JOIN regiones r ON r.id = c.region_id WHERE g.estado = 'APROBADA' AND k.categoria_principal = 'Hogar' AND g.fecha >= '2025-01-01' AND g.fecha < '2026-01-01' GROUP BY r.nombre, v.nombre HAVING COUNT(*) > 2"
+
+- id: ope-es-tarde-calificacion
+  lang: es
+  question: "¿Cuál es la calificación promedio de las encuestas de las compras cuyo envío se despachó en 2025 y llegó después de la fecha prometida?"
+  tags: [sql_libre, join-profundo]
+  expect:
+    sql: "SELECT AVG(q.calificacion * 1.0) AS calificacion FROM envios e JOIN encuestas_satisfaccion q ON q.factura_id = e.factura_id WHERE e.fecha_entrega > e.fecha_prometida AND e.fecha_despacho >= '2025-01-01' AND e.fecha_despacho < '2026-01-01'"

@@ -6,7 +6,9 @@ idempotente: si la fuente ya existe no se crea nada.
 """
 
 import os
+import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -55,11 +57,11 @@ DEMOS: dict[str, DemoSpec] = {
         id="omnicanal",
         name="Comercio omnicanal (demo)",
         description=(
-            "Comercio omnicanal: 18 tablas con jerarquías profundas (geografía, catálogo, "
-            "pedidos, pagos, devoluciones e inventario)."
+            "Comercio omnicanal: 26 tablas con jerarquías profundas (geografía, catálogo, "
+            "ventas, pagos, inventario, compras, envíos, posventa y gastos)."
         ),
-        tables=18,
-        approx_size_mb=9,
+        tables=26,
+        approx_size_mb=10,
         approx_seconds=5,
         db_file="omnicanal.db",
         model_dir="omnicanal",
@@ -110,10 +112,21 @@ def find_datasource(session: Session, spec: DemoSpec) -> Datasource | None:
     return session.scalar(select(Datasource).where(Datasource.name == spec.name))
 
 
+def _is_current(spec: DemoSpec, path: Path) -> bool:
+    """Si la base ya generada tiene las tablas de esta versión de la demo."""
+    try:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as conn:
+            query = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"
+            return bool(conn.execute(query).fetchone()[0] == spec.tables)
+    except sqlite3.Error:
+        return False
+
+
 def ensure_db(spec: DemoSpec, directory: Path | None = None) -> Path:
-    """Devuelve la base de la demo; la genera (en un temporal, luego se renombra) si falta."""
+    """Devuelve la base de la demo; la genera (en un temporal, luego se renombra) si falta o
+    si es de una versión con otras tablas, que no cuadraría con el modelo semántico."""
     path = (directory or demo_dir()) / spec.db_file
-    if not path.is_file():
+    if not path.is_file() or not _is_current(spec, path):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmp")
         try:

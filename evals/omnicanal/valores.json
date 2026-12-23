@@ -462,19 +462,19 @@
    "rows": [
     [
      "Andina",
-     872
+     868
     ],
     [
      "Caribe",
-     265
+     260
     ],
     [
      "Orinoquía",
-     79
+     77
     ],
     [
      "Pacífica",
-     292
+     284
     ]
    ]
   },
@@ -751,7 +751,7 @@
    ],
    "rows": [
     [
-     1508
+     1489
     ]
    ]
   },
@@ -875,6 +875,346 @@
     ]
    ]
   },
+  "met-es-envios": {
+   "columns": [
+    "envios"
+   ],
+   "rows": [
+    [
+     288
+    ]
+   ]
+  },
+  "met-es-entregas-a-tiempo": {
+   "columns": [
+    "nombre",
+    "a_tiempo"
+   ],
+   "rows": [
+    [
+     "Caribe Exprés",
+     0.7148
+    ],
+    [
+     "Envíos Cóndor",
+     0.9027
+    ],
+    [
+     "Flota propia",
+     0.9464
+    ],
+    [
+     "Mensajeros del Valle",
+     0.8352
+    ],
+    [
+     "Ruta Andina Cargo",
+     0.7663
+    ]
+   ]
+  },
+  "met-es-costo-envios": {
+   "columns": [
+    "nombre",
+    "costo"
+   ],
+   "rows": [
+    [
+     "Andina",
+     51530300
+    ],
+    [
+     "Caribe",
+     16885300
+    ],
+    [
+     "Orinoquía",
+     6049100
+    ],
+    [
+     "Pacífica",
+     16840700
+    ]
+   ]
+  },
+  "met-es-compras-proveedores": {
+   "columns": [
+    "compras"
+   ],
+   "rows": [
+    [
+     21962978500
+    ]
+   ]
+  },
+  "met-es-garantias": {
+   "columns": [
+    "categoria_principal",
+    "garantias"
+   ],
+   "rows": [
+    [
+     "Hogar",
+     121
+    ],
+    [
+     "Moda",
+     121
+    ],
+    [
+     "Tecnología",
+     134
+    ]
+   ]
+  },
+  "met-es-casos-soporte": {
+   "columns": [
+    "motivo",
+    "casos"
+   ],
+   "rows": [
+    [
+     "Cambio de producto",
+     13
+    ],
+    [
+     "Estado del pedido",
+     33
+    ],
+    [
+     "Factura o cobro",
+     12
+    ],
+    [
+     "Uso del producto",
+     13
+    ]
+   ]
+  },
+  "met-es-calificacion": {
+   "columns": [
+    "nombre",
+    "calificacion"
+   ],
+   "rows": [
+    [
+     "Andina",
+     3.93
+    ],
+    [
+     "Caribe",
+     4.03
+    ],
+    [
+     "Orinoquía",
+     3.86
+    ],
+    [
+     "Pacífica",
+     4.04
+    ]
+   ]
+  },
+  "met-es-gastos": {
+   "columns": [
+    "tipo",
+    "gastos"
+   ],
+   "rows": [
+    [
+     "ARRIENDO",
+     4343520000
+    ],
+    [
+     "MANTENIMIENTO",
+     630490000
+    ],
+    [
+     "PUBLICIDAD",
+     1570450000
+    ],
+    [
+     "SERVICIOS",
+     1186020000
+    ],
+    [
+     "VIGILANCIA",
+     1287360000
+    ]
+   ]
+  },
+  "ope-es-vendedores-tecnologia": {
+   "columns": [
+    "vendedor",
+    "jefe",
+    "tienda",
+    "ciudad",
+    "region",
+    "valor"
+   ],
+   "rows": [
+    [
+     "Julián Torres López",
+     "Sebastián Moreno Pineda",
+     "Bogotá Tienda 3",
+     "Bogotá",
+     "Andina",
+     456838000
+    ],
+    [
+     "Carolina Quintero Silva",
+     "Sebastián Moreno Pineda",
+     "Bogotá Tienda 3",
+     "Bogotá",
+     "Andina",
+     445887000
+    ],
+    [
+     "Carlos López Castro",
+     "Sebastián Moreno Pineda",
+     "Bogotá Tienda 3",
+     "Bogotá",
+     "Andina",
+     431249000
+    ],
+    [
+     "David López Pardo",
+     "Mateo Quintero Torres",
+     "Bogotá Tienda 1",
+     "Bogotá",
+     "Andina",
+     418062000
+    ],
+    [
+     "Camila Gómez Quintero",
+     "Mateo Quintero Torres",
+     "Bogotá Tienda 1",
+     "Bogotá",
+     "Andina",
+     416789000
+    ],
+    [
+     "Jorge Torres Cardona",
+     "Mateo Quintero Torres",
+     "Bogotá Tienda 1",
+     "Bogotá",
+     "Andina",
+     394269000
+    ],
+    [
+     "Natalia Castro Silva",
+     "Sebastián Moreno Pineda",
+     "Bogotá Tienda 3",
+     "Bogotá",
+     "Andina",
+     383680000
+    ],
+    [
+     "Julián Martínez Pardo",
+     "Sebastián Torres Silva",
+     "Medellín Tienda 1",
+     "Medellín",
+     "Andina",
+     352516000
+    ],
+    [
+     "Santiago Herrera Cárdenas",
+     "Mateo Quintero Torres",
+     "Bogotá Tienda 1",
+     "Bogotá",
+     "Andina",
+     337834000
+    ],
+    [
+     "Felipe Moreno Pardo",
+     "Isabella Ortiz Martínez",
+     "Bogotá Tienda 2",
+     "Bogotá",
+     "Andina",
+     322723000
+    ]
+   ]
+  },
+  "ope-es-garantias-proveedor-region": {
+   "columns": [
+    "region",
+    "proveedor",
+    "garantias",
+    "costo"
+   ],
+   "rows": [
+    [
+     "Andina",
+     "Comercializadora Caribe S.A.S. 12",
+     3,
+     3332500
+    ],
+    [
+     "Andina",
+     "Comercializadora Horizonte S.A.S. 13",
+     8,
+     6101800
+    ],
+    [
+     "Andina",
+     "Comercializadora Nova S.A.S. 19",
+     3,
+     1741600
+    ],
+    [
+     "Andina",
+     "Servicios Caribe S.A.S. 24",
+     15,
+     14039900
+    ],
+    [
+     "Andina",
+     "Soluciones Andes S.A.S. 16",
+     3,
+     604900
+    ],
+    [
+     "Andina",
+     "Soluciones Horizonte S.A.S. 1",
+     8,
+     2222000
+    ],
+    [
+     "Andina",
+     "Soluciones Zafiro S.A.S. 23",
+     6,
+     3660900
+    ],
+    [
+     "Caribe",
+     "Soluciones Horizonte S.A.S. 1",
+     3,
+     965200
+    ],
+    [
+     "Pacífica",
+     "Comercializadora Horizonte S.A.S. 13",
+     3,
+     1110800
+    ],
+    [
+     "Pacífica",
+     "Servicios Caribe S.A.S. 24",
+     3,
+     1969600
+    ]
+   ]
+  },
+  "ope-es-tarde-calificacion": {
+   "columns": [
+    "calificacion"
+   ],
+   "rows": [
+    [
+     2.45
+    ]
+   ]
+  },
   "per-es-ayer": {
    "columns": [
     "ventas_netas"
@@ -991,7 +1331,7 @@
    ],
    "rows": [
     [
-     12181882797
+     12955191324
     ]
    ]
   },
@@ -1043,11 +1383,11 @@
    "rows": [
     [
      "EMPRESA",
-     48101258.08
+     32417010.52
     ],
     [
      "PERSONA",
-     4680095.0
+     4653214.5
     ]
    ]
   },

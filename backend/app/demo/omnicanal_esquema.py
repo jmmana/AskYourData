@@ -1,4 +1,4 @@
-"""Esquema SQLite de la demo «Comercio omnicanal» (18 tablas, ADR 0011).
+"""Esquema SQLite de la demo «Comercio omnicanal» (26 tablas, ADR 0011).
 
 Solo define el DDL: el generador de datos con semilla lo llena en otra tarea. Es un dataset
 aparte de «Ventas» (`app.demo.seed`), que no se modifica: viven en archivos SQLite distintos.
@@ -188,6 +188,87 @@ CREATE TABLE metas_ventas (
     PRIMARY KEY (sucursal_id, mes)
 );
 
+CREATE TABLE transportadoras (
+    id               INTEGER PRIMARY KEY,
+    nombre           VARCHAR(60) NOT NULL UNIQUE,
+    tipo             VARCHAR(12) NOT NULL,
+    dias_prometidos  INTEGER     NOT NULL
+);
+
+CREATE TABLE envios (
+    id                 INTEGER PRIMARY KEY,
+    factura_id         INTEGER     NOT NULL REFERENCES facturas (id),
+    transportadora_id  INTEGER     NOT NULL REFERENCES transportadoras (id),
+    bodega_id          INTEGER     NOT NULL REFERENCES bodegas (id),
+    ciudad_id          INTEGER     NOT NULL REFERENCES ciudades (id),
+    fecha_despacho     DATE        NOT NULL,
+    fecha_prometida    DATE        NOT NULL,
+    fecha_entrega      DATE,
+    estado             VARCHAR(12) NOT NULL,
+    costo              INTEGER     NOT NULL,
+    sucursal_id        INTEGER     NOT NULL  -- copia de facturas.sucursal_id
+);
+
+CREATE TABLE ordenes_compra (
+    id               INTEGER PRIMARY KEY,
+    numero           VARCHAR(20) NOT NULL UNIQUE,
+    proveedor_id     INTEGER     NOT NULL REFERENCES proveedores (id),
+    bodega_id        INTEGER     NOT NULL REFERENCES bodegas (id),
+    fecha            DATE        NOT NULL,
+    fecha_prometida  DATE        NOT NULL,
+    fecha_recibo     DATE,
+    estado           VARCHAR(12) NOT NULL,
+    total            INTEGER     NOT NULL
+);
+
+CREATE TABLE orden_compra_detalle (
+    id               INTEGER PRIMARY KEY,
+    orden_compra_id  INTEGER NOT NULL REFERENCES ordenes_compra (id),
+    producto_id      INTEGER NOT NULL REFERENCES productos (id),
+    cantidad         INTEGER NOT NULL,
+    costo_unitario   INTEGER NOT NULL,
+    total_linea      INTEGER NOT NULL
+);
+
+CREATE TABLE garantias (
+    id                  INTEGER PRIMARY KEY,
+    factura_detalle_id  INTEGER     NOT NULL REFERENCES factura_detalle (id),
+    fecha               DATE        NOT NULL,
+    falla               VARCHAR(40) NOT NULL,
+    estado              VARCHAR(12) NOT NULL,
+    costo               INTEGER     NOT NULL,
+    sucursal_id         INTEGER     NOT NULL  -- copia de facturas.sucursal_id
+);
+
+CREATE TABLE casos_soporte (
+    id            INTEGER PRIMARY KEY,
+    factura_id    INTEGER     NOT NULL REFERENCES facturas (id),
+    fecha         DATE        NOT NULL,
+    canal         VARCHAR(12) NOT NULL,
+    motivo        VARCHAR(40) NOT NULL,
+    prioridad     VARCHAR(8)  NOT NULL,
+    estado        VARCHAR(12) NOT NULL,
+    fecha_cierre  DATE,
+    sucursal_id   INTEGER     NOT NULL  -- copia de facturas.sucursal_id
+);
+
+CREATE TABLE encuestas_satisfaccion (
+    id            INTEGER PRIMARY KEY,
+    factura_id    INTEGER NOT NULL REFERENCES facturas (id),
+    fecha         DATE    NOT NULL,
+    calificacion  INTEGER NOT NULL,
+    recomienda    INTEGER NOT NULL,
+    sucursal_id   INTEGER NOT NULL  -- copia de facturas.sucursal_id
+);
+
+CREATE TABLE gastos_sucursal (
+    id           INTEGER PRIMARY KEY,
+    sucursal_id  INTEGER     NOT NULL REFERENCES sucursales (id),
+    mes          DATE        NOT NULL,
+    tipo         VARCHAR(16) NOT NULL,
+    valor        INTEGER     NOT NULL
+);
+
 CREATE INDEX ix_ciudades_region ON ciudades (region_id);
 CREATE INDEX ix_sucursales_ciudad ON sucursales (ciudad_id);
 CREATE INDEX ix_bodegas_sucursal ON bodegas (sucursal_id);
@@ -212,6 +293,18 @@ CREATE INDEX ix_devoluciones_detalle ON devoluciones (factura_detalle_id);
 CREATE INDEX ix_inventario_producto ON inventario (producto_id);
 CREATE INDEX ix_movimientos_bodega ON movimientos_inventario (bodega_id, fecha);
 CREATE INDEX ix_movimientos_producto ON movimientos_inventario (producto_id);
+CREATE INDEX ix_envios_factura ON envios (factura_id);
+CREATE INDEX ix_envios_transportadora ON envios (transportadora_id);
+CREATE INDEX ix_envios_bodega ON envios (bodega_id);
+CREATE INDEX ix_envios_ciudad ON envios (ciudad_id);
+CREATE INDEX ix_ordenes_proveedor ON ordenes_compra (proveedor_id);
+CREATE INDEX ix_ordenes_bodega ON ordenes_compra (bodega_id);
+CREATE INDEX ix_orden_detalle_orden ON orden_compra_detalle (orden_compra_id);
+CREATE INDEX ix_orden_detalle_producto ON orden_compra_detalle (producto_id);
+CREATE INDEX ix_garantias_detalle ON garantias (factura_detalle_id);
+CREATE INDEX ix_casos_factura ON casos_soporte (factura_id);
+CREATE INDEX ix_encuestas_factura ON encuestas_satisfaccion (factura_id);
+CREATE INDEX ix_gastos_sucursal ON gastos_sucursal (sucursal_id);
 """
 
 # Orden de carga: respeta las llaves foráneas.
@@ -234,10 +327,18 @@ TABLAS = (
     "inventario",
     "movimientos_inventario",
     "metas_ventas",
+    "transportadoras",
+    "envios",
+    "ordenes_compra",
+    "orden_compra_detalle",
+    "garantias",
+    "casos_soporte",
+    "encuestas_satisfaccion",
+    "gastos_sucursal",
 )
 
 
 def crear_esquema(conn: sqlite3.Connection) -> None:
-    """Crea las 18 tablas, la vista `catalogo` y los índices en una conexión SQLite."""
+    """Crea las 26 tablas, la vista `catalogo` y los índices en una conexión SQLite."""
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(DDL)

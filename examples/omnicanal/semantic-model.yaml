@@ -1,7 +1,7 @@
 # =============================================================================
 # AskYourData · Modelo semántico de ejemplo: «Comercio omnicanal»
 #
-# Describe las 18 tablas y la vista `catalogo` del dataset ampliado (docs/DEMO_OMNICANAL.md, ADR 0011).
+# Describe las 26 tablas y la vista `catalogo` del dataset ampliado (docs/DEMO_OMNICANAL.md, ADR 0011).
 # Es un modelo aparte de «Ventas» (examples/ventas/): no lo reemplaza.
 # Se valida contra el esquema real que genera la semilla en
 # backend/tests/semantic/test_omnicanal_modelo.py.
@@ -29,6 +29,8 @@ business_context: |
       (columna `nivel`: 1 = raíz, 4 = línea). Para agrupar o filtrar por un nivel usa `catalogo`.
     * Organización: empleados se autorreferencia con jefe_id (4 niveles).
     * Logística: ciudades → sucursales → bodegas → inventario.
+  - Un envío o una orden de compra llegó tarde si la fecha en que llegó es mayor
+    que `fecha_prometida`; si no ha llegado, todavía no se puede saber.
   - Cuando digan «la tienda de una ciudad» puede haber varias: pregunta cuál.
 
 settings:
@@ -266,6 +268,117 @@ tables:
       - { name: mes,         type: date,    role: time, description: "Primer día del mes de la meta." }
       - { name: meta,        type: integer, role: measure, description: "Valor que la sucursal debe vender en el mes." }
 
+  - name: transportadoras
+    description: Empresas que llevan los pedidos al cliente.
+    synonyms: [mensajerías, operadores de envío]
+    primary_key: [id]
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: nombre, type: varchar(60), role: dimension, synonyms: [transportadora, mensajería] }
+      - { name: tipo, type: varchar(12), role: dimension, description: "Alcance del servicio.", sample_values: [NACIONAL, LOCAL, PROPIA] }
+      - { name: dias_prometidos, type: integer, role: measure, description: "Días de entrega que ofrece." }
+
+  - name: envios
+    description: Envío de cada factura pagada en línea o mayorista. Lo que se lleva el cliente en el local no tiene envío.
+    synonyms: [despachos, domicilios]
+    primary_key: [id]
+    time_column: fecha_despacho
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: factura_id, type: integer, role: id }
+      - { name: transportadora_id, type: integer, role: id }
+      - { name: bodega_id, type: integer, role: id, description: "Bodega de donde sale." }
+      - { name: ciudad_id, type: integer, role: id, description: "Ciudad de destino." }
+      - { name: fecha_despacho, type: date, role: time, description: "Fecha en que sale de la bodega." }
+      - { name: fecha_prometida, type: date, role: time, description: "Fecha límite ofrecida al cliente." }
+      - { name: fecha_entrega, type: date, role: time, description: "Fecha en que llegó; vacía si no ha llegado. Llegó tarde si es mayor que fecha_prometida." }
+      - { name: estado, type: varchar(12), role: dimension, description: "Situación del envío.", sample_values: [ENTREGADO, EN_CAMINO, NO_ENTREGADO] }
+      - { name: costo, type: integer, role: measure, description: "Valor pagado a la transportadora, en COP.", synonyms: [flete] }
+      - { name: sucursal_id, type: integer, role: id, description: "Sucursal de la factura (copia de facturas.sucursal_id, base del filtro por rol)." }
+
+  - name: ordenes_compra
+    description: Pedidos de mercancía a los proveedores.
+    synonyms: [pedidos a proveedores, órdenes de compra]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: numero, type: varchar(20), role: id }
+      - { name: proveedor_id, type: integer, role: id }
+      - { name: bodega_id, type: integer, role: id, description: "Bodega que recibe." }
+      - { name: fecha, type: date, role: time, description: "Fecha del pedido." }
+      - { name: fecha_prometida, type: date, role: time, description: "Fecha límite que ofreció el proveedor." }
+      - { name: fecha_recibo, type: date, role: time, description: "Fecha en que llegó; vacía si no ha llegado. Llegó tarde si es mayor que fecha_prometida." }
+      - { name: estado, type: varchar(12), role: dimension, description: "Situación del pedido.", sample_values: [RECIBIDA, PENDIENTE, CANCELADA] }
+      - { name: total, type: integer, role: measure, description: "Valor del pedido al costo, en COP." }
+
+  - name: orden_compra_detalle
+    description: Productos de cada orden de compra.
+    synonyms: [líneas de compra]
+    primary_key: [id]
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: orden_compra_id, type: integer, role: id }
+      - { name: producto_id, type: integer, role: id }
+      - { name: cantidad, type: integer, role: measure, description: "Unidades pedidas." }
+      - { name: costo_unitario, type: integer, role: measure, description: "Costo por unidad, en COP." }
+      - { name: total_linea, type: integer, role: measure, description: "Valor de la línea al costo, en COP." }
+
+  - name: garantias
+    description: Reclamos de garantía, por línea de factura.
+    synonyms: [reclamos de garantía]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: factura_detalle_id, type: integer, role: id }
+      - { name: fecha, type: date, role: time, description: "Fecha del reclamo." }
+      - { name: falla, type: varchar(40), role: dimension, description: "Daño reportado.", synonyms: [daño], sample_values: [No enciende, Pieza rota] }
+      - { name: estado, type: varchar(12), role: dimension, description: "Decisión sobre el reclamo.", sample_values: [APROBADA, RECHAZADA, EN_REVISION] }
+      - { name: costo, type: integer, role: measure, description: "Lo que costó atenderlo, en COP; cero si no se aprobó." }
+      - { name: sucursal_id, type: integer, role: id, description: "Sucursal de la factura (copia de facturas.sucursal_id, base del filtro por rol)." }
+
+  - name: casos_soporte
+    description: Casos que abren los clientes después de comprar.
+    synonyms: [soporte, atención al cliente]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: factura_id, type: integer, role: id }
+      - { name: fecha, type: date, role: time, description: "Fecha en que se abrió." }
+      - { name: canal, type: varchar(12), role: dimension, description: "Medio por el que escribió el cliente. No es el canal de venta.", sample_values: [CHAT, TELEFONO, CORREO] }
+      - { name: motivo, type: varchar(40), role: dimension, description: "Razón del caso.", sample_values: [Estado del pedido, Cambio de producto] }
+      - { name: prioridad, type: varchar(8), role: dimension, description: "Urgencia.", sample_values: [ALTA, MEDIA, BAJA] }
+      - { name: estado, type: varchar(12), role: dimension, description: "Situación del caso.", sample_values: [CERRADO, ABIERTO] }
+      - { name: fecha_cierre, type: date, role: time, description: "Fecha en que se resolvió; vacía si sigue sin resolver." }
+      - { name: sucursal_id, type: integer, role: id, description: "Sucursal de la factura (copia de facturas.sucursal_id, base del filtro por rol)." }
+
+  - name: encuestas_satisfaccion
+    description: Encuesta que responden algunos clientes sobre su compra.
+    synonyms: [encuestas, satisfacción]
+    primary_key: [id]
+    time_column: fecha
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: factura_id, type: integer, role: id }
+      - { name: fecha, type: date, role: time, description: "Fecha de la respuesta." }
+      - { name: calificacion, type: integer, role: measure, description: "Nota de 1 (mala) a 5 (excelente).", synonyms: [nota] }
+      - { name: recomienda, type: integer, role: measure, description: "De 0 a 10, cuánto recomendaría la cadena." }
+      - { name: sucursal_id, type: integer, role: id, description: "Sucursal de la factura (copia de facturas.sucursal_id, base del filtro por rol)." }
+
+  - name: gastos_sucursal
+    description: Gastos de operación de cada sucursal por mes. No incluye salarios.
+    synonyms: [gastos, costos de operación]
+    primary_key: [id]
+    time_column: mes
+    columns:
+      - { name: id, type: integer, role: id }
+      - { name: sucursal_id, type: integer, role: id }
+      - { name: mes, type: date, role: time, description: "Primer día del mes." }
+      - { name: tipo, type: varchar(16), role: dimension, description: "Clase de gasto.", sample_values: [ARRIENDO, SERVICIOS, PUBLICIDAD] }
+      - { name: valor, type: integer, role: measure, description: "Valor del gasto, en COP." }
+
 relationships:
   - { from: ciudades.region_id,                  to: regiones.id }
   - { from: sucursales.ciudad_id,                to: ciudades.id }
@@ -293,6 +406,18 @@ relationships:
   - { from: movimientos_inventario.bodega_id,    to: bodegas.id }
   - { from: movimientos_inventario.producto_id,  to: productos.id }
   - { from: metas_ventas.sucursal_id,            to: sucursales.id }
+  - { from: envios.factura_id, to: facturas.id }
+  - { from: envios.transportadora_id, to: transportadoras.id }
+  - { from: envios.bodega_id, to: bodegas.id }
+  - { from: envios.ciudad_id, to: ciudades.id }
+  - { from: ordenes_compra.proveedor_id, to: proveedores.id }
+  - { from: ordenes_compra.bodega_id, to: bodegas.id }
+  - { from: orden_compra_detalle.orden_compra_id, to: ordenes_compra.id }
+  - { from: orden_compra_detalle.producto_id, to: productos.id }
+  - { from: garantias.factura_detalle_id, to: factura_detalle.id }
+  - { from: casos_soporte.factura_id, to: facturas.id }
+  - { from: encuestas_satisfaccion.factura_id, to: facturas.id }
+  - { from: gastos_sucursal.sucursal_id, to: sucursales.id }
 
 metrics:
   - name: ventas_netas
@@ -481,6 +606,96 @@ metrics:
     format: currency
     dimensions: [sucursales.nombre, sucursales.tipo, ciudades.nombre, regiones.nombre]
 
+  - name: envios_realizados
+    label: Envíos realizados
+    description: Envíos despachados; la ciudad y la región son las del destino.
+    synonyms: [cantidad de envíos]
+    table: envios
+    expression: COUNT(*)
+    time_column: fecha_despacho
+    format: integer
+    joins: [envios.ciudad_id]
+    dimensions: [transportadoras.nombre, transportadoras.tipo, facturas.canal, envios.estado, bodegas.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: entregas_a_tiempo
+    label: Entregas a tiempo
+    description: Parte de los envíos entregados que llegó dentro de la fecha prometida. No es aditiva.
+    synonyms: [cumplimiento de entregas, puntualidad de los envíos]
+    table: envios
+    expression: SUM(CASE WHEN fecha_entrega <= fecha_prometida THEN 1 ELSE 0 END) * 1.0 / NULLIF(COUNT(fecha_entrega), 0)
+    time_column: fecha_despacho
+    format: percent
+    additive: false
+    joins: [envios.ciudad_id]
+    dimensions: [transportadoras.nombre, transportadoras.tipo, facturas.canal, bodegas.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: costo_envios
+    label: Costo de los envíos
+    description: Valor pagado a las transportadoras.
+    synonyms: [gasto en envíos, fletes]
+    table: envios
+    expression: SUM(costo)
+    time_column: fecha_despacho
+    format: currency
+    joins: [envios.ciudad_id]
+    dimensions: [transportadoras.nombre, transportadoras.tipo, facturas.canal, bodegas.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: compras_proveedores
+    label: Compras a proveedores
+    description: Valor al costo de las órdenes de compra recibidas, por fecha del pedido.
+    synonyms: [valor de las órdenes de compra, pedidos a proveedores]
+    table: ordenes_compra
+    expression: SUM(total)
+    time_column: fecha
+    filters: ["estado = 'RECIBIDA'"]
+    format: currency
+    joins: [bodegas.ciudad_id]
+    dimensions: [proveedores.nombre, bodegas.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: garantias_reportadas
+    label: Garantías reportadas
+    description: Reclamos de garantía recibidos, aprobados o no.
+    synonyms: [reclamos de garantía, número de garantías]
+    table: garantias
+    expression: COUNT(*)
+    time_column: fecha
+    format: integer
+    joins: [sucursales.ciudad_id]
+    dimensions: [catalogo.categoria_principal, catalogo.subcategoria, catalogo.grupo, productos.nombre, productos.marca, proveedores.nombre, garantias.falla, garantias.estado, sucursales.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: casos_soporte_abiertos
+    label: Casos de soporte
+    description: Casos que abrieron los clientes, por fecha de apertura, resueltos o no.
+    synonyms: [solicitudes de soporte, casos de atención]
+    table: casos_soporte
+    expression: COUNT(*)
+    time_column: fecha
+    format: integer
+    joins: [sucursales.ciudad_id]
+    dimensions: [casos_soporte.motivo, casos_soporte.prioridad, casos_soporte.canal, casos_soporte.estado, clientes.segmento, sucursales.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: calificacion_promedio
+    label: Calificación promedio
+    description: Nota media de las encuestas, de 1 a 5. No es aditiva.
+    synonyms: [satisfacción de los clientes, nota promedio]
+    table: encuestas_satisfaccion
+    expression: AVG(calificacion * 1.0)
+    time_column: fecha
+    format: number
+    additive: false
+    joins: [sucursales.ciudad_id]
+    dimensions: [facturas.canal, clientes.segmento, sucursales.nombre, ciudades.nombre, regiones.nombre]
+
+  - name: gastos_operativos
+    label: Gastos operativos
+    description: Gastos de las sucursales, sin salarios.
+    synonyms: [gastos de operación, gastos de las sucursales]
+    table: gastos_sucursal
+    expression: SUM(valor)
+    time_column: mes
+    format: currency
+    dimensions: [gastos_sucursal.tipo, sucursales.nombre, sucursales.tipo, ciudades.nombre, regiones.nombre]
+
 security:
   default_role: gerencia_general
   roles:
@@ -496,7 +711,12 @@ security:
         - { table: factura_detalle, condition: "sucursal_id IN ({user.sucursales})" }
         - { table: pagos,        condition: "sucursal_id IN ({user.sucursales})" }
         - { table: devoluciones, condition: "sucursal_id IN ({user.sucursales})" }
-      hidden_tables: [proveedores]
+        - { table: envios, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: garantias, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: casos_soporte, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: encuestas_satisfaccion, condition: "sucursal_id IN ({user.sucursales})" }
+        - { table: gastos_sucursal, condition: "sucursal_id IN ({user.sucursales})" }
+      hidden_tables: [proveedores, ordenes_compra, orden_compra_detalle]
     - name: analista_logistica
       description: Ve inventario, productos y bodegas, pero ni ventas por cliente ni pagos ni metas.
-      hidden_tables: [clientes, facturas, factura_detalle, pagos, devoluciones, metas_ventas, empleados]
+      hidden_tables: [clientes, facturas, factura_detalle, pagos, devoluciones, metas_ventas, empleados, garantias, casos_soporte, encuestas_satisfaccion, gastos_sucursal]

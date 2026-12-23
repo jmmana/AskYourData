@@ -43,3 +43,7 @@ La [épica #261](https://github.com/jmmana/AskYourData/issues/261) quiere que cu
 - **Crear la demo siempre al arrancar.** Es el comportamiento actual; mezcla datos de ejemplo con los del usuario y gasta tiempo y disco aunque no se use.
 - **Incluir la demo en los SDKs.** Los SDKs son clientes; llevar datos allí duplicaría el dataset en tres paquetes.
 - **Paquete opcional de datos reales.** Fuera de alcance por ahora.
+
+## Actualización (2026-12-23)
+
+El dataset pasa de 18 a 26 tablas: compras, envíos, posventa y gastos, para poder hacer preguntas que cruzan más áreas. Lo demás de esta decisión sigue igual.
