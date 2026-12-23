@@ -65,6 +65,7 @@ class AnswerDeltaData(BaseModel):
 
 class AnswerData(BaseModel):
     text: str
+    refused: bool | None = None
 
 
 class AnalysisDeltaData(BaseModel):
