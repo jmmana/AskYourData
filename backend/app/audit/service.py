@@ -114,6 +114,12 @@ def list_entries(
     return _entries(rows), int(total or 0)
 
 
+def find_prompts(session: Session, run_id: uuid.UUID) -> tuple[bool, list[dict[str, Any]] | None]:
+    """Si el turno existe y lo que envió a la IA (`None` si es anterior a que se guardara)."""
+    row = session.execute(select(QueryRun.prompts).where(QueryRun.id == run_id)).one_or_none()
+    return (False, None) if row is None else (True, row[0])
+
+
 def export_entries(session: Session, filters: AuditFilters) -> list[AuditEntry]:
     return _entries(session.execute(_query(filters).limit(MAX_EXPORT_ROWS)).all())
 

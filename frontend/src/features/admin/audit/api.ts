@@ -91,6 +91,19 @@ export async function listAudit(filters: AuditFilters, page: number): Promise<Au
   return (await response.json()) as AuditPage;
 }
 
+/** Una llamada a la IA, sin los datos de la base. */
+export interface AuditPrompt {
+  task: string;
+  messages: { role: string; content: string }[];
+}
+
+/** `null` si el turno es anterior a que se guardara; vacía si no se usó la IA. */
+export async function getPrompts(id: string): Promise<AuditPrompt[] | null> {
+  const response = await apiFetch(`/api/v1/audit/${id}/prompts`);
+  if (!response.ok) throw await failure(response);
+  return ((await response.json()) as { prompts: AuditPrompt[] | null }).prompts;
+}
+
 export async function exportAudit(filters: AuditFilters): Promise<Blob> {
   const response = await apiFetch(`/api/v1/audit/export${query(filters)}`);
   if (!response.ok) throw await failure(response);

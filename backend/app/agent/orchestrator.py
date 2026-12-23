@@ -110,7 +110,7 @@ from app.engine.periods import PeriodConfig, PeriodRange, resolve_period
 from app.engine.rls import role_row_filters
 from app.engine.summary import plan_for_summary, route_summary
 from app.llm.gateway import Gateway, ProviderConfig, Usage
-from app.llm.privacy import PrivacyGateway, PrivacyLog, parse_level
+from app.llm.privacy import PrivacyGateway, PrivacyLog, parse_level, stored_prompts
 from app.llm.routing import LlmClient, Router, TaskGateway
 from app.observability import LogScope, Totals, TurnObserver, metrics
 from app.security.grants import ViewAs, resolve_access
@@ -244,6 +244,7 @@ class _Turn:
     history: list[Turn]
     prior_plan: Plan | None
     previous_clarifications: int
+    first_call: int = 0  # dónde empiezan las llamadas a la IA de este turno en `privacy_log`
     pending: Pending | None = None
     started: float = field(default_factory=time.perf_counter)
     usage: Usage = field(default_factory=Usage)
@@ -478,6 +479,7 @@ class Orchestrator:
             # Con el plan guardado como anterior, sus dimensiones y su métrica no se discuten.
             prior_plan=self.saved_plan or _load_plan(conversation.last_plan),
             previous_clarifications=trailing_clarifications(recent),
+            first_call=len(self.privacy_log.entries),
             pending=pending_clarification(recent),
         )
 
@@ -556,6 +558,7 @@ class Orchestrator:
                     cost_usd=Decimal(str(usage.cost_usd or 0.0)),
                     status=run.status,
                     executed_plan=t.last_plan if t.answered and not t.failed else None,
+                    prompts=stored_prompts(self.privacy_log.entries[t.first_call :]),
                 )
             )
             self.session.commit()

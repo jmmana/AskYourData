@@ -512,6 +512,20 @@ export interface ProbeResult {
   ok: boolean;
 }
 
+export interface PromptMessageOut {
+  content: string;
+  role: string;
+}
+
+export interface PromptOut {
+  messages: Array<PromptMessageOut>;
+  task: string;
+}
+
+export interface PromptsOut {
+  prompts: Array<PromptOut> | null;
+}
+
 export interface ProviderCreate {
   config?: Record<string, unknown>;
   is_default?: boolean;

@@ -232,6 +232,7 @@ Un tablero es una lista ordenada de preguntas guardadas propias. No guarda resul
 | `PUT` | `/api/v1/users/{id}/grants` | Rol y atributos por fuente de datos |
 | `GET` | `/api/v1/audit` | Auditoría (solo administradores), más reciente primero. Filtros: `user_id`, `external_user_id`, `datasource_id`, `api_key_id`, `status` (`ok`, `rejected`, `error`), `rating` (`up`, `down`), `date_from`, `date_to` (fechas `AAAA-MM-DD`, ambas inclusivas). Paginada con `page` y `page_size` (máx. 200) → `{items, total, page, page_size}` |
 | `GET` | `/api/v1/audit/export` | Exporta en CSV (UTF-8, hasta 50 000 filas) con los mismos filtros; las celdas que empiezan con `=`, `+`, `-` o `@` se neutralizan |
+| `GET` | `/api/v1/audit/{id}/prompts` | Lo enviado a la IA en un turno, sin datos de la base → `{prompts: [{task, messages: [{role, content}]}]}`. `task` es `planner`, `sql`, `answer` o `analysis`. Lista vacía si no se usó la IA; `null` si el turno es anterior a la migración `0017`; **404** si no existe |
 
 ### Usuarios y permisos por fuente
 

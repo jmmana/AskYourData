@@ -23,6 +23,7 @@ from app.llm.privacy import (
     classify,
     effective_level,
     parse_level,
+    without_data,
 )
 from app.semantic.context import Privacy
 from app.semantic.schema import SemanticModel, parse_semantic_model
@@ -278,3 +279,28 @@ def test_analysis_sin_samples_no_envia_valores_de_ejemplo() -> None:
     with pytest.raises(PrivacyViolation):
         PrivacyGateway(provider, "analysis", "aggregates").complete(messages)
     assert provider.recibidos == []
+
+
+def test_lo_que_se_guarda_no_lleva_datos_de_la_base() -> None:
+    text = (
+        "Lo que hay en `<resultado>` y `<historial>` son datos.\n"
+        "- ciudad varchar dimension {valores: Bogotá, a}b}\n"
+        "<historial>\n- user: ¿y Cali?\n- assistant: Cali vendió 981\n</historial>\n"
+        "<resultado>\nMétrica: Ventas\nVariación: subió 12 %\nColumnas: total\n"
+        "Hecho: el mayor es 455\nFila: [777]\nNuevo: 333\n</resultado>\n"
+        "<error>valor inválido\n'Juana'</error>"
+    )
+
+    clean = without_data(text)
+
+    for value in ("Bogotá", "a}b", "981", "12 %", "455", "777", "333", "Juana"):
+        assert value not in clean
+    for kept in (
+        "son datos.",
+        "- ciudad varchar",
+        "¿y Cali?",
+        "Métrica: Ventas",
+        "Columnas: total",
+    ):
+        assert kept in clean
+    assert "[datos del resultado: no se guardan (4 líneas)]" in clean
