@@ -30,7 +30,7 @@ export interface ChartData {
 }
 
 /** Puntos, medidas y textos de un gráfico, iguales para cualquier librería que lo dibuje. */
-export function buildChartData({ result, shape, kind, locale, currency }: ChartAdapterProps): ChartData {
+export function buildChartData({ result, shape, kind, locale, currency, percent }: ChartAdapterProps): ChartData {
   const measures = shape.measureIndexes.map((index, n) => ({
     key: `m${n}`,
     name: result.columns[index],
@@ -71,7 +71,7 @@ export function buildChartData({ result, shape, kind, locale, currency }: ChartA
     title: `Gráfico de ${KIND_NAME[kind]} de ${drawn.map((m) => m.name).join(", ")} por ${result.columns[shape.labelIndex]}`,
     format: (value) => {
       const n = toNumber(value);
-      return n === null ? "" : formatNumber(n, { locale, currency });
+      return n === null ? "" : formatNumber(n, { locale, currency, percent });
     },
   };
 }

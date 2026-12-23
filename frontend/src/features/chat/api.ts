@@ -46,20 +46,13 @@ export interface SemanticRelationshipSummary {
 
 interface SemanticOut {
   model?: {
-    settings?: { locale?: string; currency?: string };
     security?: { roles?: { name: string }[] };
     tables?: SemanticTableSummary[];
     relationships?: SemanticRelationshipSummary[];
   } | null;
 }
 
-export interface FormatSettings {
-  locale?: string;
-  currency?: string;
-}
-
 export interface SemanticChatContext {
-  format: FormatSettings;
   roles: string[];
   tables: SemanticTableSummary[];
   relationships: SemanticRelationshipSummary[];
@@ -69,27 +62,16 @@ export interface SemanticChatContext {
 export async function getSemanticChatContext(datasourceId: string): Promise<SemanticChatContext> {
   try {
     const response = await apiFetch(`/api/v1/datasources/${datasourceId}/semantic`);
-    if (!response.ok) return { format: {}, roles: [], tables: [], relationships: [] };
+    if (!response.ok) return { roles: [], tables: [], relationships: [] };
     const data = (await response.json()) as SemanticOut;
     return {
-      format: {
-        // Un modelo recién conectado no define formato: `null` pasa a «sin valor».
-        locale: data.model?.settings?.locale ?? undefined,
-        currency: data.model?.settings?.currency ?? undefined,
-      },
       roles: (data.model?.security?.roles ?? []).map((role) => role.name),
       tables: data.model?.tables ?? [],
       relationships: data.model?.relationships ?? [],
     };
   } catch {
-    return { format: {}, roles: [], tables: [], relationships: [] };
+    return { roles: [], tables: [], relationships: [] };
   }
-}
-
-/** Configuración regional del modelo (solo administradores pueden leerlo; los demás usan el valor por defecto). */
-export async function getFormatSettings(datasourceId: string): Promise<FormatSettings> {
-  const ctx = await getSemanticChatContext(datasourceId);
-  return ctx.format;
 }
 
 /** Roles del modelo vigente, para «ver como». Leer el modelo completo exige administrador. */

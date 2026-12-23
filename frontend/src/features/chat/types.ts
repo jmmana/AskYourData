@@ -85,6 +85,12 @@ export interface ResultData {
   row_count: number;
   truncated: boolean;
   elapsed_ms: number;
+  /** El de la métrica; sin él (SQL a la medida) las cifras van como número simple. */
+  format?: "currency" | "integer" | "number" | "percent" | null;
+  /** Solo si `format` es `currency`. */
+  currency?: string | null;
+  /** Formato regional del modelo semántico. */
+  locale?: string | null;
   preferred_view?: ChartPreference;
   detail_columns?: string[];
   detail_rows?: unknown[][];
