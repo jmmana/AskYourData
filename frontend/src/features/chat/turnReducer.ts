@@ -23,6 +23,8 @@ export interface TurnState {
   /** Texto en vivo (deltas) hasta que llega `answer`. */
   answer: string;
   answerFinal: boolean;
+  /** La respuesta explica por qué no se hace lo pedido: va como aviso. */
+  refused: boolean;
   /** Análisis del resultado: texto en vivo (deltas) hasta que llega `analysis`. */
   analysis: string;
   analysisFinal: boolean;
@@ -50,6 +52,7 @@ export const initialTurnState: TurnState = {
   result: null,
   answer: "",
   answerFinal: false,
+  refused: false,
   analysis: "",
   analysisFinal: false,
   analysisSource: null,
@@ -105,7 +108,7 @@ export function turnReducer(state: TurnState, event: TurnAction): TurnState {
       // Tras `answer` el texto ya es definitivo: un delta tardío no lo altera.
       return state.answerFinal ? state : { ...state, answer: state.answer + event.data.text };
     case "answer":
-      return { ...state, answer: event.data.text, answerFinal: true };
+      return { ...state, answer: event.data.text, answerFinal: true, refused: event.data.refused ?? false };
     case "analysis.delta":
       // El texto final reemplaza lo escrito en vivo; un delta tardío no lo altera.
       return state.analysisFinal

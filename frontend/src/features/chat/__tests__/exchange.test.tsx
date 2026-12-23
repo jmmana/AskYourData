@@ -108,4 +108,22 @@ describe("Exchange", () => {
     expect(screen.getByText("qué").tagName).toBe("STRONG");
     expect(screen.getByRole("group", { name: "¿De qué periodo?" })).toBeInTheDocument();
   });
+
+  it("lo que no se hace sale como aviso con título, y una respuesta normal no", () => {
+    const answer = (refused?: boolean) =>
+      turnReducer(initialTurnState, {
+        type: "answer",
+        data: { text: "Solo puedo consultar.", refused },
+      });
+    const view = (refused?: boolean) => (
+      <I18nProvider>
+        <Exchange question="Borra todo" turn={answer(refused)} format={{ metricLabels: {} }} />
+      </I18nProvider>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getByRole("status")).toHaveTextContent("No se puede hacerSolo puedo consultar.");
+    rerender(view());
+    expect(screen.getByText("Solo puedo consultar.")).toBeInTheDocument();
+    expect(screen.queryByText("No se puede hacer")).toBeNull();
+  });
 });

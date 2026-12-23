@@ -504,6 +504,8 @@ def _turn_response(conversation_id: uuid.UUID, events: list[dict[str, Any]]) -> 
         out["result"] = by_type["result"]
     if "answer" in by_type:
         out["answer"] = by_type["answer"]["text"]
+        if by_type["answer"].get("refused"):
+            out["refused"] = True
     if "turn.completed" in by_type:
         out["usage"] = by_type["turn.completed"]["usage"]
     return out

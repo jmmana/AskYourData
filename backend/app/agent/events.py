@@ -141,6 +141,8 @@ class AnswerDelta(_Data):
 
 class Answer(_Data):
     text: str
+    # Lo pedido no se hace (cambiar datos, algo ajeno a ellos u oculto): se muestra como aviso.
+    refused: bool | None = None
 
 
 class AnalysisDelta(_Data):
