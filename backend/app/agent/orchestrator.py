@@ -67,8 +67,9 @@ from app.agent.events import (
     UsageData,
 )
 from app.agent.free_sql import RepairError, repair_sql
+from app.agent.grouping import ungrouped_column
 from app.agent.hidden import hidden_table_term, hidden_term
-from app.agent.hierarchy import climb, join_path
+from app.agent.hierarchy import asked_level, base_tables, climb, join_path, level_missing
 from app.agent.measures import unmeasured_column
 from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
@@ -86,6 +87,7 @@ from app.engine.catalog import (
     Catalog,
     CatalogError,
     DimensionNotAllowedError,
+    MetricNotAllowedError,
     PlanFilter,
     VerifiedPlan,
     normalize,
@@ -103,6 +105,8 @@ from app.engine.guard import (
     MISLABELED,
     MISMATCHED_KEYS,
     REPEATED_MEASURE,
+    UNGROUPED,
+    WRONG_LEVEL,
     GuardCache,
     GuardResult,
     Violation,
@@ -159,6 +163,9 @@ _HIDDEN = (
     "No puedo mostrar ese dato ({term}): está oculto en esta fuente. Puedo responder con el resto "
     "de los datos disponibles."
 )
+_PERIOD_UNSURE = (
+    "Revisa las fechas en el SQL: no pude confirmar que la consulta use el período que pediste."
+)
 _REPAIR_PROBLEM = {
     "period": "La consulta no usa el período de la pregunta: se intenta corregir",
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
@@ -197,6 +204,14 @@ class _AskOrSql(_Ask):
     """
 
     reason: str = ""
+
+
+class _Hidden(Exception):
+    """El turno termina avisando que se pidió algo que la persona no puede ver."""
+
+    def __init__(self, term: str) -> None:
+        super().__init__(term)
+        self.term = term
 
 
 class _Fail(Exception):
@@ -502,6 +517,8 @@ class Orchestrator:
             yield from self._flow(t)
         except _Ask as ask:
             yield from self._ask(t, ask)
+        except _Hidden as hidden:
+            yield from self._say_hidden(t, "verify", hidden.term)
         except _Fail as fail:
             yield from self._fail(t, fail)
         except Exception:
@@ -889,24 +906,42 @@ class Orchestrator:
                 )
                 raise either from exc
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
+        except MetricNotAllowedError as exc:
+            raise _Hidden(catalog.find_metric(exc.metric).label) from exc
         except CatalogError as exc:
             raise _Fail("verify", "invalid_plan", exc.message) from exc
 
     def _check_level(
         self, catalog: Catalog, plan: Plan, verified: VerifiedPlan, question: str
     ) -> None:
-        """«Por gerente regional» pide un desglose: como filtro daría un total vacío."""
+        """«Por gerente regional» pide un desglose: como filtro daría un total vacío.
+
+        La IA también puede callar el nivel y desglosar por quien vende. Si la base confirma que
+        el nivel está más arriba, ese desglose tampoco responde.
+        """
         found = level_as_filter(self.model, verified.filters, question)
-        if found is None or verified.dimensions:
+        as_filter = found is not None and not verified.dimensions
+        if not as_filter:
+            found = asked_level(self.model, question)
+        if found is None:
             return
         item, parent = found
-        # Si el reintento no da una consulta, se pregunta por otro desglose, ya sin ese filtro.
-        plan.filters.pop(verified.filters.index(item))
+        try:
+            path = self._level_path(verified.metric.table, item, parent)
+        except _Fail:
+            if as_filter:
+                raise
+            return  # el rol no ve esa tabla: no se puede comprobar
+        if not as_filter and (path is None or path.count("JOIN ") < 2):
+            return
+        # Si el reintento no da una consulta, se pregunta por otro desglose, ya sin el equivocado.
+        table = item.field.partition(".")[0]
+        plan.filters = [f for f in plan.filters if (f.field, f.value) != (item.field, item.value)]
+        plan.dimensions = [d for d in plan.dimensions if d.partition(".")[0] != table]
         hidden = catalog.hidden_dimensions(verified.metric, self.role)
         allowed = [d for d in verified.metric.dimensions if d not in hidden]
         ask = dimension_question(verified.metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
-        path = self._level_path(verified.metric.table, item, parent)
         either.reason = (
             f'{_level_reason(item, parent, path)}. Responde con `intent = "sql"`, con el cálculo, '
             "los filtros y el período de la métrica"
@@ -1071,6 +1106,8 @@ class Orchestrator:
         t.run = _Run("llm", "rejected", sql, None, self._role_filters())
         outcome = _Outcome()
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
+        # El período tiene su propio reintento: otra reparación puede haberlo cambiado.
+        period_repaired = repaired
         while True:
             yield _step("guard", "running")
             sql = real_division(self._climb(t.question, sql), SQLGLOT_DIALECT[self.dialect])
@@ -1084,15 +1121,15 @@ class Orchestrator:
                     t.question, self.model, self.role
                 )
             if guarded.allowed and term is not None:
-                t.run.status, t.last_plan = "rejected", None
-                yield _step("guard", "warning", _HIDDEN_STEP)
-                t.error_code = "hidden_data"
-                yield from self._say(t, _HIDDEN.format(term=term), refused=True)
+                t.run.status = "rejected"
+                yield from self._say_hidden(t, "guard", term)
                 return
             wrong_period = None
-            if guarded.allowed and not repaired:
+            if guarded.allowed and self.saved_plan is None:
                 wrong_period = period_problem(t.question, sql, self.period_config, self.now())
-            if guarded.allowed and wrong_period is None:
+            if guarded.allowed and (wrong_period is None or period_repaired):
+                if wrong_period is not None:
+                    t.notes.append(_PERIOD_UNSURE)
                 guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
                 yield _step("guard", "done", _GUARD_OK)
@@ -1115,13 +1152,25 @@ class Orchestrator:
             logger.info("Se repara el SQL de la IA (etapa %s): %s", stage, problem)
             yield _step(stage, "warning", notice)
             yield _step("repair", "running")
+            if hint := self._level_hint(t.question, sql):
+                problem = f"{problem} {hint}"
             sql = self._repair(t, sql, problem)
             for notice in t.fallbacks:
                 yield _step("repair", "warning", notice)
             t.fallbacks = []
-            repaired = True
+            if wrong_period is not None:
+                period_repaired = True
+            else:
+                repaired = True
             yield _step("repair", "done")
         yield from self._answer(t, outcome)
+
+    def _say_hidden(self, t: _Turn, step: str, term: str) -> Iterator[Event]:
+        """Avisa que se pidió un dato que la persona no puede ver, sin consultar nada."""
+        t.last_plan = None
+        yield _step(step, "warning", _HIDDEN_STEP)
+        t.error_code = "hidden_data"
+        yield from self._say(t, _HIDDEN.format(term=term), refused=True)
 
     def _climb(self, question: str, sql: str) -> str:
         """«Por gerente regional»: si la IA no sube por la jerarquía, lo hace el código."""
@@ -1129,6 +1178,21 @@ class Orchestrator:
             return sql
         dialect = SQLGLOT_DIALECT[self.dialect]
         return climb(sql, self.model, question, dialect, self._search_values)
+
+    def _level_hint(self, question: str, sql: str) -> str | None:
+        """Cómo llegar al nivel de la jerarquía que pide la pregunta, contado en la base."""
+        asked = asked_level(self.model, question)
+        if asked is None:
+            return None
+        item, parent = asked
+        path = None
+        table, dialect = item.field.partition(".")[0], SQLGLOT_DIALECT[self.dialect]
+        for base in base_tables(sql, self.model, table, dialect):
+            try:
+                path = path or self._level_path(base, item, parent)
+            except _Fail:
+                continue  # el rol no ve esa tabla
+        return f"{_level_reason(item, parent, path)}."
 
     def _repair(self, t: _Turn, sql: str, problem: str) -> str:
         """Pide a la IA una corrección con el mensaje exacto del guardián o de la base."""
@@ -1225,6 +1289,21 @@ class Orchestrator:
                 f"«{wrong.table}» por {wrong.key} y usa su columna, también al agrupar."
             )
             return GuardResult(False, None, guarded.tables, (Violation(MISLABELED, message),))
+        if loose := ungrouped_column(sql, dialect):
+            t.run.sql_final, t.run.status = sql, "rejected"
+            message = (
+                f"La consulta muestra «{loose}» junto a un total sin agrupar, y así el total es de "
+                f"todo y no de cada uno. Agrega GROUP BY {loose} en esa misma consulta."
+            )
+            return GuardResult(False, None, guarded.tables, (Violation(UNGROUPED, message),))
+        if level := level_missing(sql, self.model, t.question, dialect):
+            t.run.sql_final, t.run.status = sql, "rejected"
+            item, _ = level
+            message = (
+                f"La pregunta pide el resultado por «{item.value}» y la consulta no usa "
+                f"«{item.field.partition('.')[0]}», donde está ese dato."
+            )
+            return GuardResult(False, None, guarded.tables, (Violation(WRONG_LEVEL, message),))
         found = repeated_measure(sql, self.model, dialect)
         if found is None:
             return guarded

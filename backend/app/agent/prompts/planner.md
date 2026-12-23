@@ -51,6 +51,8 @@ dato pedido (medida o columna) está en el modelo semántico.
   con `contains` y la ciudad como valor: si hay varios, el motor pregunta cuál.
 - Si una tabla se referencia a sí misma (jefe, categoría padre) y piden agrupar por un nivel superior,
   la consulta sube por esa relación hasta el nivel pedido; no agrupa por el nivel de abajo.
+- Si una consulta `sql` compara una cifra con su referencia (meta, presupuesto), devuelve las
+  dos y al final el porcentaje, multiplicado por 100.
 
 ## Dimensiones: solo las que la pregunta pide
 
