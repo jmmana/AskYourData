@@ -103,6 +103,8 @@ export interface AnswerDeltaData {
 
 export interface AnswerData {
   text: string;
+  /** Lo pedido no se hace (cambiar datos, algo ajeno a ellos u oculto). */
+  refused?: boolean;
 }
 
 export interface AnalysisDeltaData {

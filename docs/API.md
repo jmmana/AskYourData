@@ -131,7 +131,7 @@ Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_ke
 | Método | Ruta | Descripción |
 |---|---|---|
 | `POST` | `/api/v1/chat/stream` | Envía un mensaje y recibe el turno por **SSE** |
-| `POST` | `/api/v1/chat` | Igual, sin streaming: devuelve el turno completo (`answered` o `needs_clarification`) en un JSON. Pensado para integraciones |
+| `POST` | `/api/v1/chat` | Igual, sin streaming: devuelve el turno completo (`answered` o `needs_clarification`) en un JSON. Trae `refused: true` si lo pedido no se hace, por ejemplo cambiar datos. Pensado para integraciones |
 | `POST` | `/api/v1/chat/{turn_id}/cancel` | Cancela un turno en curso |
 | `GET` | `/api/v1/conversations` | Lista del usuario |
 | `GET` | `/api/v1/conversations/{id}` | Mensajes con sus eventos |

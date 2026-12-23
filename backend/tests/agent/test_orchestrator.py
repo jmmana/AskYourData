@@ -1025,6 +1025,25 @@ def test_el_motivo_tecnico_del_enrutamiento_queda_en_el_log(
     assert "ventas_mensuales no incluye el mes en curso (regla 5)" in caplog.text
 
 
+def test_lo_que_no_se_hace_sale_como_aviso(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(
+        {"intent": "out_of_scope", "answer": "Solo puedo consultar datos."},
+        {"intent": "explain", "answer": "Es el valor medio."},
+    )
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Cambia la fecha de la tabla facturas")
+    assert _of(events, "answer") == [{"text": "Solo puedo consultar datos.", "refused": True}]
+    assert _of(events, "step")[-1]["status"] == "warning"
+
+    events = _turn(orchestrator, conversation, "¿Qué es el ticket promedio?")
+    assert _of(events, "answer") == [{"text": "Es el valor medio."}]
+
+
 @pytest.mark.parametrize(
     ("plan", "expected"),
     [
@@ -1035,7 +1054,6 @@ def test_el_motivo_tecnico_del_enrutamiento_queda_en_el_log(
             "Falta un dato para responder",
         ),
         ({"intent": "explain", "answer": "Es el valor medio."}, "Pide una explicación"),
-        ({"intent": "out_of_scope", "answer": "No sé de eso."}, "No se puede responder"),
     ],
 )
 def test_entender_describe_la_intencion_sin_el_codigo_interno(
