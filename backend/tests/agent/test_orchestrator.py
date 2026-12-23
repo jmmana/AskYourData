@@ -1353,7 +1353,7 @@ def test_que_dia_se_vendio_mas_ordena_dias_y_no_da_el_total(
     assert str(row[0]).startswith("2025-") and len(row) == 2
 
 
-def test_un_sql_que_filtra_el_cargo_sin_subir_se_repara(
+def test_un_sql_que_filtra_el_cargo_sin_subir_lo_corrige_el_codigo(
     session: Session, tmp_path: Path, query_executor: QueryExecutor
 ) -> None:
     yaml = importlib.import_module("yaml")
@@ -1367,14 +1367,9 @@ def test_un_sql_que_filtra_el_cargo_sin_subir_se_repara(
         "SELECT e.nombre, SUM(f.total) AS v FROM facturas f JOIN empleados e "
         f"ON f.empleado_id = e.id {where} AND e.cargo = 'Gerente regional' GROUP BY e.nombre"
     )
-    climbed = (
-        "SELECT g.nombre, SUM(f.total) AS v FROM facturas f JOIN empleados a "
-        "ON f.empleado_id = a.id JOIN empleados s ON a.jefe_id = s.id "
-        f"JOIN empleados g ON s.jefe_id = g.id {where} GROUP BY g.nombre"
-    )
     datasource = _datasource(session)
     conversation = _conversation(session, datasource)
-    gateway = _gateway({"intent": "sql", "sql": direct}, climbed, "Listo.")
+    gateway = _gateway({"intent": "sql", "sql": direct}, "Listo.")
     role = omni.security.default_role
     assert role is not None
     orchestrator = _orchestrator(
@@ -1385,3 +1380,23 @@ def test_un_sql_que_filtra_el_cargo_sin_subir_se_repara(
 
     assert "error" not in _types(events)
     assert _of(events, "result")[0]["row_count"] > 1
+
+
+def test_un_filtro_que_contradice_la_metrica_se_rehace(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    pending = [{"field": "facturas.estado", "op": "=", "value": "PENDIENTE"}]
+    sql = (
+        "SELECT SUM(total) AS v FROM facturas WHERE estado = 'PENDIENTE' "
+        "AND fecha >= '2026-01-01' AND fecha < '2027-01-01'"
+    )
+    plan = {**METRIC_PLAN, "period_text": "este año", "filters": pending}
+    gateway = _gateway(plan, {"intent": "sql", "sql": sql}, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuánto hay en facturas pendientes este año?")
+
+    assert "error" not in _types(events)
+    assert _of(events, "result")[0]["rows"][0][0] > 0

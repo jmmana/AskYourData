@@ -8,8 +8,8 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
+from app.agent.dimensions import level_as_filter
 from app.agent.entities import Runner
-from app.agent.sql_values import text_filters
 from app.engine.catalog import PlanFilter
 from app.semantic.schema import SemanticModel
 
@@ -46,24 +46,77 @@ def join_path(
     return None
 
 
-def unclimbed_levels(sql: str, model: SemanticModel, dialect: str) -> list[tuple[str, PlanFilter]]:
-    """Filtros de texto sobre una tabla jerárquica que el SQL une una sola vez, sin subir.
+def climb(sql: str, model: SemanticModel, question: str, dialect: str, run: Runner) -> str:
+    """El SQL subiendo hasta el nivel que pide la pregunta, si la IA unió solo el primero.
 
-    Cada uno va con la tabla que la referencia, desde donde se cuentan los niveles.
+    La unión con la tabla jerárquica pasa a ser la cadena completa y su alias queda en el nivel
+    pedido, así que el resto de la consulta sigue valiendo. Si no se puede hacer con certeza,
+    devuelve el mismo texto.
     """
+    asked = _asked_level(model, question)
+    if asked is None:
+        return sql
+    item, parent = asked
     try:
         tree = sqlglot.parse_one(sql, read=dialect)
     except SqlglotError:
-        return []
-    used = [table.name for table in tree.find_all(exp.Table)]
-    found: list[tuple[str, PlanFilter]] = []
-    for field, value in text_filters(tree, model):
-        table = field.partition(".")[0]
-        bases = {
-            rel.from_.partition(".")[0]
-            for rel in model.relationships
-            if rel.to.partition(".")[0] == table and rel.from_.partition(".")[0] in used
-        } - {table}
-        if used.count(table) == 1 and len(bases) == 1:
-            found.append((bases.pop(), PlanFilter(field, "=", value)))
-    return found
+        return sql
+    table, _, column = item.field.partition(".")
+    used = [node for node in tree.find_all(exp.Table) if node.name.lower() == table.lower()]
+    if len(used) != 1 or not isinstance(join := used[0].parent, exp.Join):
+        return sql
+    select, on, alias = join.parent, join.args.get("on"), used[0].alias_or_name
+    if not isinstance(select, exp.Select) or not isinstance(on, exp.EQ):
+        return sql
+    sources = {node.alias_or_name.lower(): node.name for node in select.find_all(exp.Table)}
+    ends = {
+        end.table.lower(): end for end in (on.this, on.expression) if isinstance(end, exp.Column)
+    }
+    own = ends.pop(alias.lower(), None)
+    base = sources.get(next(iter(ends), ""))
+    if own is None or base is None or not _alias_is_free(tree, model, table, alias, join):
+        return sql
+    path = join_path(model, base, item, parent, dialect, run)
+    levels = path.count("JOIN ") if path else 0
+    if levels < 2 or any(f"n{level}" in sources for level in range(levels)):
+        return sql
+    up = next(rel for rel in model.relationships if rel.from_ == parent)
+    parent_key, parent_id = up.from_.partition(".")[2], up.to.partition(".")[2]
+    own.set("table", exp.to_identifier("n0"))
+    join.set("this", exp.alias_(exp.to_table(table), "n0", table=True))
+    chain = []
+    for level in range(1, levels):
+        name = alias if level == levels - 1 else f"n{level}"
+        link = exp.column(parent_key, f"n{level - 1}").eq(exp.column(parent_id, name))
+        chain.append(exp.Join(this=exp.alias_(exp.to_table(table), name, table=True), on=link))
+    joins = select.args["joins"]
+    place = next(i for i, node in enumerate(joins) if node is join)
+    select.set("joins", [*joins[: place + 1], *chain, *joins[place + 1 :]])
+    condition = exp.column(column, alias).eq(exp.Literal.string(str(item.value)))
+    if condition not in list(select.find_all(exp.EQ)):
+        select.where(condition, copy=False)
+    return tree.sql(dialect=dialect)
+
+
+def _asked_level(model: SemanticModel, question: str) -> tuple[PlanFilter, str] | None:
+    items = [
+        PlanFilter(f"{table.name}.{column.name}", "=", value)
+        for table in model.tables
+        for column in table.columns
+        for value in column.sample_values
+    ]
+    return level_as_filter(model, items, question)
+
+
+def _alias_is_free(
+    tree: exp.Expr, model: SemanticModel, table: str, alias: str, join: exp.Join
+) -> bool:
+    """Si ninguna otra unión depende de esa tabla y sus columnas llevan siempre el alias."""
+    columns = next({c.name.lower() for c in t.columns} for t in model.tables if t.name == table)
+    for node in tree.find_all(exp.Column):
+        if not node.table and node.name.lower() in columns:
+            return False
+        owner = node.find_ancestor(exp.Join)
+        if node.table.lower() == alias.lower() and owner is not None and owner is not join:
+            return False
+    return True

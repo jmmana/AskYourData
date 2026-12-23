@@ -40,7 +40,8 @@ stateDiagram-v2
 - **Verificar** reconoce un desglose puesto como filtro: en «ventas por gerente regional», ese cargo es un nivel de una tabla que se relaciona consigo misma. Se cuentan en la base los niveles que hay hasta ese cargo, se pide a la IA una consulta con esas uniones exactas y, si no la da, se ofrecen los desgloses disponibles.
 - **Verificar** ofrece los desgloses disponibles cuando la IA dice que no puede responder «ventas por color»: la métrica existe y solo falta esa dimensión, así que se pide otro plan.
 - **Verificar** agrupa por la unidad de tiempo que se compara: «¿qué día se vendió más?» ordena días aunque la IA haya olvidado `time_grain`.
-- **SQL libre** también detecta un nivel de la jerarquía puesto como filtro («por gerente regional») y pide corregirlo con las uniones exactas.
+- **Verificar** pide otro plan si un filtro contradice la métrica: «facturas pendientes» con una métrica que solo cuenta las pagadas daría un total vacío.
+- **SQL libre** sube por la jerarquía cuando la IA no lo hace: en «por gerente regional», el código cambia la unión directa por la cadena completa hasta ese cargo, sin otra llamada a la IA.
 - **SQL libre** comprueba el período: si la pregunta nombra uno solo («en octubre», «el año pasado») y la consulta no menciona ese año, se pide a la IA que la corrija con las fechas exactas.
 - **SQL libre** muestra la cifra o la fecha que decide un superlativo: «el producto más caro» trae también el precio.
 - **Responder** nunca presenta una sola fila de varias como si fuera el total: si la IA cita una cifra que solo aparece en la primera fila, se usa la plantilla local.
