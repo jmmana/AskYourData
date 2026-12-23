@@ -10,7 +10,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.datasources import get_request_cipher
-from app.db.models import Base, Datasource, User
+from app.db.models import Base, Datasource, Grant, User
 from app.db.session import get_session, make_engine
 from app.demo.seed import generar
 from app.engine.connections import classify_error, mask_url
@@ -89,6 +89,32 @@ def test_url_se_guarda_cifrada_y_se_devuelve_enmascarada(
         stored = session.scalars(select(Datasource)).one()
         assert b"s3cr3to" not in stored.url_encrypted
         assert decrypt(stored.url_encrypted, CIPHER) == SECRET_URL
+
+
+def test_quien_no_administra_ve_solo_sus_fuentes_y_sin_el_servidor(
+    client: TestClient, factory: sessionmaker[Session]
+) -> None:
+    mine = _create(client, dialect="postgres", url=SECRET_URL)
+    _create(client, name="Nómina")
+    with factory() as session:
+        user = User(email="u@b.co", password_hash="x", is_admin=False)
+        other = User(email="sin@b.co", password_hash="x", is_admin=False)
+        session.add_all([user, other])
+        session.flush()
+        source = uuid.UUID(str(mine["id"]))
+        session.add(Grant(user_id=user.id, datasource_id=source, role="r", attributes={}))
+        session.commit()
+        for row in (user, other):
+            session.refresh(row)
+        session.expunge_all()
+
+    app.dependency_overrides[get_current_user] = lambda: user
+    listed = client.get("/api/v1/datasources")
+    assert [(d["name"], d["url"]) for d in listed.json()] == [("Ventas", "***")]
+    assert "db.interna" not in listed.text and "Nómina" not in listed.text
+
+    app.dependency_overrides[get_current_user] = lambda: other
+    assert client.get("/api/v1/datasources").json() == []
 
 
 def test_lista_ordenada_por_nombre(client: TestClient) -> None:

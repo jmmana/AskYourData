@@ -10,6 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Seguridad
 
+- La lista de fuentes de datos muestra a cada persona solo aquellas en las que tiene permiso. Antes, cualquier usuario con sesión veía el nombre, el servidor y la base de todas (sin usuario ni contraseña). Sin acceso a ninguna, el chat explica qué hacer.
 - Al cerrar sesión y entrar con otra cuenta en la misma pestaña se descartan los datos ya cargados; antes podían verse un momento los de la cuenta anterior.
 
 ## [1.1.3] - 2026-12-22

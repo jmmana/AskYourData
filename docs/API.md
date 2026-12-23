@@ -41,7 +41,7 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/api/v1/datasources` | Lista (URL siempre enmascarada) |
+| `GET` | `/api/v1/datasources` | Lista (URL siempre enmascarada). Sin ser administrador, solo las fuentes con permiso y con `url` en `***` |
 | `POST` | `/api/v1/datasources` | Conecta una base. **Basta `url`**: `dialect` sale del motor de la URL (`postgresql`/`postgres` → `postgres`, `mysql`/`mariadb` → `mysql`, `mssql` → `tsql`, `oracle`, `snowflake`, `bigquery`, `sqlite`, con o sin `+driver`; otro motor: 422 `unknown_url_scheme` con la lista de los soportados) y `name`, del nombre de la base en la URL (en SQLite, el archivo sin extensión; si ya existe, `nombre (2)`). `postgres://` se guarda como `postgresql://`. Opcionales: `name`, `dialect`, `execute`, `max_rows`, `timeout_seconds`, `privacy`, `analysis` (interruptor del análisis tras la respuesta, apagado por defecto; ADR 0010). Al crearla lee el esquema y publica la versión 1 del modelo semántico ([modelo automático](MODELO_SEMANTICO.md#modelo-automático-al-conectar)): la respuesta trae `model_ready` y, si no se pudo, `model_error` («No se pudo leer el esquema de la base: …», sin URL ni credenciales). La fuente se crea aunque la base no responda |
 | `PATCH` | `/api/v1/datasources/{id}` | Actualiza; `url` solo se reemplaza si se envía (`postgres://` se guarda como `postgresql://`) |
 | `DELETE` | `/api/v1/datasources/{id}` | Elimina (409 `managed_by_config` si `managed_by = config`; igual en `PATCH`) |
