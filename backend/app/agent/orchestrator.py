@@ -67,7 +67,7 @@ from app.agent.events import (
     UsageData,
 )
 from app.agent.free_sql import RepairError, repair_sql
-from app.agent.hidden import hidden_term
+from app.agent.hidden import hidden_table_term, hidden_term
 from app.agent.hierarchy import climb, join_path
 from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
@@ -1043,9 +1043,13 @@ class Orchestrator:
             sql = real_division(self._climb(t.question, sql), SQLGLOT_DIALECT[self.dialect])
             t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
-            # El guardián ya rechaza el SQL que usa la columna oculta; el que no la usa respondería
-            # con otro dato.
-            term = hidden_term(t.question, self.model) if self.saved_plan is None else None
+            # El guardián ya rechaza el SQL que usa la columna o la tabla oculta; el que no la usa
+            # respondería con otro dato.
+            term = None
+            if self.saved_plan is None:
+                term = hidden_term(t.question, self.model) or hidden_table_term(
+                    t.question, self.model, self.role
+                )
             if guarded.allowed and term is not None:
                 t.run.status, t.last_plan = "rejected", None
                 yield _step("guard", "warning", _HIDDEN_STEP)

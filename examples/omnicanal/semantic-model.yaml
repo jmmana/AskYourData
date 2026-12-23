@@ -28,10 +28,9 @@ business_context: |
     * Catálogo: categorias se autorreferencia con padre_id y tiene 4 niveles
       (columna `nivel`: 1 = raíz, 4 = línea). Para agrupar o filtrar por un nivel usa `catalogo`.
     * Organización: empleados se autorreferencia con jefe_id (4 niveles).
-    * Compras: proveedores → ordenes_compra → orden_compra_detalle → productos.
+    * Logística: ciudades → sucursales → bodegas → inventario.
   - Un envío o una orden de compra llegó tarde si la fecha en que llegó es mayor
     que `fecha_prometida`; si no ha llegado, todavía no se puede saber.
-    * Logística: ciudades → sucursales → bodegas → inventario.
   - Cuando digan «la tienda de una ciudad» puede haber varias: pregunta cuál.
 
 settings:
