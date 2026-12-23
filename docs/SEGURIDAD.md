@@ -167,6 +167,17 @@ Cada turno guarda: usuario, rol, fuente, pregunta, plan, SQL candidato, SQL fina
 
 También queda **lo que se envió a la IA** en cada llamada del turno: las instrucciones, el modelo semántico (tablas, columnas, métricas y uniones) y la pregunta. Se ve en el detalle del turno, en «Enviado a la IA», y no va en la exportación. Se quita lo que viene de la base y se deja un aviso en su lugar: las filas y cifras del resultado, las respuestas anteriores de la conversación, los valores de ejemplo de las columnas y los mensajes de error, que pueden citar un valor. Lo que escribe la persona sí se guarda, igual que la pregunta. Si la IA devuelve un JSON inválido, el reintento automático no se registra aparte.
 
+### Cuánto tiempo se guarda
+
+**Todo, mientras nadie elija otra cosa.** Quien administra puede fijar un plazo en Auditoría → Retención, por separado:
+
+| Plazo | Qué pasa al cumplirse |
+|---|---|
+| Turnos (31 días o más) | El registro sale de la auditoría, con su valoración. La conversación no se borra |
+| Texto enviado a la IA (1 día o más) | Se quita solo ese texto; el turno sigue en la auditoría |
+
+El mínimo de 31 días existe porque los presupuestos mensuales suman el costo de los turnos del mes. Antes de guardar, la pantalla dice cuántos turnos se borran en ese momento. Después se revisa al arrancar la aplicación y una vez al día. El borrado no se puede deshacer: exporta antes lo que quieras conservar. Con SQLite el archivo no se achica, pero el espacio libre se reutiliza.
+
 ## Lo que AskYourData no garantiza
 
 - Que **la respuesta sea correcta**: garantiza que es segura y verificable. Por eso muestra el período, la tabla y el SQL, y por eso existe el set de evaluación.

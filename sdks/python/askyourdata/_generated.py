@@ -462,6 +462,13 @@ class EvalRunOut(BaseModel):
     status: Literal["running", "done", "error"]
 
 
+class ExpiredOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    prompts: int
+    turns: int
+
+
 class FieldOption(BaseModel):
     """Valor permitido (`select`) o alternativo (`url`) de un campo."""
 
@@ -834,6 +841,22 @@ class ReplyCreate(BaseModel):
     text: str
 
 
+class RetentionIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    audit_days: int | None
+    prompts_days: int | None
+
+
+class RetentionOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    audit_days: int | None
+    oldest: _dt.datetime | None
+    prompts_days: int | None
+    total: int
+
+
 class RoutingIn(BaseModel):
     """Tarea → id de proveedor, y cadena de respaldo en orden."""
 
@@ -981,7 +1004,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -1019,6 +1042,7 @@ __all__ = [
     "EvalProviderOut",
     "EvalRunCreate",
     "EvalRunOut",
+    "ExpiredOut",
     "FieldOption",
     "FilterApplied",
     "FilterIn",
@@ -1060,6 +1084,8 @@ __all__ = [
     "RatingIn",
     "Relationship",
     "ReplyCreate",
+    "RetentionIn",
+    "RetentionOut",
     "RoutingIn",
     "SavedQuestionIn",
     "SavedQuestionOut",
