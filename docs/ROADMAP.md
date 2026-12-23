@@ -34,11 +34,11 @@ Visión: respuesta en lenguaje natural, **análisis** anclado en cifras calculad
 | [#252](https://github.com/jmmana/AskYourData/issues/252) | Docs y SDKs · Contrato del evento de análisis | hecho |
 | [#253](https://github.com/jmmana/AskYourData/issues/253) | Frontend · Tipos, reducer y tarjeta de análisis | hecho |
 | [#254](https://github.com/jmmana/AskYourData/issues/254) | Frontend · Visor de código intercambiable y modal SQL | hecho |
-| [#255](https://github.com/jmmana/AskYourData/issues/255) | Frontend · Modal dentro del Shadow DOM del chat embebido y `showSql` | pendiente |
+| [#255](https://github.com/jmmana/AskYourData/issues/255) | Frontend · Modal dentro del Shadow DOM del chat embebido y `showSql` | hecho |
 | [#256](https://github.com/jmmana/AskYourData/issues/256) | Frontend · Exportar a XLSX | hecho |
 | [#257](https://github.com/jmmana/AskYourData/issues/257) | Frontend · Aviso de resultado truncado y descarga de resultados grandes | hecho |
 | [#258](https://github.com/jmmana/AskYourData/issues/258) | Frontend · Capa de gráficos intercambiable y nuevos tipos | hecho |
-| [#259](https://github.com/jmmana/AskYourData/issues/259) | Seguridad · Quién puede ver el SQL | pendiente |
+| [#259](https://github.com/jmmana/AskYourData/issues/259) | Seguridad · Quién puede ver el SQL | hecho |
 | [#260](https://github.com/jmmana/AskYourData/issues/260) | Frontend · Migrar a WarCodeView, WarLineChart y WarBarChart | hecho en la app; el embed sigue con recharts (WarUI#3884) |
 
 ### [#261](https://github.com/jmmana/AskYourData/issues/261) Demo ampliada: base de ejemplo con semilla y activación a elección
@@ -54,7 +54,7 @@ Decisión en el [ADR 0011](adr/0011-demo-ampliada-con-semilla.md). Guía de uso:
 | [#266](https://github.com/jmmana/AskYourData/issues/266) | IA · Evaluaciones grabadas del dataset nuevo | hecho |
 | [#267](https://github.com/jmmana/AskYourData/issues/267) | Backend · Arranque con elección de demo (API) | hecho |
 | [#268](https://github.com/jmmana/AskYourData/issues/268) | Frontend · Pantalla de primer uso | hecho |
-| [#269](https://github.com/jmmana/AskYourData/issues/269) | Docs · Guía de la demo, README, quick start y ROADMAP | en curso (este cambio; faltan las capturas nuevas y la imagen `v0.1.1`) |
+| [#269](https://github.com/jmmana/AskYourData/issues/269) | Docs · Guía de la demo, README, quick start y ROADMAP | hecho |
 
 ## Dependencias entre épicas
 
