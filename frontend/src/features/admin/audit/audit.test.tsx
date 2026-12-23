@@ -1,9 +1,11 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { App } from "@/app/App";
 import { setAccessToken } from "@/features/auth/api";
+import { AuditPage } from "./AuditPage";
 import type { AuditEntry } from "./api";
 
 const session = {
@@ -48,7 +50,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function stubApi() {
+function stubApi(shown: AuditEntry = entry) {
   const urls: string[] = [];
   const fetchMock = vi.fn(async (url: string) => {
     if (url.endsWith("/auth/me")) return json(session.user);
@@ -59,7 +61,7 @@ function stubApi() {
     }
     if (url.includes("/audit")) {
       urls.push(url);
-      return json({ items: [entry], total: 1, page: 1, page_size: 25 });
+      return json({ items: [shown], total: 1, page: 1, page_size: 25 });
     }
     if (url.includes("/datasources")) return json([{ id: "d1", name: "ventas" }]);
     return json([{ id: "k1", name: "CRM" }]);
@@ -82,15 +84,41 @@ afterEach(() => {
 });
 
 describe("auditoría", () => {
+  it.each([
+    ["write_request", "Pidió cambiar datos"],
+    ["hidden_data", "Pidió un dato oculto"],
+    ["out_of_scope", "Ajeno a los datos"],
+  ])("un turno %s sale rechazado y dice por qué", async (code, label) => {
+    stubApi({ ...entry, status: "rejected", error_code: code });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuditPage />
+      </QueryClientProvider>,
+    );
+    const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
+    expect(within(row).getByText("Rechazado")).toHaveAttribute("title", label);
+    await userEvent.click(within(row).getByRole("button", { name: /Ver detalle/ }));
+    expect(within(screen.getByRole("dialog")).getByText(label)).toBeInTheDocument();
+  });
+
+  it("un rechazo guardado antes como «ok» no sale como completado", async () => {
+    stubApi({ ...entry, plan: { intent: "out_of_scope" } });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuditPage />
+      </QueryClientProvider>,
+    );
+    const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
+    expect(within(row).getByText("Rechazado")).toBeInTheDocument();
+  });
+
   it("lista los turnos con usuario final, key, fuente y resultado", async () => {
     stubApi();
     renderPage();
 
     const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
     expect(within(row).getByText("cliente-9 (vía CRM)")).toBeInTheDocument();
-    expect(within(row).getByText("ventas")).toBeInTheDocument();
-    expect(within(row).getByText("Correcto")).toBeInTheDocument();
-    expect(within(row).getByText("US$ 0.0031")).toBeInTheDocument();
+    expect(within(row).getByText("Completado")).toBeInTheDocument();
     expect(screen.getByText(/1 turno · página 1 de 1/)).toBeInTheDocument();
   });
 
@@ -118,13 +146,19 @@ describe("auditoría", () => {
     await user.click(await screen.findByRole("button", { name: /Ver detalle/ }));
 
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("ventas")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "SQL" }));
     expect(within(dialog).getByText("SELECT SUM(total) FROM facturas")).toBeInTheDocument();
     expect(
       within(dialog).getByText("SELECT SUM(total) FROM facturas LIMIT 1000"),
     ).toBeInTheDocument();
+    expect(within(dialog).getByText(/facturas: sucursal_id IN \(1, 2\)/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Plan" }));
+    expect(within(dialog).getByText(/"metric": "ventas_netas"/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Uso de IA" }));
+    expect(within(dialog).getByText("US$ 0.0031")).toBeInTheDocument();
     expect(within(dialog).getByText("Versión del modelo semántico")).toBeInTheDocument();
     expect(within(dialog).getByText("3")).toBeInTheDocument();
-    expect(within(dialog).getByText(/facturas: sucursal_id IN \(1, 2\)/)).toBeInTheDocument();
   });
 
   it("exporta el CSV con los filtros vigentes", async () => {
