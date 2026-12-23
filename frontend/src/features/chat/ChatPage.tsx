@@ -168,8 +168,6 @@ export function ChatPage() {
   const questionBank =
     selectedSource !== "" && selectedSource === bankDatasourceId ? buildQuestionBank(locale) : [];
   const format: ResultFormat = {
-    locale: semanticContext.data?.format.locale,
-    currency: semanticContext.data?.format.currency,
     metricLabels: Object.fromEntries((metrics.data ?? []).map((m) => [m.name, m.label])),
   };
   const roles = semanticContext.data?.roles ?? [];

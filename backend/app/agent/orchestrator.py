@@ -1000,6 +1000,7 @@ class Orchestrator:
                 row_count=2,
                 truncated=False,
                 elapsed_ms=elapsed,
+                **self._figures(outcome.metric),
             )
         )
 
@@ -1241,10 +1242,21 @@ class Orchestrator:
                 row_count=len(result.rows),
                 truncated=truncated,
                 elapsed_ms=elapsed,
+                **self._figures(outcome.metric),
             )
         )
 
     # -- salidas
+
+    def _figures(self, metric: Metric | None) -> dict[str, Any]:
+        """Formato de las cifras de un resultado; la moneda, solo si la métrica es dinero."""
+        kind = metric.format if metric else None
+        settings = self.model.settings
+        return {
+            "format": kind,
+            "currency": settings.currency if kind == "currency" else None,
+            "locale": settings.locale,
+        }
 
     def _sql_event(
         self, t: _Turn, sql: str, period: PeriodRange | None, metric: str | None = None

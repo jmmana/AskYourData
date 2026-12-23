@@ -23,8 +23,8 @@ interface ResultViewProps {
   sql?: SqlData | null;
   /** Etiqueta de la métrica por nombre de columna, del modelo semántico. */
   metricLabels?: Record<string, string>;
+  /** Por defecto, el del modelo semántico, que llega con el resultado. */
   locale?: string;
-  currency?: string | null;
   /** Vista que pidió la persona en la pregunta (ver `requestedView`). */
   requestedView?: ViewKind | null;
 }
@@ -43,8 +43,7 @@ export function ResultView({
   result,
   sql,
   metricLabels = {},
-  locale = DEFAULT_LOCALE,
-  currency,
+  locale: chosenLocale,
   requestedView,
 }: ResultViewProps) {
   const { t } = useI18n();
@@ -59,7 +58,8 @@ export function ResultView({
     kind && shape.available.includes(kind) ? kind : null;
   const view =
     usable(chosen) ?? usable(result.preferred_view) ?? usable(requestedView) ?? shape.auto;
-  const options = { locale, currency };
+  const locale = chosenLocale ?? result.locale ?? DEFAULT_LOCALE;
+  const options = { locale, currency: result.currency, percent: result.format === "percent" };
 
   if (result.rows.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("chat.noRows")}</p>;
