@@ -1331,3 +1331,72 @@ def test_ventas_por_color_ofrece_los_desgloses(
         assert _of(events, "clarification")[0]["slot"] == "dimension"
     else:
         assert _of(events, "answer")[0]["text"] == "No hay datos de color."
+
+
+def test_que_dia_se_vendio_mas_ordena_dias_y_no_da_el_total(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    plan = {
+        **METRIC_PLAN,
+        "period_text": "2025",
+        "order": {"by": "ventas_netas", "direction": "desc"},
+        "limit": 1,
+    }
+    gateway = _gateway(plan, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Qué día de 2025 se vendió más?")
+
+    (row,) = _of(events, "result")[0]["rows"]
+    assert str(row[0]).startswith("2025-") and len(row) == 2
+
+
+def test_un_sql_que_filtra_el_cargo_sin_subir_lo_corrige_el_codigo(
+    session: Session, tmp_path: Path, query_executor: QueryExecutor
+) -> None:
+    yaml = importlib.import_module("yaml")
+    seed = importlib.import_module("app.demo.omnicanal_seed")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    base = tmp_path / "omnicanal.db"
+    seed.generar(base, seed=42, hasta=date(2026, 11, 25), facturas=1500)
+    where = "WHERE f.fecha >= '2025-01-01' AND f.fecha < '2026-01-01'"
+    direct = (
+        "SELECT e.nombre, SUM(f.total) AS v FROM facturas f JOIN empleados e "
+        f"ON f.empleado_id = e.id {where} AND e.cargo = 'Gerente regional' GROUP BY e.nombre"
+    )
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    gateway = _gateway({"intent": "sql", "sql": direct}, "Listo.")
+    role = omni.security.default_role
+    assert role is not None
+    orchestrator = _orchestrator(
+        session, omni, datasource, gateway, f"sqlite:///{base}", query_executor, role=role
+    )
+
+    events = _turn(orchestrator, conversation, "Ventas del año pasado por gerente regional")
+
+    assert "error" not in _types(events)
+    assert _of(events, "result")[0]["row_count"] > 1
+
+
+def test_un_filtro_que_contradice_la_metrica_se_rehace(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    pending = [{"field": "facturas.estado", "op": "=", "value": "PENDIENTE"}]
+    sql = (
+        "SELECT SUM(total) AS v FROM facturas WHERE estado = 'PENDIENTE' "
+        "AND fecha >= '2026-01-01' AND fecha < '2027-01-01'"
+    )
+    plan = {**METRIC_PLAN, "period_text": "este año", "filters": pending}
+    gateway = _gateway(plan, {"intent": "sql", "sql": sql}, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Cuánto hay en facturas pendientes este año?")
+
+    assert "error" not in _types(events)
+    assert _of(events, "result")[0]["rows"][0][0] > 0

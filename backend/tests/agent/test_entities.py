@@ -155,9 +155,50 @@ def test_otros_filtros_pasan_sin_buscar(model: SemanticModel) -> None:
 
     filters = (
         PlanFilter("facturas.total", ">", 100),
-        PlanFilter("sucursales.ciudad", "in", ["Cali"]),
+        PlanFilter("sucursales.ciudad", "!=", "Cali"),
+        PlanFilter("facturas.id", "in", [1, 2]),
     )
     assert resolve_filters(model, filters, never) == filters
+
+
+def test_una_lista_con_nombres_incompletos_usa_los_reales(
+    model: SemanticModel, runner: Any
+) -> None:
+    item = PlanFilter("sucursales.nombre", "in", ["Chipichape", "barranquilla buenavista"])
+
+    (resolved,) = resolve_filters(model, [item], runner)
+
+    assert resolved.value == ["Cali Chipichape", "Barranquilla Buenavista"]
+
+
+def test_en_una_lista_solo_se_pregunta_por_el_texto_dudoso(
+    model: SemanticModel, runner: Any
+) -> None:
+    item = PlanFilter("sucursales.nombre", "in", ["Chipichape", "Bogotá"])
+    with pytest.raises(EntityQuestion) as caught:
+        resolve_filters(model, [item], runner)
+    asked = caught.value.question
+    assert asked.options == [*BOGOTA, ALL_OPTION]
+
+    plan = Plan.model_validate(
+        {
+            "intent": "metric",
+            "metric": "ventas_netas",
+            "filters": [{"field": item.field, "op": "in", "value": item.value}],
+        }
+    )
+    pending = Pending(asked.slot, tuple(asked.options))
+    one = apply_reply(plan, pending, "Bogotá Titán", model, CONFIG, NOW)
+    every = apply_reply(plan, pending, "todas", model, CONFIG, NOW)
+
+    assert one is not None and one.filters[0].value == ["Chipichape", "Bogotá Titán"]
+    assert every is not None and every.filters[0].value == ["Chipichape", *BOGOTA]
+
+
+def test_en_una_lista_un_texto_que_no_existe_se_pregunta(model: SemanticModel, runner: Any) -> None:
+    item = PlanFilter("sucursales.ciudad", "in", ["Cali", "zzzzzz"])
+    with pytest.raises(EntityQuestion, match="zzzzzz"):
+        resolve_filters(model, [item], runner)
 
 
 # --------------------------------------------------------------------------- respuesta
@@ -309,6 +350,64 @@ def test_la_tienda_de_una_ciudad_pregunta_aunque_la_ia_filtre_por_ciudad(
     second = list(orchestrator.run(conversation, "Bogotá Titán"))
     sql = [e.payload() for e in second if e.type == "sql"][0]["sql"]
     assert "Bogotá Titán" in sql and "ciudad" not in sql
+
+
+@pytest.mark.parametrize("op", ["=", "contains"])
+def test_la_tienda_de_una_ciudad_pregunta_si_la_ia_ya_filtro_por_tienda(
+    session: Session,
+    model: SemanticModel,
+    datasource: Datasource,
+    demo_url: str,
+    query_executor: QueryExecutor,
+    op: str,
+) -> None:
+    plan = {
+        "intent": "metric",
+        "metric": "ventas_netas",
+        "period_text": "este mes",
+        "filters": [{"field": "sucursales.nombre", "op": op, "value": "Bogotá"}],
+    }
+    orchestrator, conversation = _orchestrator(
+        session, model, datasource, demo_url, query_executor, [plan, "Listo."]
+    )
+
+    first = list(orchestrator.run(conversation, "Ventas de la tienda de Bogotá este mes"))
+    second = list(orchestrator.run(conversation, "Bogotá Titán"))
+
+    assert "clarification" in [e.type for e in first]
+    assert "result" in [e.type for e in second]
+
+
+def test_ciudad_y_tienda_a_la_vez_no_vuelven_a_preguntar(
+    session: Session, datasource: Datasource, tmp_path: Path, query_executor: QueryExecutor
+) -> None:
+    """En omnicanal la ciudad es otra tabla: los dos filtros acababan siendo el mismo."""
+    yaml = importlib.import_module("yaml")
+    seed = importlib.import_module("app.demo.omnicanal_seed")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    base = tmp_path / "omnicanal.db"
+    seed.generar(base, seed=42, hasta=date(2026, 11, 25), facturas=1500)
+    plan = {
+        "intent": "metric",
+        "metric": "ventas_netas",
+        "period_text": "este año",
+        "filters": [
+            {"field": "ciudades.nombre", "op": "=", "value": "Medellín"},
+            {"field": "sucursales.nombre", "op": "contains", "value": "Medellín"},
+        ],
+    }
+    orchestrator, conversation = _orchestrator(
+        session, omni, datasource, f"sqlite:///{base}", query_executor, [plan, "Listo."]
+    )
+    orchestrator.role = omni.security.default_role
+
+    first = list(orchestrator.run(conversation, "Ventas de la tienda de Medellín este año"))
+    second = list(orchestrator.run(conversation, "Medellín Tienda 1"))
+
+    assert "clarification" in [e.type for e in first]
+    assert "clarification" not in [e.type for e in second]
+    assert "result" in [e.type for e in second]
 
 
 def test_un_solo_local_con_el_nombre_de_la_tabla() -> None:
