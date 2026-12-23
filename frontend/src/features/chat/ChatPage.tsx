@@ -326,6 +326,15 @@ export function ChatPage() {
   if (isAdmin && datasources.isSuccess && sources.length === 0) {
     return <DemoOnboarding onLoaded={setDatasourceId} />;
   }
+  if (!isAdmin && datasources.isSuccess && sources.length === 0) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+        <Database className="size-10 text-muted-foreground" aria-hidden />
+        <h1 className="font-medium">{t("chat.noAccess")}</h1>
+        <p className="text-sm text-muted-foreground">{t("chat.noAccessDesc")}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="-m-4 flex h-[calc(100dvh-4rem)] min-h-0 md:-m-6 md:h-dvh">

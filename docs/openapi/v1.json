@@ -1637,7 +1637,7 @@
             "type": "integer"
           },
           "url": {
-            "description": "URL con usuario y contraseña ocultos",
+            "description": "URL con usuario y contraseña ocultos; `***` para quien no administra",
             "title": "Url",
             "type": "string"
           }
@@ -1738,7 +1738,7 @@
             "type": "integer"
           },
           "url": {
-            "description": "URL con usuario y contraseña ocultos",
+            "description": "URL con usuario y contraseña ocultos; `***` para quien no administra",
             "title": "Url",
             "type": "string"
           }
@@ -5799,7 +5799,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Lista de fuentes de datos (URL enmascarada)",
+        "summary": "Fuentes que el usuario puede consultar (URL enmascarada)",
         "tags": [
           "fuentes de datos"
         ]
