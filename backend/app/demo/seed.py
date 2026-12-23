@@ -592,7 +592,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--dataset",
         choices=["ventas", "omnicanal"],
         default="ventas",
-        help="«ventas» (7 tablas, por defecto) o «omnicanal» (18 tablas, ADR 0011)",
+        help="«ventas» (7 tablas, por defecto) o «omnicanal» (26 tablas, ADR 0011)",
     )
     parser.add_argument("--out", type=Path, required=True, help="Ruta del archivo SQLite")
     parser.add_argument("--seed", type=int, default=42, help="Semilla (por defecto 42)")

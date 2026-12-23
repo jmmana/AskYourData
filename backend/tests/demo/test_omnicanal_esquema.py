@@ -14,10 +14,10 @@ def conn() -> Iterator[sqlite3.Connection]:
     c.close()
 
 
-def test_tiene_18_tablas(conn: sqlite3.Connection) -> None:
+def test_tiene_26_tablas(conn: sqlite3.Connection) -> None:
     filas = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     assert sorted(f[0] for f in filas) == sorted(TABLAS)
-    assert len(TABLAS) == 18
+    assert len(TABLAS) == 26
 
 
 def test_llaves_foraneas_apuntan_a_tablas_existentes(conn: sqlite3.Connection) -> None:
