@@ -746,6 +746,28 @@ def test_metrica_inventada_que_se_reintenta_como_sql_responde_con_datos(
     assert run.origin == "llm" and run.status == "ok"
 
 
+def test_ordenar_por_una_cifra_que_no_esta_en_el_plan_se_corrige_con_un_reintento(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    bad = {**METRIC_PLAN, "order": {"by": "costo", "direction": "desc"}}
+    sql_plan = {
+        "intent": "sql",
+        "sql": "SELECT canal, COUNT(*) AS facturas, SUM(total) AS costo FROM facturas "
+        "GROUP BY canal ORDER BY costo DESC",
+        "reasoning": "Cuento y sumo por canal.",
+    }
+    gateway = _gateway(bad, sql_plan, "Estos son los canales.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "Facturas y total por canal, ordena por costo")
+
+    assert "error" not in _types(events) and "result" in _types(events)
+    steps = [(e.data.id, e.data.status) for e in events if isinstance(e.data, Step)]
+    assert ("replan", "warning") in steps
+
+
 def test_llegar_al_maximo_de_filas_avisa_que_es_el_limite_de_la_fuente(
     session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
 ) -> None:
