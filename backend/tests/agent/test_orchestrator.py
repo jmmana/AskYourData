@@ -10,7 +10,7 @@ import pytest
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.agent.answer import escape_data as _escape_data
@@ -546,6 +546,46 @@ def test_si_el_turno_no_puede_empezar_emite_error_y_cierra(
     assert _of(events, "turn.started")[0]["conversation_id"] == str(conversation.id)
     assert _of(events, "error")[0]["code"] == "internal_error"
     assert _of(events, "step")[0]["status"] == "error"
+
+
+def test_un_turno_en_curso_no_bloquea_a_los_demas(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    first, second = _conversation(session, datasource), _conversation(session, datasource)
+    slow = _orchestrator(
+        session, model, datasource, _gateway(METRIC_PLAN, "Uno."), demo_url, query_executor
+    ).run(first, "¿Cuánto vendí este mes?")
+    next(slow)  # empezó y sigue abierto, como cuando espera a la IA
+
+    with Session(session.get_bind(), expire_on_commit=False) as other:
+        other.execute(text("PRAGMA busy_timeout=0"))
+        gateway = _gateway(METRIC_PLAN, "Dos.")
+        orchestrator = _orchestrator(other, model, datasource, gateway, demo_url, query_executor)
+        conversation = other.get(Conversation, second.id)
+        assert conversation is not None
+        _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
+    list(slow)
+
+    messages = session.scalars(select(Message).order_by(Message.created_at)).all()
+    for conversation_id, answer in ((first.id, "Uno."), (second.id, "Dos.")):
+        thread = [m for m in messages if m.conversation_id == conversation_id]
+        assert [m.role for m in thread] == ["user", "assistant"]
+        assert thread[1].content.startswith(answer)
+
+
+def test_el_sql_libre_no_pierde_los_decimales_de_una_proporcion(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session)
+    conversation = _conversation(session, datasource)
+    sql = "SELECT COUNT(DISTINCT cliente_id) / COUNT(*) AS parte FROM facturas"
+    gateway = _gateway({"intent": "sql", "sql": sql}, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    events = _turn(orchestrator, conversation, "¿Qué parte de las facturas es de clientes únicos?")
+
+    assert 0 < _of(events, "result")[0]["rows"][0][0] < 1
 
 
 def test_los_datos_no_pueden_cerrar_el_delimitador_del_resultado() -> None:
