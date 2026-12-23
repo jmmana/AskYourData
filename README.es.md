@@ -34,7 +34,7 @@ AskYourData es un chat de IA que **razona tu pregunta, te pide lo que falta y es
 </div>
 
 > [!NOTE]
-> **La v1.1.3 está publicada; los SDKs están en beta.** La app es usable de punta a punta ([Estado del proyecto](#estado-del-proyecto)). Los tres SDKs salieron por primera vez el 2026-12-10 como `0.1.0b1` / `0.1.0-beta.1`; los registros muestran la última beta. No hay imagen de Docker publicada: clona el repositorio y Compose la construye.
+> **La v1.2.0 está publicada; los SDKs están en beta.** La app es usable de punta a punta ([Estado del proyecto](#estado-del-proyecto)). Los tres SDKs salieron por primera vez el 2026-12-10 como `0.1.0b1` / `0.1.0-beta.1`; los registros muestran la última beta. No hay imagen de Docker publicada: clona el repositorio y Compose la construye.
 
 ## Por qué existe
 
@@ -69,7 +69,7 @@ curl -s http://localhost:8080/api/v1/health
 ```
 
 ```json
-{"status":"ok","version":"1.1.3"}
+{"status":"ok","version":"1.2.0"}
 ```
 
 Abre <http://localhost:8080> e inicia sesión con ese correo y esa clave. La primera vez, como administrador, verás **«¿Cargar datos de ejemplo?»**: elige **Ventas (demo)** (7 tablas) o **Comercio omnicanal (demo)** (18 tablas) y pulsa cargar. Tarda unos segundos, no usa internet (los datos ficticios se generan en tu servidor) y crea la fuente con su modelo semántico y sus roles. ¿Prefieres un script o un despliegue sin intervención? Usa `POST /api/v1/demos/omnicanal` o fija `ASKYOURDATA_DEMO=true|ventas|omnicanal` en `.env` (vacío = sin demo). Para responder necesita un proveedor de IA: añade uno en **Proveedores** (Claude, ChatGPT, Gemini, Ollama…) y pregunta *«¿Cuánto vendí?»*; el agente pide el período y respondes *«Este mes»*. Los SDKs no incluyen la demo: vive en la imagen del servidor. Más en la [guía de la demo](docs/DEMO.md).
@@ -134,7 +134,7 @@ El texto exacto y las fechas cambian con el modelo y con el día.
 | 📝 | **Respuestas ricas**: análisis escrito con cifras verificadas contra los datos (apagado por defecto, `datasource.analysis`), tabla descargable (CSV, XLSX) y visor de SQL | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (análisis apagado por defecto) |
 | 👁️ | **Quién puede ver el SQL** se decide por rol y se impone en el backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | estable |
 | 🧰 | **SDKs** de Python, TypeScript y .NET: chat, streaming SSE tipado, tokens de sesión del chat embebido | [`sdks/`](sdks/README.md) | experimental (beta) |
-| 🗺️ | **Diagramas del modelo, notas y comentarios**: la IA lee las notas en cada pregunta; los comentarios son entre personas | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | en `main`; saldrá en la próxima versión |
+| 🗺️ | **Diagramas del modelo, notas y comentarios**: la IA lee las notas en cada pregunta; los comentarios son entre personas | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | nuevo en 1.2.0 |
 
 *Estable* significa publicado en la [v1.0.0](https://github.com/jmmana/AskYourData/releases/tag/v1.0.0) y cubierto por pruebas en CI. *Experimental* significa beta o en construcción; espera cambios.
 
@@ -337,7 +337,7 @@ Por ahora el paquete de Python necesita `"httpx<1"`: el `--pre` de pip también 
 
 ## Estado del proyecto
 
-AskYourData está en **desarrollo activo**. La [v1.1.3](https://github.com/jmmana/AskYourData/releases/tag/v1.1.3) ya está publicada y el flujo principal funciona de punta a punta: inicio de sesión, carga de una demo a elección (Ventas o el comercio omnicanal de 18 tablas), proveedor de IA (incluido Ollama local), chat con respuesta en streaming, modelo semántico con roles, auditoría y métricas. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
+AskYourData está en **desarrollo activo**. La [v1.2.0](https://github.com/jmmana/AskYourData/releases/tag/v1.2.0) ya está publicada y el flujo principal funciona de punta a punta: inicio de sesión, carga de una demo a elección (Ventas o el comercio omnicanal de 18 tablas), proveedor de IA (incluido Ollama local), chat con respuesta en streaming, modelo semántico con roles, auditoría y métricas. Cada tarea es un issue con objetivo, criterios de aceptación verificables, archivos y tamaño.
 
 | Hito | Qué entrega | Estado |
 |---|---|---|
