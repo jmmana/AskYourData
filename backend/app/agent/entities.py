@@ -183,7 +183,11 @@ def single_entity_field(
             _names_one(question, term, item.value) for term in _nouns(model, field, column.synonyms)
         )
         if named and find_matches(field, item.value, run):
-            return field
+            # Si el valor es solo parte de los de su columna («Bogotá» en «Bogotá Andino»), el
+            # filtro ya va por tienda: moverlo a la ciudad las sumaría todas sin preguntar.
+            own = find_matches(item.field, item.value, run)
+            whole = any(normalize(value) == normalize(item.value) for value in own)
+            return None if own and not whole else field
     return None
 
 

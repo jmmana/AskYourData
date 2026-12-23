@@ -352,29 +352,60 @@ def test_la_tienda_de_una_ciudad_pregunta_aunque_la_ia_filtre_por_ciudad(
     assert "Bogotá Titán" in sql and "ciudad" not in sql
 
 
-def test_ciudad_y_tienda_a_la_vez_no_vuelven_a_preguntar(
+@pytest.mark.parametrize("op", ["=", "contains"])
+def test_la_tienda_de_una_ciudad_pregunta_si_la_ia_ya_filtro_por_tienda(
     session: Session,
     model: SemanticModel,
     datasource: Datasource,
     demo_url: str,
     query_executor: QueryExecutor,
+    op: str,
 ) -> None:
     plan = {
         "intent": "metric",
         "metric": "ventas_netas",
         "period_text": "este mes",
-        "filters": [
-            {"field": "sucursales.ciudad", "op": "=", "value": "Bogotá"},
-            {"field": "sucursales.nombre", "op": "contains", "value": "Bogotá"},
-        ],
+        "filters": [{"field": "sucursales.nombre", "op": op, "value": "Bogotá"}],
     }
     orchestrator, conversation = _orchestrator(
         session, model, datasource, demo_url, query_executor, [plan, "Listo."]
     )
 
-    list(orchestrator.run(conversation, "Ventas de la tienda de Bogotá este mes"))
+    first = list(orchestrator.run(conversation, "Ventas de la tienda de Bogotá este mes"))
     second = list(orchestrator.run(conversation, "Bogotá Titán"))
 
+    assert "clarification" in [e.type for e in first]
+    assert "result" in [e.type for e in second]
+
+
+def test_ciudad_y_tienda_a_la_vez_no_vuelven_a_preguntar(
+    session: Session, datasource: Datasource, tmp_path: Path, query_executor: QueryExecutor
+) -> None:
+    """En omnicanal la ciudad es otra tabla: los dos filtros acababan siendo el mismo."""
+    yaml = importlib.import_module("yaml")
+    seed = importlib.import_module("app.demo.omnicanal_seed")
+    path = EXAMPLE.parents[1] / "omnicanal" / "semantic-model.yaml"
+    omni = parse_semantic_model(yaml.safe_load(path.read_text()))
+    base = tmp_path / "omnicanal.db"
+    seed.generar(base, seed=42, hasta=date(2026, 11, 25), facturas=1500)
+    plan = {
+        "intent": "metric",
+        "metric": "ventas_netas",
+        "period_text": "este año",
+        "filters": [
+            {"field": "ciudades.nombre", "op": "=", "value": "Medellín"},
+            {"field": "sucursales.nombre", "op": "contains", "value": "Medellín"},
+        ],
+    }
+    orchestrator, conversation = _orchestrator(
+        session, omni, datasource, f"sqlite:///{base}", query_executor, [plan, "Listo."]
+    )
+    orchestrator.role = omni.security.default_role
+
+    first = list(orchestrator.run(conversation, "Ventas de la tienda de Medellín este año"))
+    second = list(orchestrator.run(conversation, "Medellín Tienda 1"))
+
+    assert "clarification" in [e.type for e in first]
     assert "clarification" not in [e.type for e in second]
     assert "result" in [e.type for e in second]
 

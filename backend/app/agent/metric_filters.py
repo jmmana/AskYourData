@@ -34,7 +34,8 @@ def contradiction(metric: Metric, filters: Sequence[PlanFilter]) -> str | None:
         if any(normalize(str(value)) != normalize(own) for value in wanted):
             return (
                 f"La métrica «{metric.name}» solo cuenta {item.field} = '{own}', así que no "
-                f"se puede filtrar por {', '.join(str(v) for v in wanted)}. Usa una métrica que lo mida o "
+                f"se puede filtrar por {', '.join(str(v) for v in wanted)}. "
+                "Usa una métrica que lo mida o "
                 '`intent = "sql"` con el filtro pedido y sin el de la métrica'
             )
     return None
