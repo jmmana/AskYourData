@@ -95,9 +95,10 @@ describe("auditoría", () => {
         <AuditPage />
       </QueryClientProvider>,
     );
-    const row = (await screen.findByText(label)).closest("tr")!;
-    expect(within(row).getByText("Rechazado")).toBeInTheDocument();
-    expect(within(row).queryByText("Completado")).toBeNull();
+    const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
+    expect(within(row).getByText("Rechazado")).toHaveAttribute("title", label);
+    await userEvent.click(within(row).getByRole("button", { name: /Ver detalle/ }));
+    expect(within(screen.getByRole("dialog")).getByText(label)).toBeInTheDocument();
   });
 
   it("un rechazo guardado antes como «ok» no sale como completado", async () => {
@@ -117,9 +118,7 @@ describe("auditoría", () => {
 
     const row = (await screen.findByText("¿Cuánto vendí este mes?")).closest("tr")!;
     expect(within(row).getByText("cliente-9 (vía CRM)")).toBeInTheDocument();
-    expect(within(row).getByText("ventas")).toBeInTheDocument();
     expect(within(row).getByText("Completado")).toBeInTheDocument();
-    expect(within(row).getByText("US$ 0.0031")).toBeInTheDocument();
     expect(screen.getByText(/1 turno · página 1 de 1/)).toBeInTheDocument();
   });
 
@@ -147,13 +146,19 @@ describe("auditoría", () => {
     await user.click(await screen.findByRole("button", { name: /Ver detalle/ }));
 
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("ventas")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "SQL" }));
     expect(within(dialog).getByText("SELECT SUM(total) FROM facturas")).toBeInTheDocument();
     expect(
       within(dialog).getByText("SELECT SUM(total) FROM facturas LIMIT 1000"),
     ).toBeInTheDocument();
+    expect(within(dialog).getByText(/facturas: sucursal_id IN \(1, 2\)/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Plan" }));
+    expect(within(dialog).getByText(/"metric": "ventas_netas"/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Uso de IA" }));
+    expect(within(dialog).getByText("US$ 0.0031")).toBeInTheDocument();
     expect(within(dialog).getByText("Versión del modelo semántico")).toBeInTheDocument();
     expect(within(dialog).getByText("3")).toBeInTheDocument();
-    expect(within(dialog).getByText(/facturas: sucursal_id IN \(1, 2\)/)).toBeInTheDocument();
   });
 
   it("exporta el CSV con los filtros vigentes", async () => {
