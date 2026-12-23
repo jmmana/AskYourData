@@ -197,6 +197,7 @@ class CommentCreate(BaseModel):
 class CommentOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    author: str | None
     created_at: _dt.datetime
     created_by: str | None
     datasource_id: str
@@ -866,6 +867,7 @@ class TestResult(BaseModel):
 class ThreadOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    author: str | None
     created_at: _dt.datetime
     created_by: str | None
     datasource_id: str

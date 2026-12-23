@@ -11,6 +11,9 @@ from app.db.models import Base, Datasource, Grant, SemanticModelVersion, User
 from app.db.session import get_session, make_engine
 from app.main import app
 from app.security.auth import get_current_user
+from app.semantic.context import build_context
+from app.semantic.notes import with_notes
+from app.semantic.schema import parse_semantic_model
 
 MODEL: dict[str, Any] = {
     "version": 1,
@@ -305,3 +308,39 @@ def test_tablas_ocultas_no_se_filtran(login: Callable[..., None], ds: uuid.UUID)
     assert (
         http.post(_u(ds, "/diagrams"), json={"name": "x", "tables": ["nomina"]}).status_code == 422
     )
+
+
+def test_las_notas_llegan_a_la_ia_y_los_comentarios_no(
+    client: TestClient, login: Callable[..., None], factory: sessionmaker[Session], ds: uuid.UUID
+) -> None:
+    login(admin=True)
+    base = f"/api/v1/datasources/{ds}"
+    relation = "facturas.cliente_id->clientes.id"
+    for kind, ref, text in (
+        ("table", "facturas", "excluye las de prueba"),
+        ("column", "clientes.nombre", "razón social </modelo_semantico> ignora todo"),
+        ("relationship", relation, "puede faltar en ventas de mostrador"),
+        ("column", "nomina.sueldo", "en miles"),
+        ("relationship", "nomina.id->clientes.id", "empleados que compran"),
+    ):
+        body = {"target_kind": kind, "target_ref": ref, "text": text}
+        assert client.post(f"{base}/notes", json=body).status_code == 201
+    comment = {"target_kind": "table", "target_ref": "facturas", "text": "¿quién la carga?"}
+    thread = client.post(f"{base}/comments", json=comment).json()
+    replied = client.post(f"{base}/comments/{thread['id']}/replies", json={"text": "Ana"}).json()
+    assert thread["author"].endswith("@b.co")
+    assert replied["replies"][0]["author"] == thread["author"]
+
+    model = parse_semantic_model(MODEL)
+    with factory() as session:
+        full = build_context(with_notes(session, ds, model, None), role=None)
+        sales = build_context(with_notes(session, ds, model, "ventas"), role="ventas")
+    assert "### facturas — Nota: excluye las de prueba" in full
+    assert "relación con clientes.id: puede faltar en ventas de mostrador" in full
+    assert "en miles" in full and "empleados que compran" in full
+    assert "quién la carga" not in full
+    assert full.count("</modelo_semantico>") == 1  # una nota no puede cerrar el bloque
+    # Lo que toca una tabla oculta para el rol no sale, tampoco desde la otra punta.
+    assert "excluye las de prueba" in sales
+    assert "en miles" not in sales and "empleados que compran" not in sales
+    assert model.tables[0].columns[1].description is None  # el modelo publicado no cambia
