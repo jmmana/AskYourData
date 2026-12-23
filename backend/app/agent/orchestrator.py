@@ -40,6 +40,7 @@ from app.agent.clarify import (
     should_assume_default,
     trailing_clarifications,
 )
+from app.agent.counts import count_distinct
 from app.agent.dimensions import (
     level_as_filter,
     missing_breakdown,
@@ -1110,7 +1111,9 @@ class Orchestrator:
         period_repaired = repaired
         while True:
             yield _step("guard", "running")
-            sql = real_division(self._climb(t.question, sql), SQLGLOT_DIALECT[self.dialect])
+            dialect = SQLGLOT_DIALECT[self.dialect]
+            sql = real_division(self._climb(t.question, sql), dialect)
+            sql = count_distinct(sql, self.model, t.question, dialect)
             t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             # El guardián ya rechaza el SQL que usa la columna o la tabla oculta; el que no la usa
