@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-23
+
+Una demo más grande, una auditoría que muestra qué se envió a la IA y menos respuestas equivocadas. Con `gemma4:31b`, la demo omnicanal de 26 tablas acierta 99 de 102 preguntas en una corrida. Al actualizar se aplica una migración de la base de la aplicación (`0017`); haz antes una copia de seguridad.
+
 ### Añadido
 
 - La demo «Comercio omnicanal» pasa de 18 a 26 tablas y de 16 a 24 métricas: órdenes de compra, envíos, garantías, casos de soporte, encuestas y gastos. Las empresas ahora también compran en tienda y en línea. Si ya la tenías cargada, elimina su fuente y cárgala otra vez para ver las tablas nuevas.

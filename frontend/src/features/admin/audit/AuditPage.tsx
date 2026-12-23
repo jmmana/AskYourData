@@ -68,7 +68,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Los rechazos de antes de la 1.2.1 se guardaron como `ok`, sin motivo; su plan sí lo dice. */
+/** Los rechazos de antes de la 1.3.0 se guardaron como `ok`, sin motivo; su plan sí lo dice. */
 const shownStatus = (entry: AuditEntry): AuditStatus =>
   entry.status === "ok" && entry.plan?.intent === "out_of_scope" ? "rejected" : entry.status;
 
