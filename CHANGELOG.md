@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Corregido
+
+- Una lista con nombres incompletos («Chipichape y Buenavista») usa los nombres reales; antes esas tiendas quedaban fuera del total sin avisar. Si un nombre es dudoso, se pregunta solo por ese.
+- «¿Qué día de 2025 se vendió más?» ya no responde a veces con el total del año.
+- «Ventas por gerente regional» también se corrige cuando la IA propone de entrada una consulta a la medida que no sube por la jerarquía. Lo corrige el programa, sin usar IA.
+- «Facturas pendientes» ya no se calcula con una métrica que solo cuenta las pagadas, que daba un total vacío.
+- «La tienda de Bogotá» pregunta siempre cuál. Si la IA ya filtraba por tienda, sumaba todas las de la ciudad sin avisar.
+- Tras elegir una tienda, el agente ya no vuelve a preguntar cuál si la IA había filtrado también por la ciudad.
+
 ## [1.1.2] - 2026-12-22
 
 Más aciertos en las consultas a la medida. Con `gemma4:31b`, la demo «Ventas» acierta 142 de 143 preguntas en dos corridas (99,3 %; la 1.1.1, 139 y 139). La omnicanal, 89 y 88 de 90 (98,9 % y 97,8 %; la 1.1.1, 88 y 86).

@@ -18,6 +18,7 @@ se vuelve a filtrar aquí con `normalize`.
 import difflib
 import re
 from collections.abc import Callable, Sequence
+from typing import Any
 
 from app.agent.clarify import ALL_OPTION, ENTITY_SLOT_PREFIX, Question
 from app.agent.dimensions import tokens
@@ -182,7 +183,11 @@ def single_entity_field(
             _names_one(question, term, item.value) for term in _nouns(model, field, column.synonyms)
         )
         if named and find_matches(field, item.value, run):
-            return field
+            # Si el valor es solo parte de los de su columna («Bogotá» en «Bogotá Andino»), el
+            # filtro ya va por tienda: moverlo a la ciudad las sumaría todas sin preguntar.
+            own = find_matches(item.field, item.value, run)
+            whole = any(normalize(value) == normalize(item.value) for value in own)
+            return None if own and not whole else field
     return None
 
 
@@ -195,13 +200,46 @@ def _no_match(label: str, term: str, similar: Sequence[str], field: str) -> Ques
     return Question(f"No encontré «{term}» en {label}. ¿Con qué valor quieres filtrar?", [], slot)
 
 
+def _several(label: str, term: str, matches: Sequence[str], field: str) -> Question:
+    text = f"«{term}» coincide con {len(matches)} valores de {label}. ¿Cuál quieres?"
+    return Question(text, [*matches, ALL_OPTION], f"{ENTITY_SLOT_PREFIX}{field}")
+
+
+def _label(column: Column) -> str:
+    return (column.synonyms[0] if column.synonyms else column.name).lower()
+
+
+def _resolve_list(field: str, values: Sequence[Any], label: str, run: Runner) -> PlanFilter:
+    """Cada texto de una lista («Chipichape y Buenavista») con su valor real.
+
+    Un `IN` con un nombre incompleto no falla: deja esa tienda fuera del total sin avisar.
+    """
+    if len(values) > SEARCH_LIMIT:  # cada texto es una consulta
+        return PlanFilter(field, "in", list(values))
+    real: dict[Any, None] = {}
+    for value in values:
+        term = value.strip() if isinstance(value, str) else ""
+        if not term:
+            real[value] = None
+            continue
+        matches = find_matches(field, term, run)
+        exact = [m for m in matches if normalize(m) == normalize(term)]
+        found = exact if len(exact) == 1 else matches
+        if len(found) > 1:
+            raise EntityQuestion(_several(label, term, found, field))
+        if not found:
+            raise EntityQuestion(_no_match(label, term, similar_values(field, term, run), field))
+        real[found[0]] = None
+    return PlanFilter(field, "in", list(real))
+
+
 def resolve_filters(
     model: SemanticModel,
     filters: Sequence[PlanFilter],
     run: Runner,
     dimensions: Sequence[str] = (),
 ) -> tuple[PlanFilter, ...]:
-    """Reemplaza el texto de los filtros `=` y `contains` sobre dimensiones por valores reales.
+    """Reemplaza el texto de los filtros de igualdad, `contains` e `in` por valores reales.
 
     Espera filtros ya verificados (`field` es `tabla.columna`). Lanza `EntityQuestion` si hay que
     preguntar. Los demás filtros pasan sin cambios. `dimensions` son las otras columnas donde se
@@ -211,10 +249,13 @@ def resolve_filters(
     for item in filters:
         term = item.value.strip() if isinstance(item.value, str) else ""
         column = text_column(model, item.field)
+        if item.op == "in" and isinstance(item.value, list) and column is not None:
+            resolved.append(_resolve_list(item.field, item.value, _label(column), run))
+            continue
         if item.op not in ("=", "contains") or not term or column is None:
             resolved.append(item)
             continue
-        label = (column.synonyms[0] if column.synonyms else column.name).lower()
+        label = _label(column)
         matches = find_matches(item.field, term, run)
         if item.op == "=":
             exact = [m for m in matches if normalize(m) == normalize(term)]
@@ -222,9 +263,7 @@ def resolve_filters(
         if len(matches) == 1:
             resolved.append(PlanFilter(item.field, "=", matches[0]))
         elif matches:
-            text = f"«{term}» coincide con {len(matches)} valores de {label}. ¿Cuál quieres?"
-            slot = f"{ENTITY_SLOT_PREFIX}{item.field}"
-            raise EntityQuestion(Question(text, [*matches, ALL_OPTION], slot))
+            raise EntityQuestion(_several(label, term, matches, item.field))
         elif (moved := _relocate(model, item, term, dimensions, run)) is not None:
             resolved.append(moved)
         else:

@@ -40,7 +40,12 @@ from app.agent.clarify import (
     should_assume_default,
     trailing_clarifications,
 )
-from app.agent.dimensions import level_as_filter, unknown_breakdown, unrequested_dimensions
+from app.agent.dimensions import (
+    level_as_filter,
+    ranked_grain,
+    unknown_breakdown,
+    unrequested_dimensions,
+)
 from app.agent.entities import EntityQuestion, resolve_filters, single_entity_field
 from app.agent.events import (
     Analysis,
@@ -62,7 +67,8 @@ from app.agent.events import (
 )
 from app.agent.free_sql import RepairError, repair_sql
 from app.agent.hidden import hidden_term
-from app.agent.hierarchy import join_path
+from app.agent.hierarchy import climb, join_path
+from app.agent.metric_filters import contradiction
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.sql_diagram import describe_sql
@@ -77,6 +83,7 @@ from app.engine.catalog import (
     DimensionNotAllowedError,
     PlanFilter,
     VerifiedPlan,
+    normalize,
 )
 from app.engine.compare import CompareError, compare_previous
 from app.engine.dialects import SQLGLOT_DIALECT, Dialect
@@ -797,7 +804,12 @@ class Orchestrator:
         try:
             self._check_ambiguous(catalog, plan, question, prior_plan)
             verified = catalog.verify(plan.metric, plan.dimensions, filters, self.role)
+            if plan.order is not None and not plan.dimensions and plan.time_grain is None:
+                # «¿Qué día se vendió más?» ordena días; sin ellos saldría el total del período.
+                plan.time_grain = ranked_grain(question)
             self._check_level(catalog, plan, verified, question)
+            if reason := contradiction(verified.metric, verified.filters):
+                raise _Fail("verify", "invalid_plan", reason)
             if self.datasource.execute and verified.filters:
                 hidden = catalog.hidden_dimensions(verified.metric, self.role)
                 others = [d for d in verified.metric.dimensions if d not in hidden]
@@ -839,24 +851,18 @@ class Orchestrator:
         allowed = [d for d in verified.metric.dimensions if d not in hidden]
         ask = dimension_question(verified.metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
-        path = None
-        if self.datasource.execute:
-            dialect = SQLGLOT_DIALECT[self.dialect]
-            table = verified.metric.table
-            path = join_path(self.model, table, item, parent, dialect, self._search_values)
-        climb = (
-            f"Une así, sin más niveles: {path}. El último alias es ese nivel"
-            if path is not None
-            else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
-        )
+        path = self._level_path(verified.metric.table, item, parent)
         either.reason = (
-            f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada "
-            f"registro con {item.field} = '{item.value}'. Responde con `intent = \"sql\"`, con el "
-            f"cálculo, los filtros y el período de la métrica. {climb}. "
-            f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: ahí todos "
-            "valen lo mismo"
+            f'{_level_reason(item, parent, path)}. Responde con `intent = "sql"`, con el cálculo, '
+            "los filtros y el período de la métrica"
         )
         raise either
+
+    def _level_path(self, table: str, item: PlanFilter, parent: str) -> str | None:
+        if not self.datasource.execute:
+            return None
+        dialect = SQLGLOT_DIALECT[self.dialect]
+        return join_path(self.model, table, item, parent, dialect, self._search_values)
 
     def _single_entities(
         self, plan: Plan, verified: VerifiedPlan, question: str, others: list[str]
@@ -873,7 +879,12 @@ class Orchestrator:
                 filters[i] = PlanFilter(field, "contains", item.value)
                 changed = {"field": field, "op": "contains"}
                 plan.filters[i] = plan.filters[i].model_copy(update=changed)
-        return replace(verified, filters=tuple(filters))
+        # Si la IA filtró por la ciudad y también por la tienda, ahora es el mismo filtro dos
+        # veces: la respuesta de la persona cambiaría solo uno y se volvería a preguntar.
+        keys = [(f.field, normalize(str(f.value))) for f in filters]
+        kept = [i for i, key in enumerate(keys) if key not in keys[:i]]
+        plan.filters = [plan.filters[i] for i in kept]
+        return replace(verified, filters=tuple(filters[i] for i in kept))
 
     def _check_ambiguous(
         self, catalog: Catalog, plan: Plan, question: str, prior_plan: Plan | None
@@ -1004,6 +1015,8 @@ class Orchestrator:
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         while True:
             yield _step("guard", "running")
+            sql = self._climb(t.question, sql)
+            t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             # El guardián ya rechaza el SQL que usa la columna oculta; el que no la usa respondería
             # con otro dato.
@@ -1040,13 +1053,19 @@ class Orchestrator:
             yield _step(stage, "warning", notice)
             yield _step("repair", "running")
             sql = self._repair(t, sql, problem)
-            t.last_plan["sql"] = sql  # el plan que queda es el que se ejecutó
             for notice in t.fallbacks:
                 yield _step("repair", "warning", notice)
             t.fallbacks = []
             repaired = True
             yield _step("repair", "done")
         yield from self._answer(t, outcome)
+
+    def _climb(self, question: str, sql: str) -> str:
+        """«Por gerente regional»: si la IA no sube por la jerarquía, lo hace el código."""
+        if not self.datasource.execute:
+            return sql
+        dialect = SQLGLOT_DIALECT[self.dialect]
+        return climb(sql, self.model, question, dialect, self._search_values)
 
     def _repair(self, t: _Turn, sql: str, problem: str) -> str:
         """Pide a la IA una corrección con el mensaje exacto del guardián o de la base."""
@@ -1377,6 +1396,20 @@ def _load_plan(raw: dict[str, Any] | None) -> Plan | None:
         return Plan.model_validate(raw)
     except ValidationError:
         return None
+
+
+def _level_reason(item: PlanFilter, parent: str, path: str | None) -> str:
+    joins = (
+        f"Une así, sin más niveles: {path}. El último alias es ese nivel"
+        if path is not None
+        else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
+    )
+    return (
+        f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada registro "
+        f"con {item.field} = '{item.value}'. {joins}: filtra ahí por ese valor. "
+        f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: "
+        "ahí todos valen lo mismo"
+    )
 
 
 def _order_terms(plan: Plan, verified: VerifiedPlan) -> list[OrderTerm]:

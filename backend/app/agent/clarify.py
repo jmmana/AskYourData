@@ -175,6 +175,12 @@ def apply_reply(
     return None
 
 
+def _is_asked(value: object, options: Sequence[str]) -> bool:
+    wanted = normalize(str(value))
+    names = [normalize(option) for option in options]
+    return wanted not in names and all(wanted in name for name in names)
+
+
 def _apply_entity_reply(plan: Plan, pending: Pending, field: str, text: str) -> Plan | None:
     """Reemplaza el filtro de `field` por el valor elegido, o por todos los de la lista."""
     values = [o for o in pending.options if o != ALL_OPTION]
@@ -190,7 +196,14 @@ def _apply_entity_reply(plan: Plan, pending: Pending, field: str, text: str) -> 
     filters: list[PlanFilter] = []
     for item in plan.filters:
         if not replaced and item.field in (field, column):
-            if len(chosen) == 1:
+            if isinstance(item.value, list):
+                # «Chipichape y Centro»: solo cambia el texto por el que se preguntó.
+                asked = [v for v in item.value if _is_asked(v, values)]
+                if len(asked) != 1:
+                    return None
+                kept = [v for v in item.value if v != asked[0]]
+                item = PlanFilter(field=item.field, op="in", value=[*kept, *chosen])
+            elif len(chosen) == 1:
                 item = PlanFilter(field=item.field, op="=", value=chosen[0])
             else:
                 many: list[str | int | float] = list(chosen)

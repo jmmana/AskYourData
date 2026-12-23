@@ -11,6 +11,7 @@ columna se llama `canal`), no se descarta nada: responder el total sería contes
 import re
 from collections.abc import Sequence
 
+from app.agent.plan import TimeGrain
 from app.engine.catalog import Catalog, CatalogError, PlanFilter, normalize
 from app.semantic.schema import Metric, SemanticModel
 
@@ -174,6 +175,31 @@ def level_as_filter(
         ):
             return item, parents[item.field.partition(".")[0]]
     return None
+
+
+_BEST_UNIT = re.compile(
+    r"\b(?<!por )(?:que|cual (?:fue |es )?el|mejor|peor|what|which|best|worst)\s+"
+    r"(?:(?:mejor|peor|best|worst)\s+)?"
+    r"(dia|semana|mes|trimestre|ano|day|week|month|quarter|year)\b"
+)
+_GRAINS: dict[str, TimeGrain] = {
+    "dia": "day",
+    "day": "day",
+    "semana": "week",
+    "week": "week",
+    "mes": "month",
+    "month": "month",
+    "trimestre": "quarter",
+    "quarter": "quarter",
+    "ano": "year",
+    "year": "year",
+}
+
+
+def ranked_grain(question: str) -> TimeGrain | None:
+    """La unidad de tiempo que se compara en «¿qué día se vendió más?» o «el mejor mes»."""
+    units = {_GRAINS[unit] for unit in _BEST_UNIT.findall(normalize(question))}
+    return units.pop() if len(units) == 1 else None
 
 
 def unknown_breakdown(catalog: Catalog, metrics: Sequence[Metric], question: str) -> Metric | None:
