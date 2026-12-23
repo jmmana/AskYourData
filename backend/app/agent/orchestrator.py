@@ -74,6 +74,7 @@ from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, Turn, local_date, plan_question
 from app.agent.ratios import real_division
 from app.agent.sql_diagram import describe_sql
+from app.agent.sql_labels import mislabeled_name
 from app.agent.sql_period import period_problem
 from app.agent.sql_values import adjust_sql
 from app.agent.writes import asks_to_write
@@ -98,6 +99,7 @@ from app.engine.executor import (
     executor,
 )
 from app.engine.guard import (
+    MISLABELED,
     MISMATCHED_KEYS,
     REPEATED_MEASURE,
     GuardCache,
@@ -830,6 +832,8 @@ class Orchestrator:
                 # «¿Qué día se vendió más?» ordena días; sin ellos saldría el total del período.
                 plan.time_grain = ranked_grain(question)
             self._check_level(catalog, plan, verified, question)
+            if reason := _order_problem(plan, verified):
+                raise _Fail("verify", "invalid_plan", reason)
             if reason := contradiction(verified.metric, verified.filters):
                 raise _Fail("verify", "invalid_plan", reason)
             if self.datasource.execute and verified.filters:
@@ -1185,6 +1189,13 @@ class Orchestrator:
                 "relacionadas directamente, pasa por la tabla intermedia."
             )
             return GuardResult(False, None, guarded.tables, (Violation(MISMATCHED_KEYS, message),))
+        if wrong := mislabeled_name(sql, self.model, dialect):
+            t.run.sql_final, t.run.status = sql, "rejected"
+            message = (
+                f"La columna «{wrong.alias}» muestra «{wrong.field}», que no es eso. Une "
+                f"«{wrong.table}» por {wrong.key} y usa su columna, también al agrupar."
+            )
+            return GuardResult(False, None, guarded.tables, (Violation(MISLABELED, message),))
         found = repeated_measure(sql, self.model, dialect)
         if found is None:
             return guarded
@@ -1450,6 +1461,32 @@ def _level_reason(item: PlanFilter, parent: str, path: str | None) -> str:
         f"con {item.field} = '{item.value}'. {joins}: filtra ahí por ese valor. "
         f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: "
         "ahí todos valen lo mismo"
+    )
+
+
+def _order_problem(plan: Plan, verified: VerifiedPlan) -> str | None:
+    """Por qué no se puede ordenar como dice el plan, o `None`. Deja en `order.by` el nombre exacto.
+
+    «Número de garantías y su costo, ordena por costo» pide dos cifras y una métrica trae una.
+    """
+    if plan.order is None:
+        return None
+    by, metric = plan.order.by, verified.metric
+    if by in (metric.name, metric.label, "valor"):
+        return None
+    if by == "periodo" and plan.time_grain is not None:
+        return None
+    wanted = normalize(by)
+    same = [d for d in verified.dimensions if normalize(d) == wanted] or [
+        d for d in verified.dimensions if normalize(d.rpartition(".")[2]) == wanted
+    ]
+    if len(same) == 1:
+        plan.order.by = same[0]
+        return None
+    return (
+        f"No se puede ordenar por «{by}»: el resultado solo trae la métrica «{metric.name}» y las "
+        "dimensiones del plan. Si la pregunta pide varias cifras, responde con "
+        '`intent = "sql"` y calcúlalas todas; si no, ordena por la métrica'
     )
 
 

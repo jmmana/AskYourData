@@ -15,7 +15,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
-from app.agent.entities import Runner, equal_values, text_column
+from app.agent.entities import Runner, agreeing_values, equal_values, text_column
 from app.semantic.schema import SemanticModel
 
 MAX_LOOKUPS = 5  # cada valor buscado es una consulta a la base
@@ -98,7 +98,7 @@ def _show_order_value(tree: exp.Expr, model: SemanticModel) -> bool:
         names = {t.name.lower(): t.name for t in model.tables}
         for cte in tree.find_all(exp.CTE):
             names.pop(cte.alias_or_name.lower(), None)
-        field = _field(value, names, model)
+        field = column_field(value, names, model)
         roles = {f"{t.name}.{c.name}": c.role for t in model.tables for c in t.columns}
         if field is None or roles[field] not in ("measure", "time"):
             return False
@@ -119,21 +119,23 @@ def _has_decimals(node: exp.Expr) -> bool:
 
 
 def _fix_values(tree: exp.Expr, model: SemanticModel, run: Runner) -> bool:
-    """Cambia un texto que no existe por el único valor igual salvo tildes, mayúsculas o plural."""
+    """Cambia un texto inexistente por el único igual salvo tildes, mayúsculas, plural y género."""
     names = {t.name.lower(): t.name for t in model.tables}
     for cte in tree.find_all(exp.CTE):
         names.pop(cte.alias_or_name.lower(), None)
     changed = False
     known: dict[tuple[str, str], list[str]] = {}
     for column, literal in _text_filters(tree):
-        field = _field(column, names, model)
+        field = column_field(column, names, model)
         if field is None or text_column(model, field) is None:
             continue
         key = (field, literal.name)
         if key not in known:
             if len(known) >= MAX_LOOKUPS:
                 break
-            known[key] = equal_values(field, literal.name, run)
+            known[key] = equal_values(field, literal.name, run) or agreeing_values(
+                field, literal.name, run
+            )
         values = known[key]
         if len(values) == 1 and values[0] != literal.name:
             literal.replace(exp.Literal.string(values[0]))
@@ -154,7 +156,7 @@ def _text_filters(tree: exp.Expr) -> Iterator[tuple[exp.Column, exp.Literal]]:
             yield column, value
 
 
-def _field(column: exp.Column, names: dict[str, str], model: SemanticModel) -> str | None:
+def column_field(column: exp.Column, names: dict[str, str], model: SemanticModel) -> str | None:
     """`tabla.columna` del modelo; `None` si no se sabe con certeza de qué tabla sale."""
     select = column.find_ancestor(exp.Select)
     if select is None:
