@@ -11,8 +11,8 @@ from sqlglot.errors import SqlglotError
 
 
 def _integer(node: exp.Expression) -> bool:
-    node = node.unnest()
-    return isinstance(node, exp.Literal) and not node.is_string and "." not in str(node.this)
+    value = node.unnest()
+    return isinstance(value, exp.Literal) and not value.is_string and "." not in str(value.this)
 
 
 def _truncates_on_purpose(div: exp.Div) -> bool:
