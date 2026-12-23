@@ -1,6 +1,7 @@
-import { ChevronDown, Eye, EyeOff, Mail, Monitor, Moon, Sun } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, Eye, EyeOff, KeyRound, Mail, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,15 +14,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { listLoginProviders, loginProviderUrl } from "./api";
 import { useAuth } from "./AuthProvider";
 import { LoginShowcase } from "./LoginShowcase";
 
 type HelperDialogState =
   | { kind: "forgot" }
   | { kind: "register" }
-  | { kind: "sso"; provider: string }
   | null;
 
 function AskYourDataMark() {
@@ -103,14 +104,6 @@ function GoogleIcon() {
   );
 }
 
-function GitHubIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0 fill-slate-900 dark:fill-white" aria-hidden="true">
-      <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.57 7.18 9.96.52.1.72-.22.72-.5v-1.93c-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.06.07 1.61 1.08 1.61 1.08.94 1.61 2.46 1.15 3.06.88.09-.68.37-1.15.67-1.41-2.33-.27-4.78-1.17-4.78-5.19 0-1.15.41-2.09 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08A10.1 10.1 0 0 1 12 6.57c.89 0 1.79.12 2.63.36 2.01-1.36 2.89-1.08 2.89-1.08.57 1.45.21 2.52.1 2.78.67.73 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.32.72.97.72 1.95v2.89c0 .28.19.61.73.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z" />
-    </svg>
-  );
-}
-
 function MicrosoftIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
@@ -122,25 +115,18 @@ function MicrosoftIcon() {
   );
 }
 
-function AppleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0 fill-slate-950 dark:fill-white" aria-hidden="true">
-      <path d="M16.36 12.63c-.02-2.25 1.84-3.34 1.92-3.39-1.05-1.53-2.68-1.74-3.25-1.77-1.37-.14-2.7.82-3.4.82-.71 0-1.79-.81-2.95-.78-1.5.02-2.9.88-3.67 2.22-1.58 2.74-.4 6.79 1.12 9.01.75 1.09 1.64 2.3 2.8 2.26 1.13-.04 1.56-.73 2.93-.73 1.36 0 1.76.73 2.94.7 1.22-.02 1.99-1.1 2.73-2.19.86-1.26 1.21-2.49 1.23-2.55-.03-.01-2.38-.92-2.4-3.6ZM14.13 5.99c.62-.76 1.04-1.8.92-2.85-.89.04-1.99.6-2.63 1.35-.57.66-1.07 1.73-.94 2.75 1 .08 2.02-.5 2.65-1.25Z" />
-    </svg>
-  );
-}
+const PROVIDER_ICONS: Record<string, () => ReactNode> = {
+  google: GoogleIcon,
+  microsoft: MicrosoftIcon,
+};
 
-function LinkedInIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="3.5" fill="#0A66C2" />
-      <path
-        fill="#FFFFFF"
-        d="M7.5 9.8h2.2v7H7.5v-7Zm1.1-3.5a1.28 1.28 0 1 1 0 2.56 1.28 1.28 0 0 1 0-2.56Zm3.1 3.5h2.1v.96h.03c.29-.55 1.01-1.14 2.08-1.14 2.23 0 2.64 1.47 2.64 3.38v3.8h-2.2v-3.37c0-.8-.02-1.84-1.12-1.84-1.12 0-1.29.88-1.29 1.78v3.43h-2.24v-7Z"
-      />
-    </svg>
-  );
-}
+/** Motivos por los que el servidor devuelve a esta página (`?sso_error=`). */
+const SSO_ERRORS: Record<string, TranslationKey> = {
+  sso_cancelled: "auth.sso.cancelled",
+  sso_expired: "auth.sso.expired",
+  sso_no_account: "auth.sso.noAccount",
+  sso_unverified: "auth.sso.unverified",
+};
 
 export function LoginPage() {
   const { status, login } = useAuth();
@@ -151,7 +137,11 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const ssoError = new URLSearchParams(location.search).get("sso_error");
+  const [error, setError] = useState<string | null>(
+    ssoError && t(SSO_ERRORS[ssoError] ?? "auth.sso.failed"),
+  );
+  const providers = useQuery({ queryKey: ["login-providers"], queryFn: listLoginProviders });
   const [submitting, setSubmitting] = useState(false);
   const [helperDialog, setHelperDialog] = useState<HelperDialogState>(null);
   const from = (location.state as { from?: string } | null)?.from ?? "/";
@@ -174,14 +164,6 @@ export function LoginPage() {
 
   const themeLabel = t(`nav.theme.${theme}` as const);
   const langLabel = t(`nav.language.${locale}` as const);
-
-  const socialProviders = [
-    { id: "google", label: t("auth.social.google"), name: "Google", Icon: GoogleIcon },
-    { id: "github", label: t("auth.social.github"), name: "GitHub", Icon: GitHubIcon },
-    { id: "microsoft", label: t("auth.social.microsoft"), name: "Microsoft", Icon: MicrosoftIcon },
-    { id: "apple", label: t("auth.social.apple"), name: "Apple", Icon: AppleIcon },
-    { id: "linkedin", label: t("auth.social.linkedin"), name: "LinkedIn", Icon: LinkedInIcon },
-  ];
 
   return (
     <div className="grid min-h-screen lg:grid-cols-12">
@@ -360,29 +342,33 @@ export function LoginPage() {
             </Button>
           </form>
 
-          {/* Separador discreto */}
-          <div className="my-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-            <span className="text-xs text-slate-400 dark:text-slate-500">
-              {t("auth.orContinueWith")}
-            </span>
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-          </div>
-
-          {/* Botones de inicio de sesión social */}
-          <div className="flex flex-col gap-2">
-            {socialProviders.map(({ id, label, name, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setHelperDialog({ kind: "sso", provider: name })}
-                className="flex h-9 w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-              >
-                <Icon />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
+          {/* Solo las formas de entrar que quien administra configuró */}
+          {providers.data && providers.data.length > 0 && (
+            <>
+              <div className="my-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {t("auth.orContinueWith")}
+                </span>
+                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              </div>
+              <div className="flex flex-col gap-2">
+                {providers.data.map(({ id, name }) => {
+                  const Icon = PROVIDER_ICONS[id];
+                  return (
+                    <a
+                      key={id}
+                      href={loginProviderUrl(id)}
+                      className="flex h-9 w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      {Icon ? <Icon /> : <KeyRound className="size-4 shrink-0" aria-hidden />}
+                      <span className="truncate">{t("auth.sso.continueWith", { provider: name })}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
           {/* Enlace inferior de registro */}
           <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -401,7 +387,7 @@ export function LoginPage() {
         <div aria-hidden="true" className="h-2" />
       </main>
 
-      {/* Diálogo informativo para recuperación de contraseña, registro y proveedores SSO */}
+      {/* Diálogo informativo para recuperación de contraseña y registro */}
       <Dialog open={helperDialog !== null} onOpenChange={(open) => !open && setHelperDialog(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -410,18 +396,14 @@ export function LoginPage() {
                 ? t("auth.helper.forgotTitle")
                 : helperDialog?.kind === "register"
                   ? t("auth.helper.registerTitle")
-                  : helperDialog?.kind === "sso"
-                    ? t("auth.helper.ssoTitle", { provider: helperDialog.provider })
-                    : ""}
+                  : ""}
             </DialogTitle>
             <DialogDescription>
               {helperDialog?.kind === "forgot"
                 ? t("auth.helper.forgotDesc")
                 : helperDialog?.kind === "register"
                   ? t("auth.helper.registerDesc")
-                  : helperDialog?.kind === "sso"
-                    ? t("auth.helper.ssoDesc", { provider: helperDialog.provider })
-                    : ""}
+                  : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
