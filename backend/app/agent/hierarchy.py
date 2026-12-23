@@ -63,7 +63,10 @@ def climb(sql: str, model: SemanticModel, question: str, dialect: str, run: Runn
         return sql
     table, _, column = item.field.partition(".")
     used = [node for node in tree.find_all(exp.Table) if node.name.lower() == table.lower()]
-    if len(used) != 1 or not isinstance(join := used[0].parent, exp.Join):
+    if len(used) != 1:
+        return sql
+    _start_from_base(used[0])
+    if not isinstance(join := used[0].parent, exp.Join):
         return sql
     select, on, alias = join.parent, join.args.get("on"), used[0].alias_or_name
     if not isinstance(select, exp.Select) or not isinstance(on, exp.EQ):
@@ -96,6 +99,20 @@ def climb(sql: str, model: SemanticModel, question: str, dialect: str, run: Runn
     if condition not in list(select.find_all(exp.EQ)):
         select.where(condition, copy=False)
     return tree.sql(dialect=dialect)
+
+
+def _start_from_base(table: exp.Table) -> None:
+    """`FROM empleados JOIN facturas` pasa a `FROM facturas JOIN empleados`: da lo mismo."""
+    start = table.parent
+    if not isinstance(start, exp.From) or not isinstance(select := start.parent, exp.Select):
+        return
+    joins: list[exp.Join] = select.args.get("joins") or []
+    if not joins or joins[0].side or joins[0].kind not in ("", "INNER"):
+        return
+    other = joins[0].this
+    if isinstance(other, exp.Table):
+        joins[0].set("this", table)
+        start.set("this", other)
 
 
 def _asked_level(model: SemanticModel, question: str) -> tuple[PlanFilter, str] | None:

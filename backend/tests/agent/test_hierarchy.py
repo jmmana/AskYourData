@@ -102,6 +102,17 @@ def test_no_toca_lo_que_no_entiende_con_certeza(
     assert climb(sql, model, question, "sqlite", _third_level) == sql
 
 
+def test_da_igual_por_que_tabla_empiece_la_consulta(model: SemanticModel) -> None:
+    start = "facturas f JOIN empleados e ON"
+    sql = DIRECT.replace(start, "empleados e JOIN facturas f ON")
+    assert sql != DIRECT
+    assert climb(sql, model, QUESTION, "sqlite", _third_level) == climb(
+        DIRECT, model, QUESTION, "sqlite", _third_level
+    )
+    left = DIRECT.replace(start, "empleados e LEFT JOIN facturas f ON")
+    assert climb(left, model, QUESTION, "sqlite", _third_level) == left
+
+
 def test_quien_vende_ya_esta_en_su_nivel(model: SemanticModel) -> None:
     sql = DIRECT.replace("Gerente regional", "Asesor de ventas")
     question = "Ventas por asesor de ventas"
