@@ -366,5 +366,4 @@ Modelo de amenazas general: [SEGURIDAD.md](SEGURIDAD.md#modelo-de-amenazas).
 
 ## Más adelante
 
-- **Servidor MCP**, para que otros agentes de IA (asistentes de escritorio, copilotos internos) consulten AskYourData como una herramienta, con los mismos permisos de una API key.
 - **Inicio de sesión federado** (OIDC/SAML) para la app completa.
