@@ -169,10 +169,10 @@ describe("auditoría", () => {
     [
       "el texto de cada llamada",
       [
-        { task: "planner", messages: [{ role: "system", content: "### facturas" }] },
+        { task: "planner", messages: [{ role: "system", content: "Reglas\n<modelo_semantico>\n### facturas\n</modelo_semantico>\nFin" }] },
         { task: "answer", messages: [{ role: "user", content: "Columnas: total" }] },
       ],
-      [/1\. Entender la pregunta/, /### facturas/, /2\. Redactar la respuesta/, /Columnas: total/],
+      [/1\. Entender la pregunta/, /^Reglas$/, /Modelo semántico \(tablas/, /### facturas/, /2\. Redactar la respuesta/, /Columnas: total/],
     ],
     ["que no se usó la IA", [], [/no usó la IA/]],
     ["que el turno es anterior", null, [/anterior a que se guardara/]],
