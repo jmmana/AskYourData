@@ -252,15 +252,31 @@ class DashboardIn(BaseModel):
 
     name: str
     question_ids: list[str] = Field(default_factory=lambda: [])
+    shared: bool = False
+
+
+class SavedQuestionOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    created_at: _dt.datetime
+    datasource_id: str
+    id: str
+    kind: Literal["metric", "sql"]
+    name: str
 
 
 class DashboardOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     created_at: _dt.datetime
+    hidden_panels: int
     id: str
+    is_owner: bool
     name: str
+    owner: str
     question_ids: list[str]
+    questions: list[SavedQuestionOut]
+    shared: bool
 
 
 class DashboardPatch(BaseModel):
@@ -268,6 +284,7 @@ class DashboardPatch(BaseModel):
 
     name: str | None = None
     question_ids: list[str] | None = None
+    shared: bool | None = None
 
 
 class DatasourceCreate(BaseModel):
@@ -799,16 +816,6 @@ class SavedQuestionIn(BaseModel):
     name: str
 
 
-class SavedQuestionOut(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    created_at: _dt.datetime
-    datasource_id: str
-    id: str
-    kind: Literal["metric", "sql"]
-    name: str
-
-
 class SuggestRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -938,7 +945,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RoutingIn, SavedQuestionIn, SavedQuestionOut, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [

@@ -105,6 +105,48 @@ describe("autenticación", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Correo o contraseña incorrectos.");
   });
 
+  it("quien entra después no ve los resultados de la sesión anterior", async () => {
+    let email = "ana@example.com";
+    const question = { id: "q1", name: "Ventas", datasource_id: "ds1", kind: "metric" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const user = { ...session.user, email };
+        if (url.endsWith("/auth/me")) return json(user);
+        if (url.endsWith("/auth/logout")) return new Response(null, { status: 204 });
+        if (url.includes("/auth/")) return json({ ...session, user });
+        if (url.endsWith("/dashboards"))
+          return json([
+            {
+              id: "b1",
+              name: "Equipo",
+              question_ids: ["q1"],
+              questions: [question],
+              shared: true,
+              is_owner: false,
+              owner: "luis@example.com",
+              hidden_panels: 0,
+            },
+          ]);
+        if (url.endsWith("/api/v1/chat"))
+          return json({ status: "answered", answer: `Cifras de ${email}` });
+        return json(url.endsWith("/metrics") ? { metrics: [] } : []);
+      }),
+    );
+    renderAt("/tableros");
+    expect(await screen.findByText("Cifras de ana@example.com")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+    email = "eva@example.com";
+    await userEvent.type(await screen.findByLabelText("Correo electrónico"), email);
+    await userEvent.type(screen.getByLabelText("Contraseña"), "clave");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Tableros" }));
+
+    expect(await screen.findByText("Cifras de eva@example.com")).toBeInTheDocument();
+    expect(screen.queryByText("Cifras de ana@example.com")).not.toBeInTheDocument();
+  });
+
   it("cerrar sesión vuelve al login y descarta el token", async () => {
     vi.stubGlobal(
       "fetch",

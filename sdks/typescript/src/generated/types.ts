@@ -177,18 +177,25 @@ export interface ConversationUpdate {
 export interface DashboardIn {
   name: string;
   question_ids?: Array<string>;
+  shared?: boolean;
 }
 
 export interface DashboardOut {
   created_at: string;
+  hidden_panels: number;
   id: string;
+  is_owner: boolean;
   name: string;
+  owner: string;
   question_ids: Array<string>;
+  questions: Array<SavedQuestionOut>;
+  shared: boolean;
 }
 
 export interface DashboardPatch {
   name?: string | null;
   question_ids?: Array<string> | null;
+  shared?: boolean | null;
 }
 
 /** Basta la URL: el dialecto sale del motor de la URL y el nombre, de la base. */

@@ -10,7 +10,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import dashboards
-from app.db.models import DashboardItem, Message, QueryRun, SavedQuestion, User
+from app.db.models import (
+    DashboardItem,
+    Datasource,
+    Grant,
+    Message,
+    QueryRun,
+    SavedQuestion,
+    User,
+)
 from app.integrations.api_keys import Principal, get_principal
 from app.main import app
 from app.security.auth import get_current_user
@@ -99,6 +107,129 @@ def test_nadie_ve_ni_cambia_los_de_otro(
     # Tampoco puede poner en el suyo una pregunta ajena, y no queda un tablero a medias.
     assert _create(client, "Suyo", questions[:1]).status_code == 404
     assert client.get(URL).json() == []
+
+
+def _enter_as(
+    factory: sessionmaker[Session], datasource_id: str | None, role: str = "", **attributes: Any
+) -> None:
+    """Entra otra persona, que no administra, con ese rol en la fuente (o sin acceso a ninguna)."""
+    with factory() as session:
+        other = User(email="otro@b.co", password_hash="x", is_admin=False)
+        session.add(other)
+        session.flush()
+        if datasource_id:
+            source = uuid.UUID(datasource_id)
+            session.add(
+                Grant(user_id=other.id, datasource_id=source, role=role, attributes=attributes)
+            )
+        session.commit()
+        session.refresh(other)
+        session.expunge(other)
+    app.dependency_overrides[get_current_user] = lambda: other
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        "user", frozenset({"chat"}), user=other
+    )
+
+
+def _share(client: TestClient, question_ids: list[str]) -> str:
+    created = _create(client, "Equipo", question_ids).json()
+    assert created["shared"] is False and created["is_owner"] is True
+    url = f"{URL}/{created['id']}"
+    assert client.patch(url, json={"shared": True}).json()["shared"] is True
+    return url
+
+
+def test_uno_compartido_se_ve_sin_poder_cambiarlo(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str, questions: list[str]
+) -> None:
+    url = _share(client, questions[:2])
+    _enter_as(factory, datasource_id, "gerencia_general")
+    _create(client, "Zeta", [])
+
+    own, shared = client.get(URL).json()  # los propios primero, aunque el nombre vaya después
+    assert own["name"] == "Zeta" and own["is_owner"] is True
+    assert shared["name"] == "Equipo" and shared["is_owner"] is False
+    assert shared["owner"] == "a@b.co" and shared["hidden_panels"] == 0
+    assert [q["name"] for q in shared["questions"]] == ["A", "B"]
+
+    assert client.patch(url, json={"shared": False}).status_code == 404
+    assert client.delete(url).status_code == 404
+    # Ver la pregunta no la hace suya: ni en su lista, ni en su tablero, ni para borrarla.
+    assert client.get("/api/v1/saved-questions").json() == []
+    assert _create(client, "Copia", questions[:1]).status_code == 404
+    assert client.delete(f"/api/v1/saved-questions/{questions[0]}").status_code == 404
+
+
+def test_cada_uno_ve_los_datos_de_su_rol(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str, questions: list[str]
+) -> None:
+    _share(client, questions[:1])
+    everything = _panel(client, datasource_id, questions[0]).json()["result"]["rows"][0][0]
+
+    _enter_as(factory, datasource_id, "gerente_sucursal", sucursales=[1])
+    mine = _panel(client, datasource_id, questions[0]).json()
+    assert mine["status"] == "answered"
+    assert 0 < mine["result"]["rows"][0][0] < everything
+    # La que no está en un tablero compartido sigue siendo solo de su dueño.
+    private = _panel(client, datasource_id, questions[1])
+    assert private.status_code == 404
+    assert private.json()["error"]["code"] == "saved_question_not_found"
+
+
+def test_al_dejar_de_compartir_ya_no_se_ve_ni_se_ejecuta(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str, questions: list[str]
+) -> None:
+    url = _share(client, questions)
+    owner = app.dependency_overrides[get_current_user]
+    _enter_as(factory, datasource_id, "gerencia_general")
+    viewer = app.dependency_overrides[get_current_user]
+    assert _panel(client, datasource_id, questions[0]).status_code == 200
+
+    app.dependency_overrides[get_current_user] = owner
+    assert client.patch(url, json={"shared": False}).status_code == 200
+    app.dependency_overrides[get_current_user] = viewer
+    assert client.get(URL).json() == []
+    assert _panel(client, datasource_id, questions[0]).status_code == 404
+
+
+def test_de_una_fuente_sin_acceso_no_se_ve_nada(
+    client: TestClient,
+    factory: sessionmaker[Session],
+    user_id: uuid.UUID,
+    datasource_id: str,
+    questions: list[str],
+) -> None:
+    with factory() as session:
+        secret = Datasource(name="Nómina", dialect="sqlite", url_encrypted=b"x")
+        session.add(secret)
+        session.flush()
+        salaries = SavedQuestion(
+            user_id=user_id, datasource_id=secret.id, name="Salarios", plan={**ESTE_MES}
+        )
+        session.add(salaries)
+        session.commit()
+        salaries_id = str(salaries.id)
+    _share(client, [salaries_id, questions[0]])
+    _create(client, "Solo nómina", [salaries_id])
+    only_secret = client.get(URL).json()[1]
+    client.patch(f"{URL}/{only_secret['id']}", json={"shared": True})
+
+    _enter_as(factory, datasource_id, "gerencia_general")
+    listed = client.get(URL)
+    [board] = listed.json()  # el tablero que solo tiene paneles de nómina ni siquiera aparece
+    assert board["question_ids"] == [questions[0]] and board["hidden_panels"] == 1
+    assert "Salarios" not in listed.text and salaries_id not in listed.text
+    # Con el id tampoco: responde lo mismo que si no existiera.
+    assert _panel(client, datasource_id, salaries_id).status_code == 404
+
+
+def test_sin_acceso_a_ninguna_fuente_no_se_ven_los_compartidos(
+    client: TestClient, factory: sessionmaker[Session], datasource_id: str, questions: list[str]
+) -> None:
+    _share(client, questions)
+    _enter_as(factory, None)
+    assert client.get(URL).json() == []
+    assert _panel(client, datasource_id, questions[0]).status_code == 403
 
 
 def test_topes_y_nombre_vacio(
