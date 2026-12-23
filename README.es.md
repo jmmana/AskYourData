@@ -134,7 +134,7 @@ El texto exacto y las fechas cambian con el modelo y con el día.
 | 📝 | **Respuestas ricas**: análisis escrito con cifras verificadas contra los datos (apagado por defecto, `datasource.analysis`), tabla descargable (CSV, XLSX) y visor de SQL | [ADR 0010](docs/adr/0010-analisis-del-resultado.md), [`backend/app/agent/analysis.py`](backend/app/agent/analysis.py) | experimental (análisis apagado por defecto) |
 | 👁️ | **Quién puede ver el SQL** se decide por rol y se impone en el backend | [ADR 0012](docs/adr/0012-quien-puede-ver-el-sql.md) | estable |
 | 🧰 | **SDKs** de Python, TypeScript y .NET: chat, streaming SSE tipado, tokens de sesión del chat embebido | [`sdks/`](sdks/README.md) | experimental (beta) |
-| 🗺️ | **Diagramas del modelo, notas y comentarios** sobre el modelo semántico | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | experimental (API fusionada, interfaz en curso) |
+| 🗺️ | **Diagramas del modelo, notas y comentarios**: la IA lee las notas en cada pregunta; los comentarios son entre personas | [ADR 0009](docs/adr/0009-diagramas-notas-y-comentarios.md), [API](docs/API.md#diagramas-del-modelo) | en `main`; saldrá en la próxima versión |
 
 *Estable* significa publicado en la [v1.0.0](https://github.com/jmmana/AskYourData/releases/tag/v1.0.0) y cubierto por pruebas en CI. *Experimental* significa beta o en construcción; espera cambios.
 
@@ -251,7 +251,7 @@ AskYourData no tiene que ser otra pestaña: puede vivir dentro de tu producto.
 
 | Modo | Quién llama | Credencial |
 |---|---|---|
-| **App completa** | Personas, desde la interfaz de AskYourData | Usuario y contraseña |
+| **App completa** | Personas, desde la interfaz de AskYourData | Usuario y contraseña, o [Google, Microsoft u otro proveedor OpenID Connect](docs/DESPLIEGUE.md#entrar-con-google-o-microsoft) |
 | **API sin interfaz** | Tu backend: pregunta y recibe SQL, resultado y respuesta | Una **API key de servidor** (`ayd_...`) con alcances, fuentes y roles |
 | **Chat embebido** | Tu frontend, con tus colores y tus usuarios | Un **token de sesión** de 15 minutos que emite tu backend; la API key nunca llega al navegador |
 
@@ -347,7 +347,7 @@ AskYourData está en **desarrollo activo**. La [v1.1.3](https://github.com/jmman
 | [**M3 · Listo para empresa**](https://github.com/jmmana/AskYourData/milestone/4) | Login y roles, auditoría, niveles de privacidad, API keys, chat embebible, SDKs | cerrado |
 | [**M4 · Calidad medible**](https://github.com/jmmana/AskYourData/milestone/5) | Set de evaluación, observabilidad, pruebas multimotor, v1.0 | cerrado (v1.0.0) |
 
-**Lo que sigue:** la interfaz de los diagramas del modelo, seguir subiendo la exactitud ([#325](https://github.com/jmmana/AskYourData/issues/325)) y la migración de la interfaz a WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). El producto cambió de nombre a AskYourData el 2026-12-09; las notas de migración están en el [CHANGELOG](CHANGELOG.md). Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
+**Lo que sigue:** la migración de la interfaz a WarUI ([#234](https://github.com/jmmana/AskYourData/issues/234)). El producto cambió de nombre a AskYourData el 2026-12-09; las notas de migración están en el [CHANGELOG](CHANGELOG.md). Plan detallado en [docs/ROADMAP.md](docs/ROADMAP.md) y avance en vivo en el [tablero del proyecto](https://github.com/users/jmmana/projects/2).
 
 ### Pruebas
 
