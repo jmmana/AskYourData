@@ -141,6 +141,19 @@ def _fix_values(tree: exp.Expr, model: SemanticModel, run: Runner) -> bool:
     return changed
 
 
+def text_filters(tree: exp.Expr, model: SemanticModel) -> list[tuple[str, str]]:
+    """`(tabla.columna, texto)` de cada `=` del SQL cuya columna se conoce con certeza."""
+    names = {t.name.lower(): t.name for t in model.tables}
+    for cte in tree.find_all(exp.CTE):
+        names.pop(cte.alias_or_name.lower(), None)
+    found: list[tuple[str, str]] = []
+    for column, literal in _text_filters(tree):
+        field = _field(column, names, model)
+        if field is not None and isinstance(literal.parent, exp.EQ):
+            found.append((field, literal.name))
+    return found
+
+
 def _text_filters(tree: exp.Expr) -> Iterator[tuple[exp.Column, exp.Literal]]:
     pairs: list[tuple[exp.Expr, exp.Expr]] = []
     for node in tree.find_all(exp.EQ, exp.NEQ):

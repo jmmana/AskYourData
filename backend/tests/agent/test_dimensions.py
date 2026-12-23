@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.agent.dimensions import level_as_filter, unknown_breakdown, unrequested_dimensions
+from app.agent.dimensions import (
+    level_as_filter,
+    ranked_grain,
+    unknown_breakdown,
+    unrequested_dimensions,
+)
 from app.engine.catalog import Catalog, PlanFilter
 from app.semantic.schema import SemanticModel, parse_semantic_model
 
@@ -113,3 +118,17 @@ def test_sin_un_desglose_desconocido_no_hay_nada_que_ofrecer(
     catalog: Catalog, question: str
 ) -> None:
     assert unknown_breakdown(catalog, catalog.metrics, question) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "grain"),
+    [
+        ("¿Qué día de 2025 se vendió más?", "day"),
+        ("¿Cuál fue el mejor mes del año?", "month"),
+        ("Which quarter had the highest sales?", "quarter"),
+        ("¿Cuánto vendí el año pasado?", None),
+        ("¿Por qué día a día vendemos menos?", None),
+    ],
+)
+def test_reconoce_la_unidad_de_tiempo_que_se_compara(question: str, grain: str | None) -> None:
+    assert ranked_grain(question) == grain

@@ -155,9 +155,50 @@ def test_otros_filtros_pasan_sin_buscar(model: SemanticModel) -> None:
 
     filters = (
         PlanFilter("facturas.total", ">", 100),
-        PlanFilter("sucursales.ciudad", "in", ["Cali"]),
+        PlanFilter("sucursales.ciudad", "!=", "Cali"),
+        PlanFilter("facturas.id", "in", [1, 2]),
     )
     assert resolve_filters(model, filters, never) == filters
+
+
+def test_una_lista_con_nombres_incompletos_usa_los_reales(
+    model: SemanticModel, runner: Any
+) -> None:
+    item = PlanFilter("sucursales.nombre", "in", ["Chipichape", "barranquilla buenavista"])
+
+    (resolved,) = resolve_filters(model, [item], runner)
+
+    assert resolved.value == ["Cali Chipichape", "Barranquilla Buenavista"]
+
+
+def test_en_una_lista_solo_se_pregunta_por_el_texto_dudoso(
+    model: SemanticModel, runner: Any
+) -> None:
+    item = PlanFilter("sucursales.nombre", "in", ["Chipichape", "Bogotá"])
+    with pytest.raises(EntityQuestion) as caught:
+        resolve_filters(model, [item], runner)
+    asked = caught.value.question
+    assert asked.options == [*BOGOTA, ALL_OPTION]
+
+    plan = Plan.model_validate(
+        {
+            "intent": "metric",
+            "metric": "ventas_netas",
+            "filters": [{"field": item.field, "op": "in", "value": item.value}],
+        }
+    )
+    pending = Pending(asked.slot, tuple(asked.options))
+    one = apply_reply(plan, pending, "Bogotá Titán", model, CONFIG, NOW)
+    every = apply_reply(plan, pending, "todas", model, CONFIG, NOW)
+
+    assert one is not None and one.filters[0].value == ["Chipichape", "Bogotá Titán"]
+    assert every is not None and every.filters[0].value == ["Chipichape", *BOGOTA]
+
+
+def test_en_una_lista_un_texto_que_no_existe_se_pregunta(model: SemanticModel, runner: Any) -> None:
+    item = PlanFilter("sucursales.ciudad", "in", ["Cali", "zzzzzz"])
+    with pytest.raises(EntityQuestion, match="zzzzzz"):
+        resolve_filters(model, [item], runner)
 
 
 # --------------------------------------------------------------------------- respuesta
