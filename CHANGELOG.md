@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Añadido
 
+- La demo «Comercio omnicanal» pasa de 18 a 26 tablas y de 16 a 24 métricas: órdenes de compra, envíos, garantías, casos de soporte, encuestas y gastos. Las empresas ahora también compran en tienda y en línea. Si ya la tenías cargada, elimina su fuente y cárgala otra vez para ver las tablas nuevas.
 - Pestaña «Enviado a la IA» en el detalle de la auditoría: el texto de cada llamada, con el modelo semántico incluido. No guarda filas, cifras ni otros valores de la base; donde iban queda un aviso. Los turnos anteriores no lo tienen. Añade la migración `0017` y la ruta `GET /api/v1/audit/{id}/prompts`.
 
 ### Cambiado

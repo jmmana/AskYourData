@@ -94,3 +94,14 @@ casos:
   - {id: sql-es-productos-bajo-minimo, plan: sql}
   - {id: sql-es-motivo-devolucion, plan: sql}
   - {id: sql-en-top-brands, plan: sql}
+  - {id: met-es-envios, plan: sql}
+  - {id: met-es-entregas-a-tiempo, plan: sql}
+  - {id: met-es-costo-envios, plan: sql}
+  - {id: met-es-compras-proveedores, plan: sql}
+  - {id: met-es-garantias, plan: sql}
+  - {id: met-es-casos-soporte, plan: sql}
+  - {id: met-es-calificacion, plan: sql}
+  - {id: met-es-gastos, plan: sql}
+  - {id: ope-es-vendedores-tecnologia, plan: sql}
+  - {id: ope-es-garantias-proveedor-region, plan: sql}
+  - {id: ope-es-tarde-calificacion, plan: sql}

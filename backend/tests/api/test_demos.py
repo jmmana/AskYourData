@@ -49,7 +49,7 @@ def test_lista_las_demos_disponibles_con_su_tamano(client: TestClient) -> None:
 
     assert [d["id"] for d in demos] == ["ventas", "omnicanal"]
     omni = demos[1]
-    assert omni["tables"] == 18
+    assert omni["tables"] == 26
     assert omni["approx_size_mb"] > 0
     assert omni["uses_internet"] is False
     assert (omni["status"], omni["datasource_id"]) == ("available", None)
