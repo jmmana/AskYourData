@@ -161,6 +161,15 @@ describe("buildSuggestions", () => {
 });
 
 describe("ChatPage", () => {
+  it("sin acceso a ninguna fuente explica qué hacer a quien no administra", async () => {
+    stubApi({ isAdmin: false, datasources: [] });
+    renderPage();
+    expect(
+      await screen.findByText("Aún no tienes acceso a ninguna base de datos"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
   it("muestra el estado vacío con preguntas sugeridas y la barra superior", async () => {
     stubApi();
     renderPage();

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import Datasource
+from app.db.models import Datasource, User
 from app.db.session import get_session
 from app.engine.connections import (
     ConnectionFailure,
@@ -27,14 +27,16 @@ from app.engine.connections import (
     validate_url,
 )
 from app.engine.dialects import Dialect
-from app.security.auth import require_admin
+from app.security.auth import get_current_user, require_admin
 from app.security.crypto import SecretKeyError, decrypt, encrypt, get_cipher
+from app.security.grants import visible_datasources
 from app.semantic.auto import AutoModelError, ensure_published_model
 from app.semantic.introspect import MAX_TABLES, TooManyTablesError, introspect
 from app.semantic.schema import Relationship, TableStructure
 
 router = APIRouter(prefix="/datasources", tags=["fuentes de datos"])
-# Ver la lista basta con sesión; crear, cambiar, borrar y probar es administración (API.md).
+# Ver la lista basta con sesión (solo las fuentes con permiso); crear, cambiar, borrar y probar es
+# administración (API.md).
 ADMIN = [Depends(require_admin)]
 
 Privacy = Literal["schema", "aggregates", "samples"]
@@ -89,7 +91,9 @@ class DatasourceOut(BaseModel):
     id: uuid.UUID
     name: str
     dialect: str
-    url: str = Field(description="URL con usuario y contraseña ocultos")
+    url: str = Field(
+        description="URL con usuario y contraseña ocultos; `***` para quien no administra"
+    )
     execute: bool
     max_rows: int
     timeout_seconds: int
@@ -236,10 +240,18 @@ def _save_test(session: Session, datasource: Datasource, ok: bool, error_kind: s
     session.commit()
 
 
-@router.get("", summary="Lista de fuentes de datos (URL enmascarada)")
-def list_datasources(session: SessionDep, cipher: CipherDep) -> list[DatasourceOut]:
+@router.get("", summary="Fuentes que el usuario puede consultar (URL enmascarada)")
+def list_datasources(
+    session: SessionDep, cipher: CipherDep, user: Annotated[User, Depends(get_current_user)]
+) -> list[DatasourceOut]:
     rows = session.scalars(select(Datasource).order_by(Datasource.name))
-    return [_out(row, cipher) for row in rows]
+    allowed = visible_datasources(session, user)
+    if allowed is None:
+        return [_out(row, cipher) for row in rows]
+    # Sin permiso no se sabe que la fuente existe, y el servidor solo lo ve quien administra.
+    return [
+        _out(row, cipher).model_copy(update={"url": "***"}) for row in rows if row.id in allowed
+    ]
 
 
 @router.post(
