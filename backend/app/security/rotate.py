@@ -8,13 +8,13 @@ from cryptography.fernet import MultiFernet
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import Datasource, Provider
+from app.db.models import Datasource, Provider, TwoFactor
 from app.db.session import get_engine
 from app.security.crypto import SecretKeyError, get_cipher, resolve_secret_key
 
 
 def rotate_secrets(session: Session, cipher: MultiFernet) -> int:
-    """Re-cifra fuentes y proveedores; devuelve cuántos valores se re-cifraron."""
+    """Re-cifra fuentes, proveedores y dos pasos; devuelve cuántos valores se re-cifraron."""
     count = 0
     for datasource in session.scalars(select(Datasource)):
         datasource.url_encrypted = cipher.rotate(datasource.url_encrypted)
@@ -23,6 +23,9 @@ def rotate_secrets(session: Session, cipher: MultiFernet) -> int:
         if provider.secrets_encrypted is not None:
             provider.secrets_encrypted = cipher.rotate(provider.secrets_encrypted)
             count += 1
+    for two_factor in session.scalars(select(TwoFactor)):
+        two_factor.data_encrypted = cipher.rotate(two_factor.data_encrypted)
+        count += 1
     session.commit()
     return count
 

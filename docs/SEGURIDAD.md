@@ -130,6 +130,18 @@ Opcional, además del correo y la contraseña. Usa OpenID Connect (código de au
 - **Quitar el acceso:** elimina el usuario en AskYourData. Bloquearlo solo en Google o Microsoft impide entradas nuevas por esa vía, pero no cierra una sesión abierta ni anula su contraseña.
 - El motivo de un rechazo queda en el registro, sin el correo.
 
+## Verificación en dos pasos
+
+Opcional y por persona, en **Verificación en dos pasos**, al pie del menú. Además de la contraseña se pide un código de una app autenticadora (TOTP, RFC 6238: 6 dígitos cada 30 segundos).
+
+- **Solo para la entrada con contraseña.** Con Google o Microsoft no se pide: allí el segundo paso lo pone el proveedor.
+- **Códigos de recuperación:** ocho al activarla. Cada uno sirve una vez y no se vuelven a mostrar.
+- **Quitarla** exige la contraseña y un código: con una sesión robada no basta.
+- **Si alguien pierde el teléfono y los códigos,** un administrador se la quita desde Usuarios. Si es el único administrador, quien tiene acceso al servidor ejecuta `python -m app.security.two_factor correo`.
+- Un código no sirve dos veces, y cinco fallidos en 15 minutos bloquean los siguientes. Se cuentan aparte de los de la contraseña, así que saberla no da intentos sin límite.
+- El secreto y los códigos se guardan cifrados con `ASKYOURDATA_SECRET_KEY` y se rotan con ella. Si esa llave se pierde, hay que quitar los dos pasos con el comando anterior.
+- No afecta a las API keys ni a las sesiones ya abiertas.
+
 ## Tableros compartidos
 
 Compartir un [tablero](API.md#tableros) comparte las preguntas, no los datos ni los accesos. Cada panel pasa por el guardián con el rol y los filtros de quien lo mira, así que dos personas pueden ver cifras distintas. Los paneles de una fuente sin acceso no se nombran, y ejecutar una pregunta ajena que no está compartida responde lo mismo que si no existiera. Cualquier usuario puede compartir los suyos: quien los recibe ve su nombre, el de las preguntas y el correo de quien los creó.

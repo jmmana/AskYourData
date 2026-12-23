@@ -31,6 +31,7 @@ from app.api import (
     providers,
     saved_questions,
     semantic,
+    two_factor,
     users,
 )
 from app.api.embed import mount_embed_assets
@@ -117,6 +118,10 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     application.add_exception_handler(AuthError, _auth_error_handler)
     application.include_router(health.router, prefix=API_PREFIX)
     application.include_router(auth.router, prefix=API_PREFIX)
+    application.include_router(two_factor.router, prefix=API_PREFIX)
+    application.include_router(
+        two_factor.admin_router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
+    )
     application.include_router(oidc.router, prefix=API_PREFIX)
     # Todo lo que no es health ni auth exige sesión (tests/security/test_routes.py lo vigila).
     protected = [Depends(get_current_user)]

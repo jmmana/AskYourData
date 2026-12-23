@@ -7,6 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Añadido
 
 - Elegir cuánto tiempo se guarda la auditoría, en Auditoría → Retención. Hay un plazo para los turnos y otro para el texto enviado a la IA, que es lo que más ocupa. Mientras nadie elija un plazo se guarda todo, como hasta ahora. Añade la migración `0018` y las rutas `/api/v1/audit/retention`.
+- Verificación en dos pasos para quien entra con contraseña, con códigos de recuperación. Cada persona la activa desde el pie del menú, y un administrador puede quitársela a quien perdió su teléfono. Añade la migración `0019`.
 
 ### Cambiado
 

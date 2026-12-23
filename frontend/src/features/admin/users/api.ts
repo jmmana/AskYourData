@@ -87,3 +87,12 @@ export async function listRoles(datasourceId: string): Promise<RoleInfo[]> {
     return [];
   }
 }
+
+/** Usuarios con la verificación en dos pasos activa. */
+export async function listTwoFactor(): Promise<string[]> {
+  const data = await request<unknown>("/api/v1/two-factor");
+  return Array.isArray(data) ? (data as string[]) : [];
+}
+
+export const removeTwoFactor = (id: string) =>
+  request<void>(`/api/v1/two-factor/${id}`, { method: "DELETE" });

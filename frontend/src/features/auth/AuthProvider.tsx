@@ -9,7 +9,7 @@ type Status = "loading" | "authenticated" | "anonymous";
 interface AuthContextValue {
   status: Status;
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, code?: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -36,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    await api.login(email, password);
+  const login = useCallback(async (email: string, password: string, code?: string) => {
+    await api.login(email, password, code);
     const current = await api.me();
     if (!current) throw new api.AuthApiError(401, "No se pudo iniciar sesión. Inténtalo de nuevo.");
     // Lo consultado por la sesión anterior tenía otros permisos: no se reutiliza.
