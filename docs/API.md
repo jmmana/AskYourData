@@ -24,6 +24,9 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 | `POST` | `/api/v1/auth/refresh` | Con la cookie, emite un nuevo JWT y rota la cookie |
 | `POST` | `/api/v1/auth/logout` | Borra la cookie y anula los tokens de esta sesión, incluido el JWT vigente; las sesiones del usuario en otros dispositivos siguen abiertas |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
+| `GET` | `/api/v1/auth/oidc` | Otras formas de entrar configuradas: `[{id, name}]`. Pública |
+| `GET` | `/api/v1/auth/oidc/{id}/start` | Lleva el navegador a la página del proveedor |
+| `GET` | `/api/v1/auth/oidc/{id}/callback` | Vuelta del proveedor: deja la cookie de sesión y lleva a `/`; si falla, a `/login?sso_error=…` ([detalle](SEGURIDAD.md#entrar-con-google-o-microsoft)) |
 
 - El JWT (HS256, firmado con `ASKYOURDATA_SECRET_KEY`) dura 15 minutos; la interfaz lo guarda solo en memoria.
 - Las rutas de administración exigen `is_admin` (403 `forbidden` si no); sin credencial válida, 401.

@@ -13,6 +13,18 @@ AskYourData escucha en HTTP (`8080`) y no termina TLS. Publícalo siempre detrá
 - En Helm, activa el Ingress y rellena `ingress.tls` en `values.yaml` con el Secret del certificado.
 - Si incrustas el chat en otra app, esa app también debe servirse por HTTPS.
 
+### Entrar con Google o Microsoft
+
+Opcional. Registra AskYourData como aplicación web en el proveedor, con esta dirección de retorno: `https://<tu-dominio>/api/v1/auth/oidc/<id>/callback`. Después define estas variables junto con `ASKYOURDATA_PUBLIC_URL` y reinicia. Si falta alguna, la app no arranca y dice cuál.
+
+| Proveedor | `<id>` | Variables `ASKYOURDATA_…` |
+|---|---|---|
+| Google | `google` | `OIDC_GOOGLE_CLIENT_ID`, `OIDC_GOOGLE_CLIENT_SECRET` |
+| Microsoft Entra ID | `microsoft` | `OIDC_MICROSOFT_TENANT_ID` (el identificador de tu organización), `OIDC_MICROSOFT_CLIENT_ID`, `OIDC_MICROSOFT_CLIENT_SECRET` |
+| Otro (Okta, Keycloak, Auth0…) | `oidc` | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` y, para el texto del botón, `OIDC_NAME` |
+
+Da de alta antes a cada persona en **Usuarios**, con el mismo correo de Google o el nombre de inicio de sesión de Microsoft ([reglas](SEGURIDAD.md#entrar-con-google-o-microsoft)).
+
 ## 2. Respaldo de la base de la app
 
 La base de la app guarda configuración, modelos semánticos versionados, conversaciones, auditoría y credenciales cifradas (ver [ARQUITECTURA.md](ARQUITECTURA.md)).

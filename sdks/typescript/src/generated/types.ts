@@ -413,6 +413,11 @@ export interface Layout {
   view?: Record<string, unknown>;
 }
 
+export interface LoginProvider {
+  id: string;
+  name: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

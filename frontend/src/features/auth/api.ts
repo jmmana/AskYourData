@@ -102,3 +102,20 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   if (response.status !== 401) return response;
   return (await refresh()) ? send() : response;
 }
+
+export interface LoginProvider {
+  id: string;
+  name: string;
+}
+
+/** Google, Microsoft u otro proveedor configurado. Si falla, queda el correo y la contraseña. */
+export async function listLoginProviders(): Promise<LoginProvider[]> {
+  const response = await fetch("/api/v1/auth/oidc").catch(() => null);
+  if (!response?.ok) return [];
+  const data = (await response.json().catch(() => null)) as unknown;
+  return Array.isArray(data) ? (data as LoginProvider[]) : [];
+}
+
+/** Se abre como página, no con `fetch`: lleva al sitio del proveedor. */
+export const loginProviderUrl = (id: string) =>
+  `/api/v1/auth/oidc/${encodeURIComponent(id)}/start`;
