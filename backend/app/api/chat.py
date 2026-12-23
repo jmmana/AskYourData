@@ -36,7 +36,7 @@ from app.agent.plan import Plan
 from app.api.datasources import get_request_cipher
 from app.api.errors import ApiError
 from app.api.preview import ViewAs, load_model, resolve_identity
-from app.api.saved_questions import get_own_question, saved_plan
+from app.api.saved_questions import get_runnable_question, saved_plan
 from app.db.models import ApiKey, Conversation, Datasource, Message, Provider, User
 from app.db.session import get_session
 from app.integrations.api_keys import (
@@ -257,7 +257,7 @@ def _saved(
         return body, None
     if user is None:  # una API key o el chat embebido no tienen preguntas guardadas
         raise ApiError(404, "saved_question_not_found", "La pregunta guardada no existe")
-    saved = get_own_question(session, user, body.saved_question_id)
+    saved = get_runnable_question(session, user, body.saved_question_id, datasource.id)
     if saved.datasource_id != datasource.id:
         raise ApiError(409, "datasource_mismatch", "La pregunta es de otra fuente de datos")
     return body.model_copy(update={"message": saved.name}), saved_plan(saved)

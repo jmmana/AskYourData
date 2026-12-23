@@ -105,6 +105,13 @@ def resolve_access(
     return Access(role or model.security.default_role, context)
 
 
+def visible_datasources(session: Session, user: User) -> set[uuid.UUID] | None:
+    """Fuentes que el usuario puede consultar; `None` si son todas (administrador)."""
+    if user.is_admin:
+        return None
+    return set(session.scalars(select(Grant.datasource_id).where(Grant.user_id == user.id)))
+
+
 def replace_grants(
     session: Session,
     user_id: uuid.UUID,

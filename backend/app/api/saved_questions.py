@@ -4,7 +4,8 @@ Se guarda el plan que ya respondió una pregunta, no sus datos ni su SQL final: 
 (`saved_question_id` en `POST /chat` y `/chat/stream`) el motor arma la consulta de nuevo, con el
 período al día y los permisos que la persona tenga en ese momento, sin llamar a la IA.
 
-Cada usuario ve solo las suyas; una ajena responde 404, igual que una inexistente.
+Cada usuario ve solo las suyas; una ajena responde 404, igual que una inexistente. La excepción es
+ejecutarla: también se puede si está en un tablero compartido, con los permisos de quien la ejecuta.
 """
 
 import uuid
@@ -18,7 +19,15 @@ from sqlalchemy.orm import Session
 
 from app.agent.plan import Plan
 from app.api.errors import ApiError
-from app.db.models import Conversation, Message, QueryRun, SavedQuestion, User
+from app.db.models import (
+    Conversation,
+    Dashboard,
+    DashboardItem,
+    Message,
+    QueryRun,
+    SavedQuestion,
+    User,
+)
 from app.db.session import get_session
 from app.security.auth import get_current_user
 
@@ -49,7 +58,7 @@ class SavedQuestionOut(BaseModel):
     created_at: datetime
 
 
-def _out(saved: SavedQuestion) -> SavedQuestionOut:
+def question_out(saved: SavedQuestion) -> SavedQuestionOut:
     return SavedQuestionOut(
         id=saved.id,
         name=saved.name,
@@ -70,6 +79,29 @@ def get_own_question(session: Session, user: User, question_id: uuid.UUID) -> Sa
     return saved
 
 
+def get_runnable_question(
+    session: Session, user: User, question_id: uuid.UUID, datasource_id: uuid.UUID
+) -> SavedQuestion:
+    """La pregunta propia, o la de un tablero compartido por su dueño.
+
+    `datasource_id` es la fuente a la que ya se comprobó que `user` tiene acceso: una pregunta ajena
+    de otra fuente responde 404, para no confirmar que existe.
+    """
+    shared = (
+        select(DashboardItem.saved_question_id)
+        .join(Dashboard, Dashboard.id == DashboardItem.dashboard_id)
+        .where(DashboardItem.saved_question_id == question_id, Dashboard.shared)
+    )
+    found = session.scalar(
+        select(SavedQuestion).where(
+            SavedQuestion.id.in_(shared),
+            SavedQuestion.user_id != user.id,
+            SavedQuestion.datasource_id == datasource_id,
+        )
+    )
+    return found or get_own_question(session, user, question_id)
+
+
 def saved_plan(saved: SavedQuestion) -> Plan:
     try:
         return Plan.model_validate(saved.plan)
@@ -88,7 +120,7 @@ def list_saved_questions(session: SessionDep, user: UserDep) -> list[SavedQuesti
         .where(SavedQuestion.user_id == user.id)
         .order_by(SavedQuestion.created_at.desc(), SavedQuestion.id)
     ).all()
-    return [_out(row) for row in rows]
+    return [question_out(row) for row in rows]
 
 
 @router.post("", status_code=201, summary="Guarda la pregunta de una respuesta propia")
@@ -127,7 +159,7 @@ def save_question(body: SavedQuestionIn, session: SessionDep, user: UserDep) -> 
     )
     session.add(saved)
     session.commit()
-    return _out(saved)
+    return question_out(saved)
 
 
 @router.delete("/{question_id}", status_code=204, summary="Eliminar")

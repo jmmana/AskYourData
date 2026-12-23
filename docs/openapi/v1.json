@@ -1337,6 +1337,11 @@
             "maxItems": 12,
             "title": "Question Ids",
             "type": "array"
+          },
+          "shared": {
+            "default": false,
+            "title": "Shared",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1352,13 +1357,28 @@
             "title": "Created At",
             "type": "string"
           },
+          "hidden_panels": {
+            "description": "Paneles que no se incluyen porque quien consulta no tiene acceso a su fuente",
+            "title": "Hidden Panels",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "is_owner": {
+            "description": "Es de quien consulta: puede editarlo y eliminarlo",
+            "title": "Is Owner",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Correo de quien lo creó",
+            "title": "Owner",
             "type": "string"
           },
           "question_ids": {
@@ -1368,12 +1388,30 @@
             },
             "title": "Question Ids",
             "type": "array"
+          },
+          "questions": {
+            "description": "Las preguntas de `question_ids`, en el mismo orden",
+            "items": {
+              "$ref": "#/components/schemas/SavedQuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "shared": {
+            "description": "Lo ven también los demás usuarios, sin poder cambiarlo",
+            "title": "Shared",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "name",
           "question_ids",
+          "questions",
+          "shared",
+          "is_owner",
+          "owner",
+          "hidden_panels",
           "created_at"
         ],
         "title": "DashboardOut",
@@ -1413,6 +1451,17 @@
             ],
             "description": "Reemplaza la lista completa; sin él, queda como estaba",
             "title": "Question Ids"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
           }
         },
         "title": "DashboardPatch",
@@ -5599,7 +5648,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Tableros del usuario, por nombre",
+        "summary": "Tableros propios y, después, los compartidos por otros",
         "tags": [
           "tableros"
         ]
@@ -5725,7 +5774,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Cambia el nombre o los paneles",
+        "summary": "Cambia el nombre, los paneles o si se comparte",
         "tags": [
           "tableros"
         ]

@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Añadido
+
+- Compartir un tablero con los demás usuarios. Lo ven sin poder cambiarlo, y cada persona ve solo los datos que sus permisos le dejan ver. Añade la migración `0014`.
+
+### Seguridad
+
+- Al cerrar sesión y entrar con otra cuenta en la misma pestaña se descartan los datos ya cargados; antes podían verse un momento los de la cuenta anterior.
+
 ## [1.1.3] - 2026-12-22
 
 Corrige respuestas que daban una cifra vacía o de otra cosa sin avisar. Con `gemma4:31b`, la exactitud queda como en la 1.1.2: «Ventas», 142 y 143 de 143 preguntas en dos corridas; omnicanal, 88 y 88 de 90.

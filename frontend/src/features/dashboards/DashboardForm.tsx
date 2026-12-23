@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import type { SavedQuestion } from "@/features/chat/api";
 import { useI18n } from "@/lib/i18n";
 import { MAX_PANELS, saveDashboard, type Dashboard } from "./api";
@@ -24,14 +25,17 @@ interface DashboardFormProps {
   onClose: () => void;
 }
 
-/** Nombre y paneles de un tablero: qué preguntas guardadas lleva y en qué orden. */
+/** Nombre y paneles de un tablero (qué preguntas guardadas y en qué orden), y si se comparte. */
 export function DashboardForm({ dashboard, questions, onSaved, onClose }: DashboardFormProps) {
   const { t } = useI18n();
   const nameId = useId();
+  const sharedId = useId();
   const [name, setName] = useState(dashboard?.name ?? "");
   const [chosen, setChosen] = useState(dashboard?.question_ids ?? []);
+  const [shared, setShared] = useState(dashboard?.shared ?? false);
   const save = useMutation({
-    mutationFn: () => saveDashboard(dashboard?.id ?? null, { name: name.trim(), question_ids: chosen }),
+    mutationFn: () =>
+      saveDashboard(dashboard?.id ?? null, { name: name.trim(), question_ids: chosen, shared }),
     onSuccess: onSaved,
   });
 
@@ -142,6 +146,16 @@ export function DashboardForm({ dashboard, questions, onSaved, onClose }: Dashbo
               </ul>
             </section>
           )}
+
+          <div className="flex items-start gap-3">
+            <Switch id={sharedId} checked={shared} onCheckedChange={setShared} />
+            <div className="grid gap-0.5">
+              <label htmlFor={sharedId} className="text-sm font-medium">
+                {t("dashboards.share")}
+              </label>
+              <p className="text-xs text-muted-foreground">{t("dashboards.shareDesc")}</p>
+            </div>
+          </div>
 
           {save.isError && (
             <Alert variant="error" className="text-sm">
