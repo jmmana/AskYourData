@@ -44,6 +44,15 @@ Las épicas agrupan tareas como *sub-issues* y las dependencias se registran com
 4. PR con la plantilla, enlazando el issue (`Cierra #42`) y marcando los criterios cumplidos.
 5. Una revisión aprobada y CI en verde para fusionar.
 
+## Archivos pequeños
+
+Un archivo de código tiene **300 líneas como máximo**, pruebas incluidas, y conviene que una función no pase de 50.
+
+- Si algo se pasa, se divide **por propósito**, en archivos con nombre de lo que hacen (`turn_period.py`, `useEdgeRouting.ts`), nunca numerados. Dividir es mover: la lógica no cambia en el mismo commit.
+- Los que ya se pasaban están en [`tools/file-size/baseline.json`](tools/file-size/baseline.json) y **solo pueden encoger**. Si vas a agregar algo a uno de ellos, primero sácale una parte.
+- `backend/tests/test_file_size.py` lo comprueba en cada PR. Para verlo sin correr las pruebas: `python tools/file-size/check.py`. Al encoger uno, actualiza la lista con `--update-baseline`, que nunca sube ni agrega.
+- Lo generado no cuenta.
+
 ## Definición de terminado
 
 - Todos los criterios de aceptación del issue están marcados y son verificables.

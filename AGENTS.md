@@ -22,6 +22,7 @@ La documentación en [`docs/`](docs/) es el contrato. Antes de escribir código,
 - **No modifiques nada en `.github/workflows/`.** Si la tarea necesita un workflow, escribe el YAML propuesto en la descripción del PR; lo aplica quien revisa.
 - **Una tarea, un resultado.** No implementes otras tareas del backlog aunque estén cerca. Si dependes de algo que aún no existe, usa la interfaz mínima necesaria y dilo en el PR.
 - Respeta la estructura de [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md#estructura-del-repositorio-objetivo). Todas las rutas HTTP van bajo **`/api/v1`**.
+- **Archivos de 300 líneas como máximo**, divididos por propósito; los de la línea base solo encogen ([CONTRIBUTING.md](CONTRIBUTING.md#archivos-pequeños)). El CI lo comprueba.
 - No agregues dependencias que la tarea no necesite; si agregas una, justifícala en el PR.
 - Nada de secretos, credenciales, URLs de conexión ni datos reales. Para datos usa `examples/ventas/` y la demo SQLite.
 - El motor (`backend/app/engine/`) no importa nada de `backend/app/llm/`: se prueba sin red ni IA.
