@@ -11,11 +11,13 @@ interceptor `PrivacyGateway` envuelve la pasarela de una tarea y, antes de cada 
 Es la última barrera: los constructores de prompt ya filtran por nivel, y esto garantiza que un
 error en ellos no filtre datos. La clasificación se apoya en las marcas que esos constructores
 escriben (`{valores: …}` y las líneas `Fila:` dentro de `<resultado>`).
+
+`stored_prompts` prepara ese contenido para la auditoría, que nunca guarda datos de la base.
 """
 
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast, get_args
 
@@ -42,6 +44,17 @@ ALLOWED: dict[Privacy, frozenset[Category]] = {
 _SCHEMA_MARKERS = ("<modelo_semantico>", "<modelo>")
 _SAMPLES = re.compile(r"\{valores: ")
 _ROWS = re.compile(r"<resultado>.*?^Fila: ", re.DOTALL | re.MULTILINE)
+
+
+# Bloques con datos de la base. Van anclados al comienzo de línea porque las instrucciones también
+# nombran las etiquetas en medio de una frase.
+_RESULT_BLOCK = re.compile(r"^<resultado>\n(.*?)\n</resultado>", re.DOTALL | re.MULTILINE)
+_HISTORY_BLOCK = re.compile(r"^<historial>\n(.*?)\n</historial>", re.DOTALL | re.MULTILINE)
+_ERROR_BLOCK = re.compile(r"^<error>.*?</error>", re.DOTALL | re.MULTILINE)
+_SAMPLE_VALUES = re.compile(r"\{valores: .*")
+_ASSISTANT_TURN = re.compile(r"^- assistant: .*", re.MULTILINE)
+# Lo único de `<resultado>` que no sale de la base; lo demás se omite, también lo que se agregue.
+_RESULT_SAFE = ("Métrica: ", "Período: ", "Período anterior: ", "Formato: ", "Columnas: ")
 
 
 class PrivacyViolation(GatewayError):
@@ -103,6 +116,40 @@ class PrivacyLog:
 
     def categories(self) -> frozenset[Category]:
         return frozenset(c for e in self.entries for c in e.categories)
+
+
+def _without_result(match: re.Match[str]) -> str:
+    lines = match[1].split("\n")
+    kept = [line for line in lines if line.startswith(_RESULT_SAFE)]
+    omitted = len(lines) - len(kept)
+    if omitted:
+        lines_text = "1 línea" if omitted == 1 else f"{omitted} líneas"
+        kept.append(f"[datos del resultado: no se guardan ({lines_text})]")
+    return "\n".join(["<resultado>", *kept, "</resultado>"])
+
+
+def without_data(text: str) -> str:
+    """El mensaje sin nada que venga de la base: resultados, respuestas anteriores, valores de
+    ejemplo ni mensajes de error (pueden citar un valor)."""
+    text = _RESULT_BLOCK.sub(_without_result, text)
+    text = _HISTORY_BLOCK.sub(
+        lambda m: _ASSISTANT_TURN.sub("- assistant: [respuesta anterior: no se guarda]", m[0]), text
+    )
+    text = _ERROR_BLOCK.sub("<error>[mensaje de error: no se guarda]</error>", text)
+    return _SAMPLE_VALUES.sub("{valores: [no se guardan]}", text)
+
+
+def stored_prompts(entries: Iterable[Disclosure]) -> list[dict[str, Any]]:
+    """Las llamadas a la IA tal como las guarda la auditoría: lo enviado, sin datos de la base."""
+    return [
+        {
+            "task": entry.task,
+            "messages": [
+                {"role": role, "content": without_data(content)} for role, content in entry.messages
+            ],
+        }
+        for entry in entries
+    ]
 
 
 class PrivacyGateway:

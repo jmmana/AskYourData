@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Añadido
+
+- Pestaña «Enviado a la IA» en el detalle de la auditoría: el texto de cada llamada, con el modelo semántico incluido. No guarda filas, cifras ni otros valores de la base; donde iban queda un aviso. Los turnos anteriores no lo tienen. Añade la migración `0017` y la ruta `GET /api/v1/audit/{id}/prompts`.
+
 ### Cambiado
 
 - Cuando se pide algo que no se hace, como cambiar o borrar datos, el chat lo muestra como un aviso con su icono y no como una respuesta más; el paso sale en advertencia. El evento `answer` trae `refused: true`, y `POST /chat` también.

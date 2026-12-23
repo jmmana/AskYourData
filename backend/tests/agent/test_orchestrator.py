@@ -232,6 +232,32 @@ def test_auditoria_guarda_los_campos_del_turno_sin_filas(
             assert str(value) not in stored
 
 
+def test_auditoria_guarda_lo_enviado_a_la_ia_sin_datos(
+    session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
+) -> None:
+    datasource = _datasource(session, privacy="samples")
+    conversation = _conversation(session, datasource)
+    gateway = _gateway(METRIC_PLAN, "Listo.", METRIC_PLAN, "Listo.")
+    orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
+
+    rows = _of(_turn(orchestrator, conversation, "¿Cuánto vendí este mes?"), "result")[0]["rows"]
+    _turn(orchestrator, conversation, "¿Y ahora?")
+
+    runs = session.scalars(select(QueryRun).order_by(QueryRun.created_at)).all()
+    # El orquestador se reutiliza: cada turno guarda solo sus llamadas.
+    tasks = [[p["task"] for p in run.prompts or []] for run in runs]
+    assert tasks == [["planner", "answer"], ["planner", "answer"]]
+    first, second = (json.dumps(run.prompts, ensure_ascii=False) for run in runs)
+    assert "ventas_netas" in first and "### facturas" in first
+    assert "¿Cuánto vendí este mes?" in first and "¿Y ahora?" in second
+    assert "[datos del resultado: no se guardan (1 línea)]" in first
+    assert "[respuesta anterior: no se guarda]" in second and "Listo." not in second
+    assert "{valores: [no se guardan]}" in first
+    sent = str([e.messages for e in orchestrator.privacy_log.entries])
+    for value in rows[0]:
+        assert str(value) in sent and str(value) not in first + second
+
+
 def test_privacidad_schema_no_envia_filas_y_responde_con_plantilla(
     session: Session, model: SemanticModel, demo_url: str, query_executor: QueryExecutor
 ) -> None:
