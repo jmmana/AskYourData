@@ -18,6 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Corregido
 
+- Las fechas de la API llevan siempre la zona (`Z`). Con SQLite llegaban sin ella y el navegador las mostraba en UTC como si fueran hora local: en Colombia, 5 horas adelantadas en el historial, la auditoría, las versiones del modelo y las integraciones.
 - Las notas del modelo llegan a la IA en cada pregunta. Antes se guardaban, pero la IA nunca las recibía.
 - Quien no administra ya no ve el botón del diagrama, que siempre le salía vacío.
 - La moneda sale solo en las cifras de dinero: «Número de facturas» ya no se muestra con signo de pesos. Los porcentajes llevan `%`.
