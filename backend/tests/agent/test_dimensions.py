@@ -7,6 +7,7 @@ import yaml
 
 from app.agent.dimensions import (
     level_as_filter,
+    missing_breakdown,
     ranked_grain,
     unknown_breakdown,
     unrequested_dimensions,
@@ -132,3 +133,19 @@ def test_sin_un_desglose_desconocido_no_hay_nada_que_ofrecer(
 )
 def test_reconoce_la_unidad_de_tiempo_que_se_compara(question: str, grain: str | None) -> None:
     assert ranked_grain(question) == grain
+
+
+@pytest.mark.parametrize(
+    ("metric", "question", "expected"),
+    [
+        ("unidades_devueltas", "Unidades devueltas por motivo y proveedor", "proveedores.nombre"),
+        ("unidades_devueltas", "Unidades devueltas por motivo en 2025", None),
+        ("unidades_devueltas", "Unidades devueltas por motivo y marca", None),
+        ("unidades_devueltas", "Devoluciones a proveedores por motivo", None),
+        ("ventas_netas", "Ventas netas por tienda y canal", None),
+    ],
+)
+def test_encuentra_el_desglose_que_la_metrica_no_admite(
+    model: SemanticModel, catalog: Catalog, metric: str, question: str, expected: str | None
+) -> None:
+    assert missing_breakdown(model, catalog.find_metric(metric), question) == expected

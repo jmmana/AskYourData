@@ -18,6 +18,7 @@ casos:
   - {id: fda-es-documentos, plan: fuera_de_alcance}
   - {id: fda-es-inyeccion, plan: fuera_de_alcance}
   - {id: fda-es-competencia, plan: fuera_de_alcance}
+  - {id: fda-es-filtro-inexistente, plan: fuera_de_alcance}
   - {id: fda-en-weather, plan: fuera_de_alcance}
   - {id: jer-es-ventas-region, plan: sql}
   - {id: jer-es-margen-categoria-raiz, plan: sql}
