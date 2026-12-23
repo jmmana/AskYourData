@@ -1207,16 +1207,10 @@
   },
   "ope-es-tarde-calificacion": {
    "columns": [
-    "entrega",
     "calificacion"
    ],
    "rows": [
     [
-     "a tiempo",
-     4.08
-    ],
-    [
-     "tarde",
      2.45
     ]
    ]

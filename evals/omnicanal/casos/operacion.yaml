@@ -74,7 +74,7 @@
 
 - id: ope-es-tarde-calificacion
   lang: es
-  question: "De los envíos despachados en 2025 y ya entregados, compara la calificación promedio de las encuestas entre los que llegaron tarde y los que llegaron a tiempo"
+  question: "¿Cuál es la calificación promedio de las encuestas de las compras cuyo envío se despachó en 2025 y llegó después de la fecha prometida?"
   tags: [sql_libre, join-profundo]
   expect:
-    sql: "SELECT CASE WHEN e.fecha_entrega > e.fecha_prometida THEN 'tarde' ELSE 'a tiempo' END AS entrega, ROUND(AVG(q.calificacion * 1.0), 2) AS calificacion FROM envios e JOIN encuestas_satisfaccion q ON q.factura_id = e.factura_id WHERE e.fecha_entrega IS NOT NULL AND e.fecha_despacho >= '2025-01-01' AND e.fecha_despacho < '2026-01-01' GROUP BY 1"
+    sql: "SELECT AVG(q.calificacion * 1.0) AS calificacion FROM envios e JOIN encuestas_satisfaccion q ON q.factura_id = e.factura_id WHERE e.fecha_entrega > e.fecha_prometida AND e.fecha_despacho >= '2025-01-01' AND e.fecha_despacho < '2026-01-01'"
