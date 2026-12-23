@@ -76,7 +76,7 @@ function query(filters: AuditFilters, extra: Record<string, string> = {}): strin
   return text ? `?${text}` : "";
 }
 
-async function failure(response: Response): Promise<AuditApiError> {
+export async function failure(response: Response): Promise<AuditApiError> {
   const body = (await response.json().catch(() => null)) as {
     error?: { message?: string };
   } | null;

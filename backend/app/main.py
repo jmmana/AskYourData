@@ -1,9 +1,10 @@
 """Aplicación FastAPI de AskYourData."""
 
+import asyncio
 import hmac
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.api import (
     api_keys,
     audit,
+    audit_retention,
     auth,
     chat,
     conversations,
@@ -33,6 +35,7 @@ from app.api import (
 )
 from app.api.embed import mount_embed_assets
 from app.api.errors import register_error_handlers
+from app.audit.retention import run_daily
 from app.db.session import get_engine
 from app.integrations.cors import EmbedCORSMiddleware
 from app.observability import configure_logging, render_metrics, setup_tracing, shutdown_tracing
@@ -55,9 +58,13 @@ async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
     setup_tracing(settings.otel_endpoint, settings.otel_service_name)
     with Session(get_engine()) as session:
         ensure_initial_admin(session)
+    retention = asyncio.create_task(run_daily(get_engine()))
     try:
         yield
     finally:
+        retention.cancel()
+        with suppress(asyncio.CancelledError):
+            await retention
         shutdown_tracing()
 
 
@@ -120,6 +127,9 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     )
     application.include_router(
         audit.router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
+    )
+    application.include_router(
+        audit_retention.router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
     )
     application.include_router(
         users.router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
