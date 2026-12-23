@@ -116,6 +116,24 @@ def equal_values(field: str, term: str, run: Runner) -> list[str]:
     return [value for value in found if _same_words(value, term)]
 
 
+# «aprobado» y «aprobada», «activo» y «activa». Otras palabras cambian de sentido con la última
+# letra: «Mario» no es «María».
+_AGREES = re.compile(r"(.*(?:ad|id|iv))[oa]s?")
+
+
+def agreeing_values(field: str, term: str, run: Runner) -> list[str]:
+    """Valores de una columna de categorías iguales a `term` salvo el género: «APROBADO» →
+    «APROBADA». Con `SEARCH_LIMIT` valores o más no es una lista de categorías, y no se busca."""
+    wanted = _AGREES.fullmatch(normalize(term))
+    if wanted is None:
+        return []
+    values = [v for v in run(sample_sql(field)) if isinstance(v, str)]
+    if len(values) >= SEARCH_LIMIT:
+        return []
+    found = ((value, _AGREES.fullmatch(normalize(value))) for value in values)
+    return [value for value, match in found if match and match[1] == wanted[1]]
+
+
 def _singulars(term: str) -> list[str]:
     words = tokens(term)
     return sorted(words[0], key=len, reverse=True) if len(words) == 1 else []
@@ -125,7 +143,7 @@ def _relocate(
     model: SemanticModel, item: PlanFilter, term: str, others: Sequence[str], run: Runner
 ) -> PlanFilter | None:
     """El filtro con el valor real, en su columna o en la única otra que lo tiene."""
-    own = equal_values(item.field, term, run)
+    own = equal_values(item.field, term, run) or agreeing_values(item.field, term, run)
     if own:
         return PlanFilter(item.field, "=", own[0]) if len(own) == 1 else None
     hits = [
