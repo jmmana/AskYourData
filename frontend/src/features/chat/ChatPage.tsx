@@ -4,25 +4,15 @@ import {
   Database,
   FileText,
   GitFork,
-  Maximize2,
   MessageSquare,
-  Minimize2,
   PanelLeftOpen,
   Receipt,
   TrendingUp,
 } from "lucide-react";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UIEvent } from "react";
-import { SchemaFlowDiagram } from "@/components/SchemaFlowDiagram";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SelectField } from "@/components/ui/select-field";
 import {
   Sheet,
@@ -35,6 +25,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { listDatasources } from "@/features/datasources/api";
 import { DemoOnboarding } from "@/features/demos/DemoOnboarding";
 import { listDemos } from "@/features/demos/api";
+import { DiagramDialog } from "@/features/diagrams/DiagramDialog";
 import { PRIVACY_LEVELS, privacyLabel } from "@/features/datasources/catalog";
 import { listProviders } from "@/features/providers/api";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
@@ -45,7 +36,6 @@ import {
   getSemanticChatContext,
   rateAnswer,
   saveQuestion,
-  saveSemanticDiagramAnnotations,
 } from "./api";
 import type { Rating, SavedQuestion } from "./api";
 import { Composer } from "./Composer";
@@ -124,7 +114,6 @@ export function ChatPage() {
   /** Estado contraído del histórico en escritorio (`lg`+). */
   const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(readHistoryCollapsed);
   const [diagramOpen, setDiagramOpen] = useState(false);
-  const [diagramFullscreen, setDiagramFullscreen] = useState(false);
 
   const toggleHistoryCollapsed = useCallback(() => {
     setHistoryCollapsed((prev) => {
@@ -527,7 +516,8 @@ export function ChatPage() {
                 </div>
               )}
 
-              {/* Conector curvo punteado hacia las tablas del esquema conectado */}
+              {/* Conector hacia las tablas del esquema; leer el modelo exige administrar */}
+              {isAdmin && selectedSource && (
               <div className="mt-5 flex flex-col items-center">
                 <svg width="160" height="24" viewBox="0 0 160 24" className="text-border" aria-hidden>
                   <path
@@ -557,6 +547,7 @@ export function ChatPage() {
                   </span>
                 </button>
               </div>
+              )}
             </section>
           ) : (
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -612,102 +603,24 @@ export function ChatPage() {
           exampleHint={t("chat.exampleHint")}
           examplePrompt={t("chat.examplePrompt")}
           onNew={newConversation}
-          onOpenDiagram={() => setDiagramOpen(true)}
+          onOpenDiagram={isAdmin && selectedSource ? () => setDiagramOpen(true) : undefined}
           onSend={ask}
           onCancel={stop}
         />
       </div>
 
-      {/* Modal amplio / pantalla completa con diagrama ER interactivo estilo React Flow */}
-      <Dialog
-        open={diagramOpen}
-        onOpenChange={(open) => {
-          setDiagramOpen(open);
-          if (!open) setDiagramFullscreen(false);
-        }}
-      >
-        <DialogContent
-          className={
-            diagramFullscreen
-              ? "left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
-              : "flex h-[90vh] w-[96vw] max-w-[1640px] flex-col gap-0 overflow-hidden p-0"
-          }
-        >
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 py-3 pr-12">
-            <DialogHeader className="min-w-0 gap-0.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <GitFork className="size-4 shrink-0 text-[#4F46E5] dark:text-cyan-400" aria-hidden />
-                <DialogTitle className="text-base">{t("chat.diagramTitle")}</DialogTitle>
-                {schemaTables.length > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    · {t("chat.diagramStats", {
-                      tables: schemaTables.length,
-                      relations: schemaRelationships.length,
-                    })}
-                  </span>
-                )}
-              </div>
-              <DialogDescription className="truncate text-xs">
-                {t("chat.diagramDesc")}
-              </DialogDescription>
-            </DialogHeader>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setDiagramFullscreen((prev) => !prev)}
-              className="h-8 gap-1.5 whitespace-nowrap shrink-0"
-            >
-              {diagramFullscreen ? (
-                <>
-                  <Minimize2 className="size-3.5" aria-hidden />
-                  <span>{t("chat.diagramExitFullscreen")}</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="size-3.5" aria-hidden />
-                  <span>{t("chat.diagramFullscreen")}</span>
-                </>
-              )}
-            </Button>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-hidden bg-background">
-            {schemaTables.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-                <Database className="size-8 text-muted-foreground/60" aria-hidden />
-                <p className="text-sm text-muted-foreground">{t("chat.diagramEmpty")}</p>
-              </div>
-            ) : (
-              <SchemaFlowDiagram
-                tables={schemaTables}
-                relationships={schemaRelationships}
-                storageKey={selectedSource || undefined}
-                onSaveTableAnnotations={
-                  isAdmin
-                    ? async (payload) => {
-                        if (!selectedSource) return;
-                        await saveSemanticDiagramAnnotations(selectedSource, payload);
-                        void queryClient.invalidateQueries({
-                          queryKey: ["chat-semantic", selectedSource],
-                        });
-                        void queryClient.invalidateQueries({
-                          queryKey: ["semantic", selectedSource],
-                        });
-                      }
-                    : undefined
-                }
-                onAskTable={(tableName) => {
-                  setDiagramOpen(false);
-                  setDiagramFullscreen(false);
-                  ask(t("chat.diagramAskPrompt", { table: tableName }));
-                }}
-              />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {diagramOpen && (
+        <DiagramDialog
+          datasourceId={selectedSource}
+          tables={schemaTables}
+          relationships={schemaRelationships}
+          onAskTable={(table) => {
+            setDiagramOpen(false);
+            ask(t("chat.diagramAskPrompt", { table }));
+          }}
+          onClose={() => setDiagramOpen(false)}
+        />
+      )}
     </div>
   );
 }

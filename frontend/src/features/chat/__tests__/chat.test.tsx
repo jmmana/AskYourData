@@ -190,6 +190,8 @@ describe("ChatPage", () => {
     ).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith("/metrics"))).toBe(true);
     expect(calls.some((c) => c.url.endsWith("/semantic"))).toBe(false);
+    // El diagrama sale del modelo completo: sin permiso saldría vacío.
+    expect(screen.queryByRole("button", { name: /diagrama/i })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Rol" })).not.toBeInTheDocument();
   });
 
