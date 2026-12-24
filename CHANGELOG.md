@@ -4,7 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
-Exactitud en bases recién conectadas, sin modelo revisado a mano. Varias comprobaciones solo funcionaban con las demos, porque dependían de datos que el modelo automático no trae.
+## [1.4.1] - 2026-12-23
+
+Exactitud en bases recién conectadas, sin modelo revisado a mano. Varias comprobaciones solo funcionaban con las demos, porque dependían de datos que el modelo automático no trae. Con `gemma4:31b` y dos bases de prueba en SQLite ajenas a las demos, una clínica pasa de 54 de 96 respuestas correctas a 72 de 72 y un hotel, de 36 a 70 de 72; esas dos bases sirvieron para encontrar los fallos, así que otra puede dar menos. Las demos siguen en 102 de 102 (omnicanal) y 142 de 143 («Ventas»). Si la base no declara llaves foráneas, las preguntas por jerarquía («por gerente regional») siguen fallando. No hay migraciones.
 
 ### Añadido
 

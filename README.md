@@ -34,7 +34,7 @@ AskYourData is an AI chat that **reasons about your question, asks for what is m
 </div>
 
 > [!NOTE]
-> **v1.4.0 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
+> **v1.4.1 is released; the SDKs are in beta.** The app is usable end to end ([Project status](#project-status)). The three client SDKs first shipped on 2026-12-10 as `0.1.0b1` / `0.1.0-beta.1`; the registries list the latest beta. There is no prebuilt Docker image: clone the repository and Compose builds it. The documentation in [`docs/`](docs/README.md) is written in Spanish.
 
 ## Why it exists
 
@@ -69,7 +69,7 @@ curl -s http://localhost:8080/api/v1/health
 ```
 
 ```json
-{"status":"ok","version":"1.4.0"}
+{"status":"ok","version":"1.4.1"}
 ```
 
 Open <http://localhost:8080> and sign in with that email and password. On first use, as the administrator, you will see **"Load sample data?"**: pick **Ventas (demo)** (7 tables) or **Comercio omnicanal (demo)** (26 tables) and press load. It takes a few seconds, uses no internet (the fictional data is generated on your server) and creates the data source with its semantic model and roles. Prefer scripts or an unattended deploy? Run `POST /api/v1/demos/omnicanal` or set `ASKYOURDATA_DEMO=true|ventas|omnicanal` in `.env` (empty = no demo). To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*. The SDKs do not include the demo: it lives in the server image. More: [demo guide](docs/DEMO.md) (in Spanish).
@@ -337,7 +337,7 @@ The Python package needs `"httpx<1"` for now: pip's `--pre` also accepts `httpx 
 
 ## Project status
 
-AskYourData is in **active development**. [v1.4.0](https://github.com/jmmana/AskYourData/releases/tag/v1.4.0) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 26-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
+AskYourData is in **active development**. [v1.4.1](https://github.com/jmmana/AskYourData/releases/tag/v1.4.1) is released, and the main flow works end to end: sign in, load a sample dataset of your choice (Ventas or the 26-table omnichannel one), connect an AI provider (local Ollama included), chat with a streamed answer, a semantic model with roles, audit and metrics. Each task is an issue with a goal, verifiable acceptance criteria, files and size.
 
 | Milestone | Delivers | State |
 |---|---|---|
