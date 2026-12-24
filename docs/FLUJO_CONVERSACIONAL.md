@@ -108,6 +108,17 @@ Reglas:
 - Las opciones son **botones** en la interfaz; también se puede responder escribiendo.
 - La respuesta del usuario retoma el plan pendiente (guardado en `conversation.last_plan`): no se vuelve a entender todo desde cero.
 
+### Textos que la base no tiene
+
+En una consulta a la medida, un texto que no existe no da error: da 0. Antes de ejecutar, cada filtro de texto sobre una columna con menos de 20 valores distintos se comprueba en la base (`backend/app/agent/unknown_values.py`):
+
+1. Igual salvo mayúsculas, tildes, plural, espacios o signos: se usa el valor real.
+2. Está en otra columna: la IA rehace la consulta con esa columna.
+3. La IA da traducciones y sinónimos **de la palabra que ella escribió**, y la comparación se hace aquí. Si solo un valor coincide, se usa y la respuesta lo avisa. La lista de valores nunca se le envía.
+4. Si nada coincide, se pregunta con los valores reales como opciones.
+
+Funciona con cualquier base: no usa sinónimos ni `sample_values` del modelo.
+
 ## Resolutor de períodos
 
 Determinista, en español e inglés, con la zona horaria, el inicio de semana y el inicio de año fiscal del modelo semántico. Todos los rangos son **semiabiertos** `[inicio, fin)`: el SQL usa `fecha >= inicio AND fecha < fin`, lo que funciona igual con columnas `date` y `timestamp`.

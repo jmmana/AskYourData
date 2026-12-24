@@ -15,10 +15,11 @@ from app.agent.dimensions import (
 )
 from app.agent.entities import EntityQuestion, resolve_filters, single_entity_field
 from app.agent.hierarchy import asked_level, join_path
+from app.agent.levels import level_reason
 from app.agent.metric_filters import contradiction
 from app.agent.plan import Plan
-from app.agent.turn_queries import QuerySteps
 from app.agent.turn_state import _Ask, _AskOrSql, _Fail, _Hidden
+from app.agent.turn_values import ValueSteps
 from app.engine.catalog import (
     AmbiguousMetricError,
     Catalog,
@@ -33,7 +34,7 @@ from app.engine.dialects import SQLGLOT_DIALECT
 from app.semantic.schema import Metric
 
 
-class PlanChecks(QuerySteps):
+class PlanChecks(ValueSteps):
     """Comprobaciones del plan contra el modelo y los datos."""
 
     def _verify(
@@ -143,7 +144,7 @@ class PlanChecks(QuerySteps):
         ask = dimension_question(metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
         either.reason = (
-            f'{_level_reason(item, parent, path)}. Responde con `intent = "sql"`, con el cálculo, '
+            f'{level_reason(item, parent, path)}. Responde con `intent = "sql"`, con el cálculo, '
             "los filtros y el período de la métrica"
         )
         return either
@@ -214,20 +215,6 @@ class PlanChecks(QuerySteps):
             plan.dimensions.append(missing)  # `verify` lo rechaza y la IA lo resuelve con SQL
         note = f"Dimensiones descartadas por no estar en la pregunta: {', '.join(removed)}."
         plan.reasoning = f"{plan.reasoning} {note}".strip()
-
-
-def _level_reason(item: PlanFilter, parent: str, path: str | None) -> str:
-    joins = (
-        f"Une así, sin más niveles: {path}. El último alias es ese nivel"
-        if path is not None
-        else f"Sube uniendo la tabla consigo misma por {parent}, una unión por nivel"
-    )
-    return (
-        f"«{item.value}» no es un filtro: la pregunta pide el desglose, una fila por cada registro "
-        f"con {item.field} = '{item.value}'. {joins}: filtra ahí por ese valor. "
-        f"Agrupa por el nombre de cada registro de ese nivel, no por {item.field}: "
-        "ahí todos valen lo mismo"
-    )
 
 
 def _order_problem(plan: Plan, verified: VerifiedPlan) -> str | None:

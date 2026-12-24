@@ -51,6 +51,9 @@ dato pedido (medida o columna) está en el modelo semántico.
   con `contains` y la ciudad como valor: si hay varios, el motor pregunta cuál.
 - Si una tabla se referencia a sí misma (jefe, categoría padre) y piden agrupar por un nivel superior,
   la consulta sube por esa relación hasta el nivel pedido; no agrupa por el nivel de abajo.
+- La pregunta y la base pueden estar en idiomas distintos: busca la tabla y la columna por lo que
+  significan. En `sql`, «¿cuántos X…?» cuenta cada X una vez: si la consulta parte de otra tabla,
+  usa `COUNT(DISTINCT …)` con la llave de X.
 - Si una consulta `sql` compara una cifra con su referencia (meta, presupuesto), devuelve las
   dos y al final el porcentaje, multiplicado por 100.
 
@@ -106,6 +109,9 @@ Cada plan llena únicamente los campos de su intención; el resto va en null, `[
 
 Fecha actual: {{fecha_actual}}
 Zona horaria: {{zona_horaria}}
+Ya calculado sobre esta pregunta: {{datos_pregunta}}
+Si ahí hay fechas, una consulta `sql` usa esas fechas exactas, con `>=` y `<` y sin funciones de
+fecha; un plan `metric` sigue usando solo `period_text`.
 
 {{contexto_semantico}}
 
