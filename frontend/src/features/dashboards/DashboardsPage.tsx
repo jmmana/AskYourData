@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Pencil, Plus, RefreshCw, Trash2, Users } from "lucide-react";
+import { LayoutDashboard, Mail, Pencil, Plus, RefreshCw, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { deleteDashboard, listDashboards, type Dashboard } from "./api";
 import { DashboardForm } from "./DashboardForm";
 import { Panel, PANEL_KEY } from "./Panel";
+import { ReportDialog } from "./ReportDialog";
 
 const DASHBOARDS_KEY = ["dashboards"];
 
@@ -40,6 +41,7 @@ export function DashboardsPage() {
   const [params, setParams] = useSearchParams();
   const [form, setForm] = useState<"new" | "edit" | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [report, setReport] = useState(false);
   const dashboards = useQuery({ queryKey: DASHBOARDS_KEY, queryFn: listDashboards });
   const saved = useQuery({ queryKey: SAVED_QUESTIONS_KEY, queryFn: listSavedQuestions });
 
@@ -132,13 +134,18 @@ export function DashboardsPage() {
               )}
             </div>
             {panels.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void client.resetQueries({ queryKey: [PANEL_KEY] })}
-              >
-                <RefreshCw aria-hidden /> {t("dashboards.refresh")}
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void client.resetQueries({ queryKey: [PANEL_KEY] })}
+                >
+                  <RefreshCw aria-hidden /> {t("dashboards.refresh")}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setReport(true)}>
+                  <Mail aria-hidden /> {t("report.open")}
+                </Button>
+              </>
             )}
             {current.is_owner && (
               <>
@@ -185,6 +192,8 @@ export function DashboardsPage() {
           onClose={() => setForm(null)}
         />
       )}
+
+      {report && current && <ReportDialog dashboard={current} onClose={() => setReport(false)} />}
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent closeLabel={t("dashboards.close")}>

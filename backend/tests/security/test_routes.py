@@ -62,6 +62,10 @@ USER_WRITES = {
     ("POST", f"{API_PREFIX}/dashboards"),
     ("PATCH", f"{API_PREFIX}/dashboards/{{dashboard_id}}"),
     ("DELETE", f"{API_PREFIX}/dashboards/{{dashboard_id}}"),
+    # Recibirlo por correo: siempre al suyo.
+    ("PUT", f"{API_PREFIX}/dashboards/{{dashboard_id}}/schedule"),
+    ("POST", f"{API_PREFIX}/dashboards/{{dashboard_id}}/schedule/send"),
+    ("DELETE", f"{API_PREFIX}/dashboards/{{dashboard_id}}/schedule"),
     # Solo API key con alcance `embed`: una sesión de usuario no sirve.
     ("POST", f"{API_PREFIX}/embed/sessions"),
 }

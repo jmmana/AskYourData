@@ -15,7 +15,7 @@ AskYourData escucha en HTTP (`8080`) y no termina TLS. Publícalo siempre detrá
 
 ### Correo
 
-Opcional. Con un servidor SMTP, las personas pueden recuperar su contraseña por su cuenta. Define estas variables, todas con el prefijo `ASKYOURDATA_`, junto con `ASKYOURDATA_PUBLIC_URL`, y reinicia. Si falta alguna, la app no arranca y dice cuál.
+Opcional. Con un servidor SMTP, las personas pueden [recuperar su contraseña](SEGURIDAD.md#recuperar-la-contraseña) por su cuenta y [recibir sus tableros](SEGURIDAD.md#informes-por-correo). Define estas variables, todas con el prefijo `ASKYOURDATA_`, junto con `ASKYOURDATA_PUBLIC_URL`, y reinicia. Si falta alguna, la app no arranca y dice cuál.
 
 | Variable | Valor |
 |---|---|
