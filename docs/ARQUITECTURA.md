@@ -159,6 +159,8 @@ erDiagram
     USER ||--o{ DASHBOARD : crea
     DASHBOARD ||--o{ DASHBOARD_ITEM : contiene
     SAVED_QUESTION ||--o{ DASHBOARD_ITEM : "se ve en"
+    USER ||--o{ REPORT_SCHEDULE : recibe
+    DASHBOARD ||--o{ REPORT_SCHEDULE : "se envía con"
     PROVIDER ||--o{ EVAL_RUN : "evalúa"
     API_KEY ||--o{ CONVERSATION : "abre en nombre de un usuario final"
     API_KEY ||--o{ QUERY_RUN : origina
@@ -272,6 +274,18 @@ erDiagram
         uuid user_id FK
         string name
         datetime created_at
+    }
+    REPORT_SCHEDULE {
+        uuid id PK
+        uuid user_id FK "el único destinatario"
+        uuid dashboard_id FK
+        string frequency "daily, weekly o monthly"
+        int day
+        int hour
+        string timezone
+        datetime next_run_at
+        datetime last_sent_at
+        string last_error
     }
     DASHBOARD_ITEM {
         uuid dashboard_id PK, FK

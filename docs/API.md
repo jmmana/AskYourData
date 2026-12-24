@@ -152,6 +152,10 @@ Los secretos se guardan cifrados y se devuelven enmascarados (`secrets: {"api_ke
 | `POST` | `/api/v1/dashboards` | Crea un tablero: `{name, question_ids, shared}` |
 | `PATCH` | `/api/v1/dashboards/{id}` | Cambia `name`, `question_ids` (la lista completa, en orden) o `shared` |
 | `DELETE` | `/api/v1/dashboards/{id}` | Eliminar; las preguntas guardadas se conservan |
+| `GET` | `/api/v1/dashboards/{id}/schedule` | Cuándo lo recibe por correo quien consulta ([detalle](#informes-por-correo)) |
+| `PUT` | `/api/v1/dashboards/{id}/schedule` | Programa el envío: `{frequency, day, hour, timezone}` |
+| `POST` | `/api/v1/dashboards/{id}/schedule/send` | Lo envía en menos de un minuto (202) |
+| `DELETE` | `/api/v1/dashboards/{id}/schedule` | Deja de recibirlo |
 
 Cuerpo de `POST /api/v1/chat/stream`:
 
@@ -229,6 +233,18 @@ Un tablero es una lista ordenada de preguntas guardadas propias. No guarda resul
 - `GET` devuelve primero los propios. Cada tablero trae `questions` (sus preguntas), `shared`, `is_owner`, `owner` (correo de quien lo creó) y `hidden_panels`.
 - De uno compartido no se incluyen los paneles de fuentes a las que no tienes acceso: `hidden_panels` dice cuántos son, sin nombrarlos. Si no queda ninguno, el tablero no aparece.
 - Máximo 50 tableros por usuario (**409** `dashboard_limit`) de hasta 12 paneles, con preguntas propias. Cambiar o eliminar uno ajeno o inexistente responde **404** `dashboard_not_found`; una pregunta ajena, **404** `saved_question_not_found`.
+
+#### Informes por correo
+
+Cualquier persona puede recibir en su correo un tablero que pueda ver, propio o compartido, si el servidor [envía correos](DESPLIEGUE.md#correo).
+
+- `frequency` es `daily`, `weekly` (`day` de 0, lunes, a 6) o `monthly` (`day` de 1 a 31; en un mes más corto, su último día). `hour` va de 0 a 23, en la zona IANA de `timezone`.
+- `GET` devuelve `{enabled, email, schedule}`. `schedule` es `null` si no está programado; si lo está, trae además `next_run_at`, `last_sent_at` y `last_error`, el motivo por el que no salió el último.
+- El destinatario es siempre el correo de quien lo programa; no se puede elegir otro.
+- Cada panel se consulta al enviarlo, sin IA y con los permisos que esa persona tenga entonces. El correo lleva hasta 20 filas por panel y un enlace al tablero.
+- Si la app estaba apagada a la hora de un envío, sale uno al volver. Uno que falla no se reintenta hasta la fecha siguiente.
+- Si la persona deja de tener acceso al tablero, el envío se borra.
+- Sin correo configurado, `PUT` y `send` responden **409** `mail_not_configured`; `send` sin programar, **404** `schedule_not_found`.
 
 ## Administración (M3)
 

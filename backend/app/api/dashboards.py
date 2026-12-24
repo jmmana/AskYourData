@@ -73,7 +73,7 @@ class DashboardOut(BaseModel):
     created_at: datetime
 
 
-def _out(session: Session, user: User, rows: list[Dashboard]) -> list[DashboardOut]:
+def visible_dashboards(session: Session, user: User, rows: list[Dashboard]) -> list[DashboardOut]:
     """Los tableros como los ve `user`. De uno ajeno solo salen los paneles de fuentes a las que
     tiene acceso; si no queda ninguno, tampoco sale el tablero."""
     panels: defaultdict[uuid.UUID, list[SavedQuestion]] = defaultdict(list)
@@ -152,7 +152,7 @@ def list_dashboards(session: SessionDep, user: UserDep) -> list[DashboardOut]:
         .where(or_(Dashboard.user_id == user.id, Dashboard.shared))
         .order_by(Dashboard.user_id != user.id, func.lower(Dashboard.name), Dashboard.id)
     ).all()
-    return _out(session, user, list(rows))
+    return visible_dashboards(session, user, list(rows))
 
 
 @router.post("", status_code=201, summary="Crea un tablero con preguntas guardadas propias")
@@ -167,7 +167,7 @@ def create_dashboard(body: DashboardIn, session: SessionDep, user: UserDep) -> D
     session.flush()
     _set_panels(session, user, dashboard, body.question_ids)
     session.commit()
-    return _out(session, user, [dashboard])[0]
+    return visible_dashboards(session, user, [dashboard])[0]
 
 
 @router.patch("/{dashboard_id}", summary="Cambia el nombre, los paneles o si se comparte")
@@ -182,7 +182,7 @@ def update_dashboard(
     if body.question_ids is not None:
         _set_panels(session, user, dashboard, body.question_ids)
     session.commit()
-    return _out(session, user, [dashboard])[0]
+    return visible_dashboards(session, user, [dashboard])[0]
 
 
 @router.delete("/{dashboard_id}", status_code=204, summary="Eliminar (las preguntas se conservan)")

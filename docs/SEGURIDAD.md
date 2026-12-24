@@ -155,6 +155,10 @@ Opcional y por persona, en **Verificación en dos pasos**, al pie del menú. Ade
 
 Compartir un [tablero](API.md#tableros) comparte las preguntas, no los datos ni los accesos. Cada panel pasa por el guardián con el rol y los filtros de quien lo mira, así que dos personas pueden ver cifras distintas. Los paneles de una fuente sin acceso no se nombran, y ejecutar una pregunta ajena que no está compartida responde lo mismo que si no existiera. Cualquier usuario puede compartir los suyos: quien los recibe ve su nombre, el de las preguntas y el correo de quien los creó.
 
+## Informes por correo
+
+Un [informe programado](API.md#informes-por-correo) saca datos de la app: quedan en el buzón de quien lo recibe, y retirarle el acceso no borra los correos ya enviados. Por eso solo se envía al correo de la propia persona, con sus permisos del momento, y nunca incluye el SQL. Las consultas quedan en la auditoría a su nombre. Para que nadie pueda enviarlos, no configures el [correo](DESPLIEGUE.md#correo).
+
 ## Límites de uso y presupuesto
 
 Implementados en `backend/app/security/limits.py`.
