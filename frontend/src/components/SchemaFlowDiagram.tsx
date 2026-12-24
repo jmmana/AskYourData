@@ -1,38 +1,27 @@
-import "@xyflow/react/dist/style.css";
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  ReactFlow,
-  ReactFlowProvider,
-  useReactFlow,
-} from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { WarDiagramHandle } from "@warlockcode/warui-react";
+import { WarCardDiagram } from "@/components/WarCardDiagram";
 import { exportDiagramAsPng } from "@/lib/diagramExport";
-import { readStoredLayout, resolveDiagramStorageKey, type LayoutMode } from "@/lib/diagramLayout";
+import { makeRelationKey, resolveDiagramStorageKey, type LayoutMode } from "@/lib/diagramLayout";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
-import type {
-  PointMap,
-  SchemaFlowEdge,
-  SchemaFlowNode,
-  SchemaFlowProps,
-} from "./schema-diagram/types";
-import { SchemaTableNode } from "./schema-diagram/TableNode";
-import { SchemaDataFlowEdge } from "./schema-diagram/DataFlowEdge";
+import type { EdgeEnd, SchemaFlowProps } from "./schema-diagram/types";
+import { cardSize } from "./schema-diagram/buildCards";
+import { edgeIdOf } from "./schema-diagram/buildEdges";
+import { TableCard } from "./schema-diagram/TableCard";
+import { EdgeEndHandle, EdgeLabel } from "./schema-diagram/EdgeLabel";
 import { toExportItems } from "./schema-diagram/exportItems";
 import { TableSideInspector } from "./schema-diagram/TableSideInspector";
 import { useTableAnnotations } from "./schema-diagram/useTableAnnotations";
-import { useEdgeRouting } from "./schema-diagram/useEdgeRouting";
-import { useDiagramCanvas } from "./schema-diagram/useDiagramCanvas";
+import { useDiagramLayout } from "./schema-diagram/useDiagramLayout";
+import { useEdgeEnds } from "./schema-diagram/useEdgeEnds";
+import { useSchemaGraph } from "./schema-diagram/useSchemaGraph";
+import { useSelection } from "./schema-diagram/useSelection";
 import { useSelectionDetails } from "./schema-diagram/useSelectionDetails";
 import { SearchPanel } from "./schema-diagram/SearchPanel";
 import { ToolsPanel } from "./schema-diagram/ToolsPanel";
-import { DiagramMinimap } from "./schema-diagram/DiagramMinimap";
+import { MinimapButton } from "./schema-diagram/MinimapButton";
 import { EdgePanel } from "./schema-diagram/EdgePanel";
-
-const nodeTypes = { schemaTable: SchemaTableNode };
-const edgeTypes = { schemaFlow: SchemaDataFlowEdge };
 
 interface SchemaFlowInnerProps extends SchemaFlowProps {
   resolvedStorageKey: string;
@@ -47,25 +36,31 @@ function SchemaFlowInner({
   onSaveTableAnnotations,
   onSelect,
 }: SchemaFlowInnerProps) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const { resolvedTheme } = useTheme();
-  const { fitView, getNodes } = useReactFlow<SchemaFlowNode, SchemaFlowEdge>();
+  const isDark = resolvedTheme === "dark";
+  const diagramRef = useRef<WarDiagramHandle>(null);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>(
-    () => readStoredLayout(resolvedStorageKey)?.layoutMode ?? "flow",
-  );
   const [exportSaved, setExportSaved] = useState(false);
+  const [minimapOpen, setMinimapOpen] = useState(false);
   const [animatedEdges, setAnimatedEdges] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   const [search, setSearch] = useState("");
-  const [selectedTable, setSelectedTable] = useState<string | null>(null);
-  const [selectedColumn, setSelectedColumn] = useState<string | null>(null);
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const positionsRef = useRef<PointMap>({});
-
-  const isDark = resolvedTheme === "dark";
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const {
+    selectedTable,
+    selectedColumn,
+    selectedEdgeId,
+    selectEdge,
+    setColumn,
+    closeTable,
+    clearSelection,
+    toggleTable,
+    selectColumn,
+    toggleEdge,
+  } = useSelection();
 
   const {
     effectiveTables,
@@ -76,56 +71,41 @@ function SchemaFlowInner({
     handleSaveAnnotationsForTable,
   } = useTableAnnotations({ tables, relationships, onTableColorChange, onSaveTableAnnotations });
 
-  const routing = useEdgeRouting({
-    resolvedStorageKey,
-    layoutMode,
-    positionsRef,
-    setSelectedEdgeId,
-  });
-
-  const handleSelectEdge = useCallback((edgeId: string) => {
-    setSelectedEdgeId((prev) => (prev === edgeId ? null : edgeId));
-  }, []);
-
-  const handleSelectColumn = useCallback((tableName: string, columnName: string) => {
-    setSelectedEdgeId(null);
-    setSelectedTable(tableName);
-    setSelectedColumn(columnName);
-  }, []);
-
-  const {
-    nodes,
-    edges,
-    onEdgesChange,
-    handleNodesChange,
-    handleNodeDragStop,
-    handleSelectLayout,
-    handleResetLayout,
-  } = useDiagramCanvas({
-    tables,
+  const { layout, change, moveEnd, chooseSide, setRoute, resetRoute, reset } =
+    useDiagramLayout(resolvedStorageKey);
+  const layoutMode = layout.layoutMode ?? "flow";
+  const { positions, cards, nodes, edges, labels } = useSchemaGraph({
+    tables: effectiveTables,
     relationships,
-    effectiveTables,
     tableAccentMap,
-    resolvedStorageKey,
-    layoutMode,
-    setLayoutMode,
+    layout,
+    expanded,
     search,
-    setSearch,
-    selection: { table: selectedTable, column: selectedColumn, edgeId: selectedEdgeId },
-    setSelectedTable,
-    setSelectedColumn,
-    setSelectedEdgeId,
-    animatedEdges,
+    selectedTable,
+    selectedColumn,
+    selectedEdgeId,
+    animate: animatedEdges,
     isDark,
-    positionsRef,
-    routing,
-    onSelectEdge: handleSelectEdge,
-    onSelectColumn: handleSelectColumn,
   });
+  const selectedNodes = useMemo(() => (selectedTable ? [selectedTable] : []), [selectedTable]);
+  const selectedEdges = useMemo(() => (selectedEdgeId ? [selectedEdgeId] : []), [selectedEdgeId]);
+
+  // Encuadra cuando las tablas ya están en su sitio nuevo.
+  const [fits, setFits] = useState(0);
+  useEffect(() => {
+    if (fits > 0) diagramRef.current?.fitView();
+  }, [fits]);
+  const arrange = (mode: LayoutMode) => {
+    selectEdge(null);
+    reset(mode);
+    setFits((count) => count + 1);
+  };
 
   const handleExportPng = async () => {
+    const host = diagramRef.current?.getInstance();
+    if (!host) return;
     const ok = await exportDiagramAsPng({
-      ...toExportItems(getNodes(), edges, tableAccentMap, isDark),
+      ...toExportItems(host, nodes, edges, cards, labels),
       isDark,
       filename: "esquema-er.png",
     });
@@ -148,7 +128,7 @@ function SchemaFlowInner({
     relationships,
     tableAccentMap,
     colorConflicts,
-    routing,
+    layout,
     isDark,
   });
 
@@ -163,78 +143,122 @@ function SchemaFlowInner({
     }
   }, [onSelect, selectedRelation, selectedTable, selectedColumn]);
 
+  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId);
+  const { ends, startDrag } = useEdgeEnds({
+    diagramRef,
+    nodes,
+    edge: selectedEdge,
+    onMove: (end, to, commit) => {
+      if (selectedRelation) moveEnd(selectedRelation, end, to, commit);
+    },
+  });
+  const renderEnd = (end: EdgeEnd, tableName: string) => {
+    const card = cards.get(tableName);
+    if (!card || !ends || !selectedEdgeMeta || selectedEdge?.[end].nodeId !== tableName) return null;
+    return (
+      <EdgeEndHandle
+        key={end}
+        at={ends[end]}
+        size={cardSize(card)}
+        color={card.accentColor}
+        label={t(end === "source" ? "chat.diagramEdgeDragSource" : "chat.diagramEdgeDragTarget", {
+          relation: `${selectedEdgeMeta.fromText} → ${selectedEdgeMeta.toText}`,
+        })}
+        onPointerDown={(event) => startDrag(event, end)}
+      />
+    );
+  };
+
   return (
     <div data-theme={resolvedTheme} className="relative flex h-full w-full overflow-hidden bg-background">
-      <div className="relative min-w-0 flex-1">
-        <ReactFlow
+      <div className="@container relative min-w-0 flex-1">
+        <WarCardDiagram
+          diagramRef={diagramRef}
+          label={t("chat.diagramTitle")}
           nodes={nodes}
           edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={handleNodesChange}
-          onNodeDragStop={handleNodeDragStop}
-          onEdgesChange={onEdgesChange}
-          onNodeClick={(_event, node) => {
-            setSelectedEdgeId(null);
-            setSelectedColumn(null);
-            setSelectedTable((prev) => (prev === node.id ? null : node.id));
-          }}
-          onEdgeClick={(_event, edge) => handleSelectEdge(edge.id)}
-          onPaneClick={() => {
-            setSelectedTable(null);
-            setSelectedColumn(null);
-            setSelectedEdgeId(null);
-          }}
-          fitView
-          fitViewOptions={{ padding: "6%" }}
           minZoom={0.25}
           maxZoom={1.8}
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={20}
-            size={1.25}
-            color={isDark ? "#334155" : "#CBD5E1"}
-          />
-
-          <Controls position="bottom-left" showInteractive className="!shadow-sm" />
-
-          <DiagramMinimap tableAccentMap={tableAccentMap} isDark={isDark} />
-
-          <SearchPanel
-            tables={effectiveTables}
-            tableAccentMap={tableAccentMap}
-            colorConflicts={colorConflicts}
-            isDark={isDark}
-            search={search}
-            selectedTable={selectedTable}
-            onSearch={setSearch}
-            onToggleTable={(tableName) => {
-              setSelectedColumn(null);
-              setSelectedTable((prev) => (prev === tableName ? null : tableName));
-            }}
-            onFixColors={applyContrastRule}
-          />
-
-          <ToolsPanel
-            layoutMode={layoutMode}
-            animatedEdges={animatedEdges}
-            exportSaved={exportSaved}
-            onSelectLayout={handleSelectLayout}
-            onToggleAnimated={() => setAnimatedEdges((prev) => !prev)}
-            onReset={handleResetLayout}
-            onFit={() => void fitView({ padding: "6%", duration: 250 })}
-            onExport={() => void handleExportPng()}
-          />
-
-          <EdgePanel
-            edge={selectedEdgeMeta}
-            onUpdateSide={routing.handleUpdateEdgeSide}
-            onResetPath={routing.handleResetEdgeWaypoint}
-            onClose={() => setSelectedEdgeId(null)}
-          />
-        </ReactFlow>
+          minimap={minimapOpen}
+          editing={{
+            selectedNodes,
+            selectedEdges,
+            onNodeClick: toggleTable,
+            onEdgeClick: toggleEdge,
+            onClear: clearSelection,
+            onRouteChange: (id, points) => {
+              const rel = relationships.find((item, index) => edgeIdOf(item, index) === id);
+              if (rel) setRoute(makeRelationKey(rel), points);
+              selectEdge(id);
+            },
+          }}
+          onNodeMove={(id, position) => change({ positions: { ...positions, [id]: position } })}
+          renderNode={({ id }) => {
+            const card = cards.get(id);
+            return (
+              card && (
+                <TableCard
+                  card={card}
+                  onSelectColumn={selectColumn}
+                  onToggle={(tableName) =>
+                    setExpanded((prev) => {
+                      const next = new Set(prev);
+                      if (!next.delete(tableName)) next.add(tableName);
+                      return next;
+                    })
+                  }
+                >
+                  {renderEnd("source", id)}
+                  {renderEnd("target", id)}
+                </TableCard>
+              )
+            );
+          }}
+          renderEdgeLabel={({ id }) => {
+            const label = labels.get(id);
+            return label?.text ? <EdgeLabel label={label} onSelect={() => toggleEdge(id)} /> : null;
+          }}
+          panels={{
+            topLeft: (
+              <SearchPanel
+                tables={effectiveTables}
+                tableAccentMap={tableAccentMap}
+                colorConflicts={colorConflicts}
+                isDark={isDark}
+                search={search}
+                selectedTable={selectedTable}
+                onSearch={setSearch}
+                onToggleTable={toggleTable}
+                onFixColors={applyContrastRule}
+              />
+            ),
+            topRight: (
+              <ToolsPanel
+                layoutMode={layoutMode}
+                animatedEdges={animatedEdges}
+                exportSaved={exportSaved}
+                onSelectLayout={arrange}
+                onToggleAnimated={() => setAnimatedEdges((prev) => !prev)}
+                onReset={() => {
+                  clearSelection();
+                  setSearch("");
+                  arrange(layoutMode);
+                }}
+                onFit={() => diagramRef.current?.fitView()}
+                onExport={() => void handleExportPng()}
+              />
+            ),
+            bottomRight: (
+<MinimapButton open={minimapOpen} onToggle={() => setMinimapOpen((prev) => !prev)} />
+            ),
+          }}
+        />
+        <EdgePanel
+          edge={selectedEdgeMeta}
+          onUpdateSide={chooseSide}
+          onResetPath={resetRoute}
+          onClose={() => selectEdge(null)}
+        />
       </div>
 
       {selectedTableMeta && selectedAccent && (
@@ -247,13 +271,10 @@ function SchemaFlowInner({
           hasColorConflict={selectedTableHasConflict}
           activeColumn={selectedColumn}
           relations={selectedRelations}
-          onClose={() => {
-            setSelectedTable(null);
-            setSelectedColumn(null);
-          }}
-          onSelectColumn={(colName) => setSelectedColumn(colName)}
+          onClose={closeTable}
+          onSelectColumn={setColumn}
           onPickColor={(colorId) => handlePickTableColor(selectedTableMeta.name, colorId)}
-          onSelectRelation={(edgeId) => handleSelectEdge(edgeId)}
+          onSelectRelation={toggleEdge}
           onSaveAnnotations={(payload) =>
             handleSaveAnnotationsForTable(selectedTableMeta.name, payload)
           }
@@ -271,12 +292,6 @@ export function SchemaFlowDiagram(props: SchemaFlowProps) {
   );
 
   return (
-    <ReactFlowProvider>
-      <SchemaFlowInner
-        key={resolvedStorageKey}
-        {...props}
-        resolvedStorageKey={resolvedStorageKey}
-      />
-    </ReactFlowProvider>
+    <SchemaFlowInner key={resolvedStorageKey} {...props} resolvedStorageKey={resolvedStorageKey} />
   );
 }

@@ -4,10 +4,11 @@ import {
   type findTableColorConflicts,
   type SchemaTableColorTheme,
 } from "@/lib/schemaColors";
+import type { StoredDiagramLayout } from "@/lib/diagramLayout";
+import { edgeIdOf } from "./buildEdges";
 import { describeSelectedEdge } from "./selectedEdge";
 import { parseRef } from "./tablePositions";
 import type { SchemaFlowProps } from "./types";
-import type { EdgeRouting } from "./useEdgeRouting";
 
 interface SelectionDetailsOptions extends Pick<SchemaFlowProps, "relationships"> {
   selectedTable: string | null;
@@ -15,7 +16,7 @@ interface SelectionDetailsOptions extends Pick<SchemaFlowProps, "relationships">
   effectiveTables: SchemaFlowProps["tables"];
   tableAccentMap: Map<string, SchemaTableColorTheme>;
   colorConflicts: ReturnType<typeof findTableColorConflicts>;
-  routing: Pick<EdgeRouting, "edgeSideOverrides" | "edgeWaypoints">;
+  layout: StoredDiagramLayout;
   isDark: boolean;
 }
 
@@ -27,7 +28,7 @@ export function useSelectionDetails({
   relationships,
   tableAccentMap,
   colorConflicts,
-  routing: { edgeSideOverrides, edgeWaypoints },
+  layout,
   isDark,
 }: SelectionDetailsOptions) {
   const selectedTableMeta = useMemo(
@@ -43,7 +44,7 @@ export function useSelectionDetails({
   const selectedRelations = useMemo(() => {
     if (!selectedTable) return [];
     return relationships
-      .map((rel, idx) => ({ rel, edgeId: `rel-${idx}-${rel.from}-${rel.to}` }))
+      .map((rel, idx) => ({ rel, edgeId: edgeIdOf(rel, idx) }))
       .filter(({ rel }) => {
         const fromTbl = parseRef(rel.from).table;
         const toTbl = parseRef(rel.to).table;
@@ -56,13 +57,12 @@ export function useSelectionDetails({
       selectedEdgeId
         ? describeSelectedEdge(selectedEdgeId, {
             relationships,
-            edgeSideOverrides,
-            edgeWaypoints,
+            layout,
             tableAccentMap,
             isDark,
           })
         : null,
-    [selectedEdgeId, relationships, edgeSideOverrides, edgeWaypoints, tableAccentMap, isDark],
+    [selectedEdgeId, relationships, layout, tableAccentMap, isDark],
   );
 
   const selectedTableHasConflict =

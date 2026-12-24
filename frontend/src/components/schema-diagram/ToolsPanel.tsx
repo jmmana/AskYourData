@@ -1,4 +1,3 @@
-import { Panel } from "@xyflow/react";
 import {
   Check,
   Download,
@@ -38,8 +37,7 @@ export function ToolsPanel({
   const { t } = useI18n();
   const [toolbarOpen, setToolbarOpen] = useState(false);
   return (
-    <Panel position="top-right" className="!m-3">
-      <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-col items-end gap-2">
         <button
           type="button"
           onClick={() => setToolbarOpen((prev) => !prev)}
@@ -140,7 +138,6 @@ export function ToolsPanel({
             </button>
           </div>
         )}
-      </div>
-    </Panel>
+    </div>
   );
 }

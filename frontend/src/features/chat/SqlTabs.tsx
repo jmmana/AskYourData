@@ -6,7 +6,7 @@ import { SqlDiagramView } from "./SqlDiagramView";
 
 /**
  * Pestañas «Diagrama» y «SQL» del modal. Se cargan solo cuando hay diagrama, así ni las pestañas
- * ni React Flow pesan en el chat embebido.
+ * ni el diagrama pesan en el chat embebido.
  */
 export function SqlTabs({ diagram, code, tab, onTabChange }: DiagramTabsProps) {
   const { t } = useI18n();

@@ -1,89 +1,45 @@
-import type { Edge, Node } from "@xyflow/react";
 import type {
   SaveTableAnnotationsInput,
   SemanticRelationshipSummary,
   SemanticTableSummary,
 } from "@/features/chat/api";
-import type { DiagramNodeRect } from "@/lib/diagramExport";
 import type { Target } from "@/features/diagrams/api";
 import type { EdgeSide } from "@/lib/diagramLayout";
-import { useI18n } from "@/lib/i18n";
 import type { SchemaTableColorTheme } from "@/lib/schemaColors";
 
 export type EdgeSideChoice = EdgeSide | "auto";
+export type EdgeEnd = "source" | "target";
 
-export interface TableColumnItem {
-  name: string;
-  type?: string | null;
-  role?: string;
-  description?: string | null;
-  hidden?: boolean;
+export type TableColumnItem = NonNullable<SemanticTableSummary["columns"]>[number] & {
   isPk: boolean;
   isFk: boolean;
   isLinked: boolean;
-}
+};
 
-export interface SchemaNodeData extends Record<string, unknown> {
-  tableName: string;
+/** Lo que muestra la tarjeta de una tabla. */
+export interface TableCardData {
+  name: string;
   description?: string | null;
   columns: TableColumnItem[];
-  totalColumns: number;
+  /** Columnas que esconde al estar recogida; 0 si caben todas. */
+  foldable: number;
+  expanded: boolean;
   accent: SchemaTableColorTheme;
   accentColor: string;
   dimmed: boolean;
   highlighted: boolean;
-  selectedColumn?: string | null;
-  onSelectColumn?: (tableName: string, columnName: string) => void;
-  hasCommentLabel: (column: string) => string;
-  noCommentLabel: (column: string) => string;
-  noCommentTitle: string;
-  showMoreLabel: (count: number) => string;
-  showLessLabel: string;
+  selectedColumn: string | null;
 }
 
-export interface SchemaEdgeData extends Record<string, unknown> {
-  relKey: string;
+/** Lo que muestra la etiqueta de una conexión. */
+export interface EdgeLabelData {
+  text: string;
   sourceColor: string;
   targetColor: string;
-  labelText?: string;
-  dragHandleLabel?: string;
-  dragSourceLabel?: string;
-  dragTargetLabel?: string;
-  sourceSide?: EdgeSide;
-  targetSide?: EdgeSide;
-  sourceRatio?: number | null;
-  targetRatio?: number | null;
-  sourceSlotOffset?: number;
-  targetSlotOffset?: number;
-  sourceRect?: DiagramNodeRect;
-  targetRect?: DiagramNodeRect;
-  waypoint?: { x: number; y: number } | null;
-  animatedFlow: boolean;
+  dimmed: boolean;
   isRelated: boolean;
   isSelected: boolean;
-  dimmed: boolean;
-  isDark: boolean;
-  edgeIndex: number;
-  nodeRects?: DiagramNodeRect[];
-  onSelectEdge?: (edgeId: string) => void;
-  onMoveEdge?: (
-    edgeId: string,
-    relKey: string,
-    point: { x: number; y: number },
-    commit: boolean,
-  ) => void;
-  onMoveEdgeEndpoint?: (
-    edgeId: string,
-    relKey: string,
-    end: "source" | "target",
-    side: EdgeSide,
-    ratio: number,
-    commit: boolean,
-  ) => void;
 }
-
-export type SchemaFlowNode = Node<SchemaNodeData, "schemaTable">;
-export type SchemaFlowEdge = Edge<SchemaEdgeData, "schemaFlow">;
 
 export interface SchemaFlowProps {
   tables: SemanticTableSummary[];
@@ -94,16 +50,6 @@ export interface SchemaFlowProps {
   onSaveTableAnnotations?: (payload: SaveTableAnnotationsInput) => Promise<void> | void;
   /** Avisa qué elemento está elegido; debe ser estable entre dibujados. */
   onSelect?: (target: Target | null) => void;
-}
-
-export type PointMap = Record<string, { x: number; y: number }>;
-export type Translate = ReturnType<typeof useI18n>["t"];
-
-/** Lo elegido en el diagrama: una tabla (y tal vez su columna) o una conexión. */
-export interface DiagramSelection {
-  table: string | null;
-  column: string | null;
-  edgeId: string | null;
 }
 
 export interface SelectedEdge {

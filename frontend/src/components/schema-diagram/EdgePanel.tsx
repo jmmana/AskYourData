@@ -1,15 +1,10 @@
-import { Panel } from "@xyflow/react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import type { EdgeSideChoice, SelectedEdge } from "./types";
+import type { EdgeEnd, EdgeSideChoice, SelectedEdge } from "./types";
 
 interface EdgePanelProps {
   edge: SelectedEdge | null;
-  onUpdateSide: (
-    relKey: string,
-    end: "sourceSide" | "targetSide",
-    choice: EdgeSideChoice,
-  ) => void;
+  onUpdateSide: (relKey: string, end: EdgeEnd, choice: EdgeSideChoice) => void;
   onResetPath: (relKey: string) => void;
   onClose: () => void;
 }
@@ -30,7 +25,7 @@ export function EdgePanel({ edge, onUpdateSide, onResetPath, onClose }: EdgePane
   ];
 
   return (
-    <Panel position="bottom-center" className="!mb-3">
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3 *:pointer-events-auto">
       {edge ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/95 px-4 py-2 shadow-md backdrop-blur-sm">
           <div className="flex items-center gap-2">
@@ -64,9 +59,7 @@ export function EdgePanel({ edge, onUpdateSide, onResetPath, onClose }: EdgePane
                   aria-label={`${t("chat.diagramEdgeFrom")}: ${label}`}
                   aria-pressed={active}
                   title={label}
-                  onClick={() =>
-                    onUpdateSide(edge.relKey, "sourceSide", value)
-                  }
+                  onClick={() => onUpdateSide(edge.relKey, "source", value)}
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? "bg-[#4F46E5] text-white"
@@ -96,9 +89,7 @@ export function EdgePanel({ edge, onUpdateSide, onResetPath, onClose }: EdgePane
                   aria-label={`${t("chat.diagramEdgeTo")}: ${label}`}
                   aria-pressed={active}
                   title={label}
-                  onClick={() =>
-                    onUpdateSide(edge.relKey, "targetSide", value)
-                  }
+                  onClick={() => onUpdateSide(edge.relKey, "target", value)}
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? "bg-[#4F46E5] text-white"
@@ -147,6 +138,6 @@ export function EdgePanel({ edge, onUpdateSide, onResetPath, onClose }: EdgePane
           <span>{t("chat.diagramSelectHint")}</span>
         </div>
       )}
-    </Panel>
+    </div>
   );
 }

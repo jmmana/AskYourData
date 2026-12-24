@@ -50,7 +50,7 @@ import { Sidebar } from "./Sidebar";
 import { QUESTION_BANK_DEMO_ID, buildQuestionBank, buildSuggestions } from "./suggestions";
 import { useTurn } from "./useTurn";
 
-// Pestañas del diagrama de la consulta: React Flow se carga al abrirlas.
+// Pestañas del diagrama de la consulta: se cargan al abrirlas.
 const SqlTabs = lazy(() => import("./SqlTabs").then((module) => ({ default: module.SqlTabs })));
 
 /** Distancia (px) al final desde la que se considera que la persona sigue «abajo». */
