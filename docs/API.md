@@ -25,6 +25,9 @@ Detalle y ejemplos: [INTEGRACION.md](INTEGRACION.md).
 | `POST` | `/api/v1/auth/logout` | Borra la cookie y anula los tokens de esta sesión, incluido el JWT vigente; las sesiones del usuario en otros dispositivos siguen abiertas |
 | `GET` | `/api/v1/auth/me` | Usuario autenticado |
 | `POST` | `/api/v1/auth/password` | Cambia la contraseña propia: `{current_password, new_password}` (8 o más caracteres). Cierra las demás sesiones y responde como el login. **403** `wrong_password` si la actual no es correcta; cuenta como intento de entrada |
+| `GET` | `/api/v1/auth/password/forgot` | `{enabled}`: si se puede [recuperar la contraseña](SEGURIDAD.md#recuperar-la-contraseña) por correo. Pública |
+| `POST` | `/api/v1/auth/password/forgot` | `{email}` → 202, exista o no la cuenta. **409** `mail_not_configured`. Pública |
+| `POST` | `/api/v1/auth/password/reset` | `{token, new_password}` → 204 y cierra las sesiones. **400** `invalid_reset_token` si el enlace venció o ya se usó. Pública |
 | `GET` | `/api/v1/auth/two-factor` | [Verificación en dos pasos](SEGURIDAD.md#verificación-en-dos-pasos) propia: `{enabled, recovery_codes_left}` |
 | `POST` | `/api/v1/auth/two-factor/start` | `{password}` → `{secret, uri}` para la app autenticadora. Aún no activa nada |
 | `POST` | `/api/v1/auth/two-factor/enable` | `{code}` → `{recovery_codes}`, que se muestran una sola vez. **403** `invalid_code` |

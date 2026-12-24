@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     oidc_name: str = "SSO"
     oidc_client_id: str | None = None
     oidc_client_secret: SecretStr | None = None
+    # Correo saliente (docs/DESPLIEGUE.md#correo). Sin servidor no se envía nada.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: Literal["starttls", "tls", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    mail_from: str | None = None
 
     @model_validator(mode="after")
     def _oidc_completo(self) -> Self:
@@ -64,6 +71,22 @@ class Settings(BaseSettings):
                 missing.append("ASKYOURDATA_PUBLIC_URL")
             if missing:
                 raise ValueError(f"ASKYOURDATA_{prefix}_*: falta {', '.join(missing)}")
+        return self
+
+    @model_validator(mode="after")
+    def _smtp_completo(self) -> Self:
+        if self.smtp_host is None:
+            return self
+        required = {"MAIL_FROM": self.mail_from, "PUBLIC_URL": self.public_url}
+        missing = [f"ASKYOURDATA_{name}" for name, value in required.items() if value is None]
+        if (self.smtp_username is None) != (self.smtp_password is None):
+            missing.append("ASKYOURDATA_SMTP_USERNAME y ASKYOURDATA_SMTP_PASSWORD van juntas")
+        if self.smtp_username is not None and self.smtp_security == "none":
+            raise ValueError(
+                "ASKYOURDATA_SMTP_SECURITY=none enviaría la contraseña del correo sin cifrar"
+            )
+        if missing:
+            raise ValueError(f"ASKYOURDATA_SMTP_HOST: falta {', '.join(missing)}")
         return self
 
     @model_validator(mode="after")

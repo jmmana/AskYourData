@@ -27,6 +27,7 @@ from app.api import (
     health,
     metrics,
     oidc,
+    password_reset,
     preview,
     providers,
     saved_questions,
@@ -118,6 +119,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     application.add_exception_handler(AuthError, _auth_error_handler)
     application.include_router(health.router, prefix=API_PREFIX)
     application.include_router(auth.router, prefix=API_PREFIX)
+    application.include_router(password_reset.router, prefix=API_PREFIX)
     application.include_router(two_factor.router, prefix=API_PREFIX)
     application.include_router(
         two_factor.admin_router, prefix=API_PREFIX, dependencies=[Depends(require_admin)]
