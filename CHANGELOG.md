@@ -2,6 +2,13 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Corregido
+
+- «Ventas por gerente regional» ya no pregunta por otro desglose cuando la IA escribe el nivel tal cual en vez de una columna.
+- «El año pasado» y «el mes pasado» se corrigen cuando la IA los calcula restando a la fecha de hoy: daba los últimos 12 meses o 30 días, sin avisar.
+
 ## [1.4.0] - 2026-12-23
 
 Más control sobre las cuentas y los datos: verificación en dos pasos, contraseña recuperable por correo, tableros que llegan al buzón y retención de la auditoría a elección. Tiene tres migraciones (`0018`, `0019` y `0020`), que solo agregan tablas y un índice; no hay cambios incompatibles en la API. El correo es opcional y se configura con variables (`docs/DESPLIEGUE.md`); se probó con un servidor SMTP local, no con Gmail ni Microsoft 365. Con `gemma4:31b` y las dependencias nuevas, en una corrida, la demo omnicanal acierta 100 de 102 preguntas (la 1.3.2, 102) y «Ventas», 142 de 143, igual que antes.
