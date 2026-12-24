@@ -1,7 +1,7 @@
 /* eslint-disable */
 // Generado por sdks/scripts/generate.mjs desde docs/openapi/v1.json. No lo edites.
 
-export const SPEC_VERSION = "1.3.2";
+export const SPEC_VERSION = "1.4.0";
 
 export interface AnnotationsRequest {
   color?: string | null;
