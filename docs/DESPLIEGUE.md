@@ -13,7 +13,19 @@ AskYourData escucha en HTTP (`8080`) y no termina TLS. Publícalo siempre detrá
 - En Helm, activa el Ingress y rellena `ingress.tls` en `values.yaml` con el Secret del certificado.
 - Si incrustas el chat en otra app, esa app también debe servirse por HTTPS.
 
-### Entrar con Google o Microsoft
+### Correo
+
+Opcional. Con un servidor SMTP, las personas pueden recuperar su contraseña por su cuenta. Define estas variables, todas con el prefijo `ASKYOURDATA_`, junto con `ASKYOURDATA_PUBLIC_URL`, y reinicia. Si falta alguna, la app no arranca y dice cuál.
+
+| Variable | Valor |
+|---|---|
+| `SMTP_HOST` | Servidor de correo. Sin ella no se envía nada |
+| `SMTP_PORT` | `587` por defecto |
+| `SMTP_SECURITY` | `starttls` (por defecto), `tls` (normalmente en el puerto 465) o `none`, solo para un servidor de tu propia red y sin contraseña |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Si el servidor las pide. En Gmail, una contraseña de aplicación |
+| `MAIL_FROM` | Remitente: `AskYourData <avisos@tu-empresa.com>` |
+
+## Entrar con Google o Microsoft
 
 Opcional. Registra AskYourData como aplicación web en el proveedor, con esta dirección de retorno: `https://<tu-dominio>/api/v1/auth/oidc/<id>/callback`. Después define estas variables junto con `ASKYOURDATA_PUBLIC_URL` y reinicia. Si falta alguna, la app no arranca y dice cuál.
 

@@ -109,6 +109,27 @@ export async function changePassword(current: string, next: string): Promise<voi
   await readSession(response);
 }
 
+/** Si este servidor envía correos y por tanto se puede recuperar la contraseña. */
+export async function canRecoverPassword(): Promise<boolean> {
+  const response = await fetch("/api/v1/auth/password/forgot").catch(() => null);
+  if (!response?.ok) return false;
+  const data = (await response.json().catch(() => null)) as { enabled?: boolean } | null;
+  return data?.enabled === true;
+}
+
+async function publicPost(path: string, body: unknown): Promise<void> {
+  const response = await post(path, body);
+  if (response.ok) return;
+  const failed = (await response.json().catch(() => null)) as {
+    error?: { message?: string; code?: string };
+  } | null;
+  throw new AuthApiError(response.status, failed?.error?.message ?? "", failed?.error?.code);
+}
+
+export const requestPasswordReset = (email: string) => publicPost("password/forgot", { email });
+export const resetPassword = (token: string, password: string) =>
+  publicPost("password/reset", { token, new_password: password });
+
 export async function logout(): Promise<void> {
   setAccessToken(null);
   await post("logout").catch(() => undefined);
