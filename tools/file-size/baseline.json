@@ -21,7 +21,7 @@
   "backend/app/llm/gateway.py": 337,
   "backend/app/semantic/schema.py": 557,
   "backend/tests/agent/test_entities.py": 438,
-  "backend/tests/agent/test_orchestrator.py": 1614,
+  "backend/tests/agent/test_orchestrator.py": 1563,
   "backend/tests/api/test_chat_stream.py": 467,
   "backend/tests/api/test_datasources.py": 549,
   "backend/tests/api/test_diagrams.py": 346,

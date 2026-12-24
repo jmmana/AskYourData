@@ -30,6 +30,7 @@ from app.engine.catalog import (
     normalize,
 )
 from app.engine.dialects import SQLGLOT_DIALECT
+from app.semantic.schema import Metric
 
 
 class PlanChecks(QuerySteps):
@@ -67,6 +68,7 @@ class PlanChecks(QuerySteps):
             ask = metric_question([catalog.find_metric(name) for name in exc.candidates])
             raise _Ask(ask.question, ask.options, ask.slot, "verify") from exc
         except DimensionNotAllowedError as exc:
+            self._check_named_level(catalog, plan, exc, question)
             ask = dimension_question(exc.metric, exc.dimension, exc.allowed)
             if catalog.is_visible_column(exc.dimension, self.role):
                 either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
@@ -105,19 +107,46 @@ class PlanChecks(QuerySteps):
             return  # el rol no ve esa tabla: no se puede comprobar
         if not as_filter and (path is None or path.count("JOIN ") < 2):
             return
+        raise self._ask_level(catalog, plan, verified.metric, item, parent, path)
+
+    def _check_named_level(
+        self, catalog: Catalog, plan: Plan, exc: DimensionNotAllowedError, question: str
+    ) -> None:
+        """La IA escribió el nivel como desglose («gerente regional»), que no es una columna."""
+        found = asked_level(self.model, question)
+        if found is None or normalize(exc.dimension) != normalize(str(found[0].value)):
+            return
+        item, parent = found
+        if not catalog.is_visible_column(item.field, self.role):
+            return
+        metric = catalog.find_metric(exc.metric)
+        plan.dimensions = [d for d in plan.dimensions if d != exc.dimension]
+        path = self._level_path(metric.table, item, parent)
+        raise self._ask_level(catalog, plan, metric, item, parent, path) from exc
+
+    def _ask_level(
+        self,
+        catalog: Catalog,
+        plan: Plan,
+        metric: Metric,
+        item: PlanFilter,
+        parent: str,
+        path: str | None,
+    ) -> _AskOrSql:
+        """Pide a la IA la consulta que sube hasta ese nivel, y deja el plan sin él."""
         # Si el reintento no da una consulta, se pregunta por otro desglose, ya sin el equivocado.
         table = item.field.partition(".")[0]
         plan.filters = [f for f in plan.filters if (f.field, f.value) != (item.field, item.value)]
         plan.dimensions = [d for d in plan.dimensions if d.partition(".")[0] != table]
-        hidden = catalog.hidden_dimensions(verified.metric, self.role)
-        allowed = [d for d in verified.metric.dimensions if d not in hidden]
-        ask = dimension_question(verified.metric.name, str(item.value), allowed)
+        hidden = catalog.hidden_dimensions(metric, self.role)
+        allowed = [d for d in metric.dimensions if d not in hidden]
+        ask = dimension_question(metric.name, str(item.value), allowed)
         either = _AskOrSql(ask.question, ask.options, ask.slot, "verify")
         either.reason = (
             f'{_level_reason(item, parent, path)}. Responde con `intent = "sql"`, con el cálculo, '
             "los filtros y el período de la métrica"
         )
-        raise either
+        return either
 
     def _level_path(self, table: str, item: PlanFilter, parent: str) -> str | None:
         if not self.datasource.execute:
