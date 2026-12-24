@@ -900,6 +900,35 @@ class SavedQuestionIn(BaseModel):
     name: str
 
 
+class ScheduleIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    day: int = 0
+    frequency: Literal["daily", "weekly", "monthly"]
+    hour: int
+    timezone: str
+
+
+class ScheduleOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    day: int
+    frequency: Literal["daily", "weekly", "monthly"]
+    hour: int
+    last_error: str | None
+    last_sent_at: _dt.datetime | None
+    next_run_at: _dt.datetime
+    timezone: str
+
+
+class ScheduleStatus(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    email: str
+    enabled: bool
+    schedule: ScheduleOut | None
+
+
 class SuggestRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -1063,7 +1092,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, ForgotRequest, ForgotStatus, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, RecoveryCodes, ReplyCreate, ResetRequest, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, TwoFactorCode, TwoFactorDisable, TwoFactorEnrollment, TwoFactorStart, TwoFactorStatus, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, ForgotRequest, ForgotStatus, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, RecoveryCodes, ReplyCreate, ResetRequest, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, ScheduleIn, ScheduleOut, ScheduleStatus, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, TwoFactorCode, TwoFactorDisable, TwoFactorEnrollment, TwoFactorStart, TwoFactorStatus, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -1152,6 +1181,9 @@ __all__ = [
     "RoutingIn",
     "SavedQuestionIn",
     "SavedQuestionOut",
+    "ScheduleIn",
+    "ScheduleOut",
+    "ScheduleStatus",
     "SuggestRequest",
     "SuggestedMetric",
     "Suggestion",

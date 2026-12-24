@@ -46,7 +46,7 @@ export interface PanelData {
   answer: string;
 }
 
-async function readJson<T>(response: Response, fallback: string): Promise<T> {
+export async function readJson<T>(response: Response, fallback: string): Promise<T> {
   const body = (await response.json().catch(() => null)) as
     | (T & { error?: { message?: string } })
     | null;
@@ -55,7 +55,7 @@ async function readJson<T>(response: Response, fallback: string): Promise<T> {
   return body;
 }
 
-const send = (method: string, body: unknown): RequestInit => ({
+export const send = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),

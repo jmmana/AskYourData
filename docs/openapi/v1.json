@@ -4138,6 +4138,143 @@
         "title": "SavedQuestionOut",
         "type": "object"
       },
+      "ScheduleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "default": 0,
+            "description": "`weekly`: de 0 (lunes) a 6. `monthly`: de 1 a 31, o el último día del mes si no lo tiene. `daily`: se ignora",
+            "maximum": 31.0,
+            "minimum": 0.0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "frequency": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "hour": {
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hour",
+            "type": "integer"
+          },
+          "timezone": {
+            "description": "Zona IANA, por ejemplo `America/Bogota`",
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency",
+          "hour",
+          "timezone"
+        ],
+        "title": "ScheduleIn",
+        "type": "object"
+      },
+      "ScheduleOut": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "frequency": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por qué no salió el último, o `null` si salió",
+            "title": "Last Error"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency",
+          "day",
+          "hour",
+          "timezone",
+          "next_run_at",
+          "last_sent_at",
+          "last_error"
+        ],
+        "title": "ScheduleOut",
+        "type": "object"
+      },
+      "ScheduleStatus": {
+        "properties": {
+          "email": {
+            "description": "A dónde llega: el correo de quien consulta",
+            "title": "Email",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Este servidor envía correos",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "email",
+          "schedule"
+        ],
+        "title": "ScheduleStatus",
+        "type": "object"
+      },
       "SuggestRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6688,6 +6825,176 @@
           }
         },
         "summary": "Cambia el nombre, los paneles o si se comparte",
+        "tags": [
+          "tableros"
+        ]
+      }
+    },
+    "/api/v1/dashboards/{dashboard_id}/schedule": {
+      "delete": {
+        "operationId": "delete_schedule_api_v1_dashboards__dashboard_id__schedule_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dashboard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deja de recibirlo",
+        "tags": [
+          "tableros"
+        ]
+      },
+      "get": {
+        "operationId": "get_schedule_api_v1_dashboards__dashboard_id__schedule_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dashboard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cuándo recibe este tablero por correo quien consulta",
+        "tags": [
+          "tableros"
+        ]
+      },
+      "put": {
+        "operationId": "put_schedule_api_v1_dashboards__dashboard_id__schedule_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dashboard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Programa el envío, o cambia el que había",
+        "tags": [
+          "tableros"
+        ]
+      }
+    },
+    "/api/v1/dashboards/{dashboard_id}/schedule/send": {
+      "post": {
+        "description": "Sale en la siguiente revisión, en menos de un minuto. Pedirlo varias veces envía uno.",
+        "operationId": "send_now_api_v1_dashboards__dashboard_id__schedule_send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dashboard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Envía ya el informe programado, además del próximo",
         "tags": [
           "tableros"
         ]

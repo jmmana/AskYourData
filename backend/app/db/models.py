@@ -29,6 +29,10 @@ from app.db.account import UserIdentity as UserIdentity
 from app.db.base import Base as Base
 from app.db.base import UtcDateTime as UtcDateTime
 from app.db.base import now_utc as _now
+from app.db.boards import Dashboard as Dashboard
+from app.db.boards import DashboardItem as DashboardItem
+from app.db.boards import ReportSchedule as ReportSchedule
+from app.db.boards import SavedQuestion as SavedQuestion
 
 
 class User(Base):
@@ -299,53 +303,6 @@ class AppSetting(Base):
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(JSON)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now, onupdate=_now)
-
-
-class SavedQuestion(Base):
-    """Pregunta ya respondida que su dueño puede volver a ejecutar sin IA. Guarda el plan, nunca
-    datos: los permisos se aplican de nuevo en cada ejecución."""
-
-    __tablename__ = "saved_question"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("user.id", ondelete="CASCADE"), index=True
-    )
-    datasource_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("datasource.id", ondelete="CASCADE"), index=True
-    )
-    name: Mapped[str] = mapped_column(String(255))
-    plan: Mapped[dict[str, Any]] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
-
-
-class Dashboard(Base):
-    """Preguntas guardadas que se ven juntas. No guarda resultados. Compartido, lo ven también los
-    demás usuarios, pero cada panel se ejecuta con los permisos de quien lo abre."""
-
-    __tablename__ = "dashboard"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("user.id", ondelete="CASCADE"), index=True
-    )
-    name: Mapped[str] = mapped_column(String(255))
-    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
-
-
-class DashboardItem(Base):
-    """Un panel: al borrar la pregunta guardada, sale de los tableros."""
-
-    __tablename__ = "dashboard_item"
-
-    dashboard_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("dashboard.id", ondelete="CASCADE"), primary_key=True
-    )
-    saved_question_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("saved_question.id", ondelete="CASCADE"), primary_key=True, index=True
-    )
-    position: Mapped[int] = mapped_column(Integer)
 
 
 class EvalRun(Base):

@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.agent.events import ErrorData, Event
+from app.agent.forget import forget_result
 from app.agent.orchestrator import Orchestrator
 from app.agent.plan import Plan
 from app.api.datasources import get_request_cipher
@@ -321,7 +322,7 @@ def _run_turn(plan: _Plan, turn: _Turn) -> None:
             if cancelled or turn.cancel.is_set():
                 _mark_cancelled(session, turn_id)
             if conversation.hidden:
-                _forget_result(session, turn_id)
+                forget_result(session, turn_id)
     except Exception:
         logger.exception("Falló el turno de chat")
         failure = ErrorData(code="internal_error", message="Error inesperado.", recoverable=True)
@@ -329,14 +330,6 @@ def _run_turn(plan: _Plan, turn: _Turn) -> None:
     finally:
         _unregister(turn_id)
         turn.post(_Done())
-
-
-def _forget_result(session: Session, turn_id: str | None) -> None:
-    """Quita el resultado de un turno fuera del historial; su registro de auditoría se queda."""
-    message = session.get(Message, uuid.UUID(turn_id)) if turn_id else None
-    if message is not None:
-        message.events, message.content = None, ""
-        session.commit()
 
 
 def _mark_cancelled(session: Session, turn_id: str | None) -> None:
