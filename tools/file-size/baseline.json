@@ -38,13 +38,11 @@
   "backend/tests/llm/test_privacy.py": 306,
   "backend/tests/security/test_auth.py": 432,
   "backend/tests/semantic/test_schema.py": 341,
-  "frontend/src/components/SchemaFlowDiagram.test.tsx": 543,
   "frontend/src/features/admin/audit/AuditPage.tsx": 508,
   "frontend/src/features/auth/LoginPage.tsx": 304,
   "frontend/src/features/auth/motionInfographicRenderer.ts": 1560,
   "frontend/src/features/chat/ChatPage.tsx": 626,
   "frontend/src/features/chat/Composer.tsx": 372,
-  "frontend/src/features/chat/SqlDiagramView.tsx": 318,
   "frontend/src/features/chat/__tests__/chat.test.tsx": 394,
   "frontend/src/features/chat/results/__tests__/results.test.tsx": 373,
   "frontend/src/features/datasources/datasources.test.tsx": 363,
@@ -58,6 +56,5 @@
   "frontend/src/features/semantic/metrics/metrics.test.tsx": 321,
   "frontend/src/features/semantic/security/SecurityTab.tsx": 306,
   "frontend/src/features/semantic/summary/SummaryTab.tsx": 335,
-  "frontend/src/lib/diagramExport.ts": 885,
-  "frontend/src/lib/i18n.tsx": 1217
+  "frontend/src/lib/i18n.tsx": 1215
 }

@@ -17,7 +17,18 @@ export interface StoredDiagramLayout {
   layoutMode?: LayoutMode;
   positions?: Record<string, { x: number; y: number }>;
   edgeSides?: Record<string, EdgeSidePreference>;
-  edgeWaypoints?: Record<string, { x: number; y: number }>;
+  /** Puntos por los que pasa cada conexión, en orden. */
+  edgeWaypoints?: Record<string, Point[]>;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+function toPoint(value: unknown): Point[] {
+  const { x, y } = (value ?? {}) as Partial<Point>;
+  return Number.isFinite(x) && Number.isFinite(y) ? [{ x: Math.round(x!), y: Math.round(y!) }] : [];
 }
 
 function isValidEdgeSide(value: unknown): value is EdgeSide {
@@ -53,23 +64,10 @@ export function readStoredLayout(key: string): StoredDiagramLayout | null {
     const obj = parsed as Record<string, unknown>;
     const layoutMode =
       obj.layoutMode === "flow" || obj.layoutMode === "grid" ? obj.layoutMode : undefined;
-    const positions: Record<string, { x: number; y: number }> = {};
-    if (obj.positions && typeof obj.positions === "object") {
-      for (const [name, coord] of Object.entries(obj.positions as Record<string, unknown>)) {
-        if (
-          coord &&
-          typeof coord === "object" &&
-          typeof (coord as { x?: unknown }).x === "number" &&
-          Number.isFinite((coord as { x: number }).x) &&
-          typeof (coord as { y?: unknown }).y === "number" &&
-          Number.isFinite((coord as { y: number }).y)
-        ) {
-          positions[name] = {
-            x: Math.round((coord as { x: number }).x),
-            y: Math.round((coord as { y: number }).y),
-          };
-        }
-      }
+    const positions: Record<string, Point> = {};
+    for (const [name, saved] of Object.entries(obj.positions ?? {})) {
+      const [point] = toPoint(saved);
+      if (point) positions[name] = point;
     }
     const edgeSides: Record<string, EdgeSidePreference> = {};
     if (obj.edgeSides && typeof obj.edgeSides === "object") {
@@ -101,25 +99,11 @@ export function readStoredLayout(key: string): StoredDiagramLayout | null {
         }
       }
     }
-    const edgeWaypoints: Record<string, { x: number; y: number }> = {};
-    if (obj.edgeWaypoints && typeof obj.edgeWaypoints === "object") {
-      for (const [relKey, coord] of Object.entries(
-        obj.edgeWaypoints as Record<string, unknown>,
-      )) {
-        if (
-          coord &&
-          typeof coord === "object" &&
-          typeof (coord as { x?: unknown }).x === "number" &&
-          Number.isFinite((coord as { x: number }).x) &&
-          typeof (coord as { y?: unknown }).y === "number" &&
-          Number.isFinite((coord as { y: number }).y)
-        ) {
-          edgeWaypoints[relKey] = {
-            x: Math.round((coord as { x: number }).x),
-            y: Math.round((coord as { y: number }).y),
-          };
-        }
-      }
+    const edgeWaypoints: Record<string, Point[]> = {};
+    for (const [relKey, saved] of Object.entries(obj.edgeWaypoints ?? {})) {
+      // Las disposiciones guardadas antes tenían un solo punto por conexión.
+      const points = (Array.isArray(saved) ? saved : [saved]).flatMap(toPoint);
+      if (points.length > 0) edgeWaypoints[relKey] = points;
     }
     return { layoutMode, positions, edgeSides, edgeWaypoints };
   } catch {

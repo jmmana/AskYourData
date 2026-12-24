@@ -1,242 +1,114 @@
-import { MarkerType } from "@xyflow/react";
-import type { SemanticRelationshipSummary, SemanticTableSummary } from "@/features/chat/api";
-import {
-  DIAGRAM_MAX_COLLAPSED_COLUMNS,
-  DIAGRAM_NODE_WIDTH,
-  estimateDiagramNodeHeight,
-  resolveAutoEdgeSides,
-  type DiagramNodeRect,
-} from "@/lib/diagramExport";
-import { makeRelationKey, type EdgeSide, type EdgeSidePreference } from "@/lib/diagramLayout";
-import { SCHEMA_TABLE_PALETTE, type SchemaTableColorTheme } from "@/lib/schemaColors";
-import type {
-  DiagramSelection,
-  PointMap,
-  SchemaEdgeData,
-  SchemaFlowEdge,
-  Translate,
-} from "./types";
+import type { DiagramConnector, DiagramEndpoint, DiagramPort } from "@warlockcode/warui-core";
+import type { SemanticRelationshipSummary } from "@/features/chat/api";
+import { makeRelationKey, type StoredDiagramLayout } from "@/lib/diagramLayout";
+import { cardSize, shownColumns } from "./buildCards";
+import { rowCenter } from "./cardSize";
+import { perimeterPoint } from "./perimeter";
 import { parseRef } from "./tablePositions";
+import type { EdgeEnd, EdgeLabelData, TableCardData } from "./types";
 
 interface EdgeOptions {
-  tables: SemanticTableSummary[];
+  cards: Map<string, TableCardData>;
   relationships: SemanticRelationshipSummary[];
-  tableAccentMap: Map<string, SchemaTableColorTheme>;
-  selection: Pick<DiagramSelection, "table" | "edgeId">;
+  selection: { table: string | null; edgeId: string | null };
   animate: boolean;
-  isDark: boolean;
-  positions: PointMap;
-  sideOverrides: Record<string, EdgeSidePreference>;
-  waypoints: PointMap;
-  t: Translate;
-  onSelectEdge: NonNullable<SchemaEdgeData["onSelectEdge"]>;
-  onMoveEdge: NonNullable<SchemaEdgeData["onMoveEdge"]>;
-  onMoveEdgeEndpoint: NonNullable<SchemaEdgeData["onMoveEdgeEndpoint"]>;
+  layout: Pick<StoredDiagramLayout, "edgeSides" | "edgeWaypoints">;
 }
 
-interface EdgeDraft {
-  rel: SemanticRelationshipSummary;
-  idx: number;
-  from: { table: string; column: string };
-  to: { table: string; column: string };
-  edgeId: string;
-  relKey: string;
-  sourceSide: EdgeSide;
-  targetSide: EdgeSide;
-  sourceRatio: number | null;
-  targetRatio: number | null;
-  sourceHandle: string;
-  targetHandle: string;
-  sourcePortKey: string | null;
-  targetPortKey: string | null;
+interface SchemaEdges {
+  edges: DiagramConnector[];
+  labels: Map<string, EdgeLabelData>;
+  /** De qué punto de cada tabla sale cada línea. */
+  ports: Map<string, DiagramPort[]>;
 }
 
-/** Conexiones del diagrama: por qué lado salen, por dónde pasan y cómo se resaltan. */
+export const edgeIdOf = (rel: SemanticRelationshipSummary, index: number) =>
+  `rel-${index}-${rel.from}-${rel.to}`;
+
+/** Separa las líneas que comparten columna, sin salirse de la tarjeta. */
+function slotOffset(slot: number, count: number): number {
+  return Math.round((slot - (count - 1) / 2) * (count === 2 ? 14 : 10));
+}
+
+/** Conexiones del diagrama: de dónde salen, por dónde pasan y cómo se resaltan. */
 export function buildSchemaEdges({
-  tables,
+  cards,
   relationships,
-  tableAccentMap,
-  selection: { table: activeTable, edgeId: activeEdgeId },
+  selection,
   animate,
-  isDark,
-  positions,
-  sideOverrides,
-  waypoints,
-  t,
-  onSelectEdge,
-  onMoveEdge,
-  onMoveEdgeEndpoint,
-}: EdgeOptions): SchemaFlowEdge[] {
-  const tableColMap = new Map(
-    tables.map((tbl) => [
-      tbl.name,
-      new Map((tbl.columns ?? []).map((c, idx) => [c.name, idx])),
-    ]),
-  );
-  const tableHeightMap = new Map(
-    tables.map((tbl) => [
-      tbl.name,
-      estimateDiagramNodeHeight((tbl.columns ?? []).length, Boolean(tbl.description)),
-    ]),
-  );
-
-  const nodeRects: DiagramNodeRect[] = tables.map((tbl) => {
-    const pos = positions[tbl.name] ?? { x: 40, y: 40 };
-    return {
-      id: tbl.name,
-      x: pos.x,
-      y: pos.y,
-      width: DIAGRAM_NODE_WIDTH,
-      height: tableHeightMap.get(tbl.name) ?? 180,
-    };
-  });
-  const rectByTable = new Map(nodeRects.map((r) => [r.id, r]));
-
-  const drafts: EdgeDraft[] = [];
-  const portGroups = new Map<string, string[]>();
-
-  const registerPort = (portKey: string, token: string) => {
-    const list = portGroups.get(portKey);
-    if (list) list.push(token);
-    else portGroups.set(portKey, [token]);
-  };
-
-  relationships.forEach((rel, idx) => {
-    const from = parseRef(rel.from);
-    const to = parseRef(rel.to);
-    if (!from.table || !to.table) return;
-
-    const edgeId = `rel-${idx}-${rel.from}-${rel.to}`;
-    const relKey = makeRelationKey(rel);
-    const fromColIdx = tableColMap.get(from.table)?.get(from.column);
-    const toColIdx = tableColMap.get(to.table)?.get(to.column);
-    const fromHasVisibleCol =
-      fromColIdx !== undefined && fromColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
-    const toHasVisibleCol =
-      toColIdx !== undefined && toColIdx < DIAGRAM_MAX_COLLAPSED_COLUMNS;
-
-    const autoSides = resolveAutoEdgeSides(
-      positions[from.table],
-      tableHeightMap.get(from.table) ?? 180,
-      positions[to.table],
-      tableHeightMap.get(to.table) ?? 180,
-      from.table === to.table,
-    );
-    const override = sideOverrides[relKey];
-    const sourceSide = override?.sourceSide ?? autoSides.sourceSide;
-    const targetSide = override?.targetSide ?? autoSides.targetSide;
-    const sourceRatio = override?.sourceRatio ?? null;
-    const targetRatio = override?.targetRatio ?? null;
-
-    const sourceAnchor =
-      (sourceSide === "left" || sourceSide === "right") && fromHasVisibleCol
-        ? from.column
-        : "__table__";
-    const targetAnchor =
-      (targetSide === "left" || targetSide === "right") && toHasVisibleCol
-        ? to.column
-        : "__table__";
-
-    const sourceHandle = `source:${sourceSide}:${sourceAnchor}`;
-    const targetHandle = `target:${targetSide}:${targetAnchor}`;
-
-    const sourcePortKey =
-      sourceRatio == null ? `${from.table}:${sourceSide}:${sourceAnchor}` : null;
-    const targetPortKey =
-      targetRatio == null ? `${to.table}:${targetSide}:${targetAnchor}` : null;
-
-    if (sourcePortKey) registerPort(sourcePortKey, `${edgeId}:src`);
-    if (targetPortKey) registerPort(targetPortKey, `${edgeId}:tgt`);
-
-    drafts.push({
+  layout: { edgeSides = {}, edgeWaypoints = {} },
+}: EdgeOptions): SchemaEdges {
+  const result: SchemaEdges = { edges: [], labels: new Map(), ports: new Map() };
+  const drawn = relationships
+    .map((rel, index) => ({
       rel,
-      idx,
-      from,
-      to,
-      edgeId,
-      relKey,
-      sourceSide,
-      targetSide,
-      sourceRatio,
-      targetRatio,
-      sourceHandle,
-      targetHandle,
-      sourcePortKey,
-      targetPortKey,
-    });
-  });
+      id: edgeIdOf(rel, index),
+      source: parseRef(rel.from),
+      target: parseRef(rel.to),
+    }))
+    .filter(({ source, target }) => cards.has(source.table) && cards.has(target.table));
 
-  const resolveSlotOffset = (portKey: string | null, token: string, side: EdgeSide): number => {
-    if (!portKey) return 0;
-    const group = portGroups.get(portKey);
-    if (!group || group.length <= 1) return 0;
-    const slotIdx = group.indexOf(token);
-    if (slotIdx === -1) return 0;
-    const isVertical = side === "left" || side === "right";
-    const step = isVertical ? (group.length === 2 ? 14 : 10) : 28;
-    return Math.round((slotIdx - (group.length - 1) / 2) * step);
-  };
+  const columnEnds = new Map<string, string[]>();
+  for (const { id, source, target } of drawn)
+    for (const [end, ref] of [["source", source], ["target", target]] as const) {
+      const key = `${ref.table}.${ref.column}`;
+      columnEnds.set(key, [...(columnEnds.get(key) ?? []), `${id}:${end}`]);
+    }
 
-  return drafts.map((d) => {
-    const isSelected = activeEdgeId === d.edgeId;
+  function attach(id: string, end: EdgeEnd, ref: ReturnType<typeof parseRef>, relKey: string) {
+    const card = cards.get(ref.table)!;
+    const size = cardSize(card);
+    const portId = `${id}:${end}`;
+    const side = edgeSides[relKey]?.[`${end}Side`];
+    const ratio = edgeSides[relKey]?.[`${end}Ratio`];
+    const endpoint: DiagramEndpoint = { nodeId: ref.table, portId };
+    let point = { x: end === "source" ? size.width : 0, y: 0 };
+    if (side && ratio != null) {
+      point = perimeterPoint(size, side, ratio);
+    } else {
+      endpoint.side = side ?? "auto";
+      const mates = columnEnds.get(`${ref.table}.${ref.column}`) ?? [portId];
+      const y =
+        rowCenter(
+          card.columns.findIndex((column) => column.name === ref.column),
+          shownColumns(card).length,
+          Boolean(card.description),
+        ) + slotOffset(mates.indexOf(portId), mates.length);
+      point.y = Math.max(14, Math.min(size.height - 14, y));
+    }
+    result.ports.set(ref.table, [...(result.ports.get(ref.table) ?? []), { id: portId, ...point }]);
+    return endpoint;
+  }
+
+  for (const { rel, id, source, target } of drawn) {
+    const relKey = makeRelationKey(rel);
+    const isSelected = selection.edgeId === id;
     const isRelated =
-      isSelected ||
-      (activeTable !== null && (d.from.table === activeTable || d.to.table === activeTable));
+      isSelected || source.table === selection.table || target.table === selection.table;
     const dimmed =
-      activeEdgeId !== null
-        ? !isSelected
-        : activeTable !== null && !isRelated;
+      selection.edgeId !== null ? !isSelected : selection.table !== null && !isRelated;
+    const sourceColor = cards.get(source.table)!.accentColor;
+    const targetColor = cards.get(target.table)!.accentColor;
+    const text =
+      source.column && target.column ? `${source.column} → ${target.column}` : (rel.type ?? "");
 
-    const sourceAccent = tableAccentMap.get(d.from.table) ?? SCHEMA_TABLE_PALETTE[0]!;
-    const targetAccent = tableAccentMap.get(d.to.table) ?? SCHEMA_TABLE_PALETTE[1]!;
-    const sourceColor = isDark ? sourceAccent.strokeDark : sourceAccent.strokeLight;
-    const targetColor = isDark ? targetAccent.strokeDark : targetAccent.strokeLight;
-    const relationLabel = `${d.rel.from} → ${d.rel.to}`;
-
-    return {
-      id: d.edgeId,
-      type: "schemaFlow",
-      source: d.from.table,
-      target: d.to.table,
-      sourceHandle: d.sourceHandle,
-      targetHandle: d.targetHandle,
-      data: {
-        relKey: d.relKey,
-        sourceColor,
-        targetColor,
-        labelText:
-          d.from.column && d.to.column
-            ? `${d.from.column} → ${d.to.column}`
-            : d.rel.type ?? undefined,
-        dragHandleLabel: t("chat.diagramEdgeDragHandle", { relation: relationLabel }),
-        dragSourceLabel: t("chat.diagramEdgeDragSource", { relation: relationLabel }),
-        dragTargetLabel: t("chat.diagramEdgeDragTarget", { relation: relationLabel }),
-        sourceSide: d.sourceSide,
-        targetSide: d.targetSide,
-        sourceRatio: d.sourceRatio,
-        targetRatio: d.targetRatio,
-        sourceSlotOffset: resolveSlotOffset(d.sourcePortKey, `${d.edgeId}:src`, d.sourceSide),
-        targetSlotOffset: resolveSlotOffset(d.targetPortKey, `${d.edgeId}:tgt`, d.targetSide),
-        sourceRect: rectByTable.get(d.from.table),
-        targetRect: rectByTable.get(d.to.table),
-        waypoint: waypoints[d.relKey] ?? null,
-        animatedFlow: animate,
-        isRelated,
-        isSelected,
-        dimmed,
-        isDark,
-        edgeIndex: d.idx,
-        nodeRects,
-        onSelectEdge,
-        onMoveEdge,
-        onMoveEdgeEndpoint,
+    result.labels.set(id, { text, sourceColor, targetColor, dimmed, isRelated, isSelected });
+    result.edges.push({
+      id,
+      type: "bezier",
+      source: attach(id, "source", source, relKey),
+      target: attach(id, "target", target, relKey),
+      points: edgeWaypoints[relKey],
+      cornerRadius: 16,
+      labels: text ? [{ text }] : undefined,
+      style: {
+        stroke: sourceColor,
+        strokeWidth: isSelected ? 3.4 : isRelated ? 3 : 2.2,
+        opacity: dimmed ? 0.2 : 1,
       },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 16,
-        height: 16,
-        color: targetColor,
-      },
-    } satisfies SchemaFlowEdge;
-  });
+      targetDecorator: { shape: "arrow", size: 11, fill: targetColor, stroke: targetColor },
+      data: { animated: animate && !dimmed },
+    });
+  }
+  return result;
 }

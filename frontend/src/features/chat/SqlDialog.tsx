@@ -54,8 +54,8 @@ export function SqlDialog({
 }: {
   sql: SqlData;
   /**
-   * Con él aparece «Diagrama» junto a «SQL». Lo inyecta la app (carga a demanda React Flow); este
-   * archivo no lo importa para que el widget embebido no dependa de React Flow.
+   * Con él aparece «Diagrama» junto a «SQL». Lo inyecta la app (carga a demanda el diagrama); este
+   * archivo no lo importa para que el widget embebido no dependa de él.
    */
   DiagramTabs?: ComponentType<DiagramTabsProps>;
 }) {

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiagramDialog } from "./DiagramDialog";
 
-// React Flow no se dibuja en jsdom: un marcador deja elegir una columna y ver si se vuelve a montar.
+// Aquí se prueba el diálogo: un marcador deja elegir una columna y ver si se vuelve a montar.
 const mounted = vi.hoisted(() => vi.fn());
 vi.mock("@/components/SchemaFlowDiagram", async () => {
   const { useEffect } = await import("react");

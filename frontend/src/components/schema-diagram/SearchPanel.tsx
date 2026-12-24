@@ -1,4 +1,3 @@
-import { Panel } from "@xyflow/react";
 import { AlertTriangle, Search, X } from "lucide-react";
 import type { SemanticTableSummary } from "@/features/chat/api";
 import { useI18n } from "@/lib/i18n";
@@ -34,8 +33,8 @@ export function SearchPanel({
 }: SearchPanelProps) {
   const { t } = useI18n();
   return (
-    <Panel position="top-left" className="!m-3">
-      <div className="flex flex-col gap-2">
+    // Deja libre la esquina del botón de opciones, por muchas tablas que haya.
+    <div className="flex max-w-[calc(100cqw-6rem)] flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
             <Search className="size-3.5 text-muted-foreground" aria-hidden />
@@ -59,7 +58,7 @@ export function SearchPanel({
             )}
           </div>
 
-          <div className="hidden items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-sm backdrop-blur-sm xl:flex">
+          <div className="hidden min-w-0 items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card/95 p-1 shadow-sm backdrop-blur-sm xl:flex">
             {tables.map((tbl) => {
               const accent = tableAccentMap.get(tbl.name) ?? SCHEMA_TABLE_PALETTE[0]!;
               const dotColor = isDark ? accent.strokeDark : accent.strokeLight;
@@ -111,7 +110,6 @@ export function SearchPanel({
             </button>
           </div>
         )}
-      </div>
-    </Panel>
+    </div>
   );
 }

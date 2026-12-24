@@ -7,7 +7,7 @@ import { SqlDialog } from "../SqlDialog";
 import { SqlTabs } from "../SqlTabs";
 import type { SqlData, SqlDiagram } from "../types";
 
-// React Flow no se dibuja en jsdom: el diagrama se reemplaza por un marcador con sus tablas.
+// Aquí se prueba el modal: el diagrama se reemplaza por un marcador con sus tablas.
 vi.mock("../SqlDiagramView", () => ({
   SqlDiagramView: ({ diagram }: { diagram: SqlDiagram }) => (
     <div data-testid="diagrama">{diagram.tables.map((t) => t.name).join(",")}</div>

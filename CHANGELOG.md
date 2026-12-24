@@ -4,7 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Cambiado
+
+- El diagrama de tablas y el de la consulta se dibujan con WarUI 2.1.0 y dejan de usar React Flow; la página inicial pesa unos 22 KB menos comprimida. Se conservan las posiciones, los lados y las líneas que ya se habían guardado.
+- Una línea se puede doblar en varios puntos, no solo en uno. Cada línea lleva el color de su tabla de origen y la flecha, el de destino; antes era un degradado con puntos que la recorrían.
+- El diagrama trae una barra de zoom. El minimapa muestra las tablas de un solo color.
+
 ### Corregido
+
+- Con muchas tablas, la fila de accesos rápidos del diagrama se desplaza. Antes se salía de la pantalla y a las últimas no se llegaba.
+- La imagen exportada ya no corta la etiqueta de una tabla que se une a sí misma.
 
 - «¿Qué día se vendió más?» compara días completos. A veces la IA elegía el registro más alto, que puede ser de una sola sucursal. Se detecta por la forma de la consulta y vale para cualquier base.
 - Al preguntar por días, una columna que guarda la hora se agrupa por el día. Antes cada segundo era un grupo distinto.

@@ -1,6 +1,6 @@
 import type { SemanticRelationshipSummary, SemanticTableSummary } from "@/features/chat/api";
-import { DIAGRAM_NODE_WIDTH, estimateDiagramNodeHeight } from "@/lib/diagramExport";
 import type { LayoutMode } from "@/lib/diagramLayout";
+import { CARD_WIDTH, cardHeight } from "./cardSize";
 
 export function parseRef(ref: string): { table: string; column: string } {
   const dot = ref.indexOf(".");
@@ -21,12 +21,12 @@ export function computePositions(
 
   if (mode === "grid") {
     const cols = tables.length <= 2 ? tables.length : tables.length <= 6 ? 3 : 4;
-    const xGap = DIAGRAM_NODE_WIDTH + 96;
+    const xGap = CARD_WIDTH + 96;
     const rowHeights: number[] = [];
 
     tables.forEach((tbl, idx) => {
       const row = Math.floor(idx / cols);
-      const h = estimateDiagramNodeHeight((tbl.columns ?? []).length, Boolean(tbl.description));
+      const h = cardHeight((tbl.columns ?? []).length, Boolean(tbl.description));
       rowHeights[row] = Math.max(rowHeights[row] ?? 0, h);
     });
 
@@ -76,13 +76,13 @@ export function computePositions(
   }
 
   const tiers = [leftTier, centerTier, rightTier].filter((tier) => tier.length > 0);
-  const xStep = DIAGRAM_NODE_WIDTH + 165;
+  const xStep = CARD_WIDTH + 165;
   const maxHeight = Math.max(
     ...tiers.map((tier) =>
       tier.reduce(
         (acc, t, idx) =>
           acc +
-          estimateDiagramNodeHeight((t.columns ?? []).length, Boolean(t.description)) +
+          cardHeight((t.columns ?? []).length, Boolean(t.description)) +
           (idx > 0 ? 40 : 0),
         0,
       ),
@@ -94,7 +94,7 @@ export function computePositions(
     const tierTotalHeight = tier.reduce(
       (acc, t, idx) =>
         acc +
-        estimateDiagramNodeHeight((t.columns ?? []).length, Boolean(t.description)) +
+        cardHeight((t.columns ?? []).length, Boolean(t.description)) +
         (idx > 0 ? 40 : 0),
       0,
     );
@@ -103,7 +103,7 @@ export function computePositions(
 
     for (const t of tier) {
       positions.set(t.name, { x, y });
-      y += estimateDiagramNodeHeight((t.columns ?? []).length, Boolean(t.description)) + 40;
+      y += cardHeight((t.columns ?? []).length, Boolean(t.description)) + 40;
     }
   });
 
