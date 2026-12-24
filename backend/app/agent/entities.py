@@ -102,7 +102,7 @@ def similar_values(field: str, term: str, run: Runner) -> list[str]:
     return [by_norm[c] for c in close]
 
 
-def _same_words(value: str, term: str) -> bool:
+def same_words(value: str, term: str) -> bool:
     """Iguales salvo tildes, mayúsculas y plural: «mayoristas» ~ «MAYORISTA»."""
     left, right = tokens(value), tokens(term)
     return len(left) == len(right) > 0 and all(a & b for a, b in zip(left, right, strict=True))
@@ -113,7 +113,7 @@ def equal_values(field: str, term: str, run: Runner) -> list[str]:
     found: dict[str, None] = {}
     for text in dict.fromkeys([term, *_singulars(term)]):
         found.update(dict.fromkeys(v for v in find_matches(field, text, run)))
-    return [value for value in found if _same_words(value, term)]
+    return [value for value in found if same_words(value, term)]
 
 
 # «aprobado» y «aprobada», «activo» y «activa». Otras palabras cambian de sentido con la última

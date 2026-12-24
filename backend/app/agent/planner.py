@@ -124,6 +124,7 @@ def render_prompt(
     privacy: Privacy = "schema",
     role: str | None = None,
     max_context_tokens: int | None = None,
+    facts: str | None = None,
 ) -> str:
     """Prompt del sistema: instrucciones, contexto semántico, fecha, historial y último plan."""
     values = {
@@ -131,6 +132,7 @@ def render_prompt(
             model, question, privacy=privacy, role=role, max_tokens=max_context_tokens
         ),
         "fecha_actual": current_date(model, now),
+        "datos_pregunta": escape_data(facts or "(nada)"),
         "zona_horaria": model.settings.timezone,
         "historial": _history_text(history or []),
         "ultimo_plan": (
@@ -160,6 +162,7 @@ def plan_question(
     role: str | None = None,
     max_context_tokens: int | None = None,
     rejected: tuple[Plan, str] | None = None,
+    facts: str | None = None,
 ) -> PlanResult:
     """Entiende la pregunta y devuelve el plan validado con el uso de IA acumulado.
 
@@ -175,6 +178,7 @@ def plan_question(
         privacy=privacy,
         role=role,
         max_context_tokens=max_context_tokens,
+        facts=facts,
     )
     content = question
     if rejected is not None:

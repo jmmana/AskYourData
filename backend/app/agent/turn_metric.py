@@ -154,6 +154,7 @@ class MetricSteps(FreeSqlSteps, PeriodSteps):
                 last_plan=t.prior_plan,
                 privacy=self.privacy,
                 role=self.role,
+                facts=self._question_facts(t),
                 rejected=(plan, fail.message),
             )
         except PlannerError as exc:
