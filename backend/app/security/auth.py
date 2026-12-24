@@ -1,6 +1,5 @@
 """Autenticación: hash Argon2, JWT de usuario, bloqueo por intentos y dependencias de acceso."""
 
-import hashlib
 import logging
 import os
 import secrets
@@ -15,21 +14,21 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request
 from pydantic import Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import LoginAttempt, RevokedSession, User
+from app.db.models import RevokedSession, User
 from app.db.session import get_session
 from app.security.crypto import jwt_signing_key
+from app.security.throttle import LoginThrottle as LoginThrottle
+from app.security.throttle import get_throttle as get_throttle
 
 logger = logging.getLogger(__name__)
 
 ALGORITHM = "HS256"
 ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=7)
-MAX_FAILED_ATTEMPTS = 5
-LOCKOUT_WINDOW_SECONDS = 15 * 60
 
 Password = Annotated[str, Field(min_length=8, max_length=256)]
 
@@ -160,63 +159,6 @@ def revoke_session(session: Session, refresh_token: str) -> None:
         session.rollback()
 
 
-# --- Bloqueo por intentos fallidos ------------------------------------------------------------
-
-
-class LoginThrottle:
-    """Cuenta los intentos por correo en una ventana deslizante, en la base de la app: el límite
-    es el mismo con una réplica o con varias."""
-
-    def __init__(
-        self,
-        max_attempts: int = MAX_FAILED_ATTEMPTS,
-        window_seconds: float = LOCKOUT_WINDOW_SECONDS,
-    ) -> None:
-        self.max_attempts = max_attempts
-        self.window_seconds = window_seconds
-
-    def acquire(self, session: Session, email: str) -> int:
-        """Cuenta el intento ANTES de verificar la contraseña. Devuelve los segundos de espera si
-        ya no quedan intentos, o 0. Un inicio de sesión correcto llama a `reset`.
-
-        Primero guarda el intento y después cuenta: de varias peticiones en paralelo, la última en
-        guardar ve todas las demás, así que nunca pasan más de `max_attempts`.
-        """
-        now = time.time()
-        key = _email_hash(email)
-        attempt = LoginAttempt(id=uuid.uuid4(), email_hash=key, at=now)
-        attempt_id = attempt.id
-        session.execute(delete(LoginAttempt).where(LoginAttempt.at <= now - self.window_seconds))
-        session.add(attempt)
-        session.commit()
-        count, oldest = session.execute(
-            select(func.count(), func.min(LoginAttempt.at)).where(
-                LoginAttempt.email_hash == key, LoginAttempt.at > now - self.window_seconds
-            )
-        ).one()
-        if count <= self.max_attempts:
-            return 0
-        # Un intento rechazado no cuenta: insistir no alarga el bloqueo.
-        session.execute(delete(LoginAttempt).where(LoginAttempt.id == attempt_id))
-        session.commit()
-        return max(1, int(oldest + self.window_seconds - now) + 1)
-
-    def reset(self, session: Session, email: str) -> None:
-        session.execute(delete(LoginAttempt).where(LoginAttempt.email_hash == _email_hash(email)))
-        session.commit()
-
-
-def _email_hash(email: str) -> str:
-    return hashlib.sha256(email.encode()).hexdigest()
-
-
-_throttle = LoginThrottle()
-
-
-def get_throttle() -> LoginThrottle:
-    return _throttle
-
-
 # --- Inicio de sesión -------------------------------------------------------------------------
 
 
@@ -243,10 +185,6 @@ def authenticate(session: Session, throttle: LoginThrottle, email: str, password
     return user
 
 
-def login(session: Session, throttle: LoginThrottle, email: str, password: str) -> LoginResult:
-    return open_session(authenticate(session, throttle, email, password))
-
-
 def open_session(user: User) -> LoginResult:
     """Sesión nueva para un usuario cuya identidad ya se comprobó."""
     sid, version = new_session_id(), user.session_version
@@ -263,18 +201,23 @@ def set_password(user: User, password: str) -> None:
     user.session_version = (user.session_version or 0) + 1
 
 
-def change_password(
-    session: Session, throttle: LoginThrottle, user: User, current: str, new: str
-) -> LoginResult:
-    """Cambia la contraseña propia y abre una sesión nueva para quien la cambió. Pedir la actual
-    cuenta como un intento de entrada: una sesión robada no sirve para adivinarla."""
+def confirm_password(session: Session, throttle: LoginThrottle, user: User, current: str) -> User:
+    """Pide la contraseña a quien ya entró, antes de un cambio delicado. Cuenta como un intento de
+    entrada: una sesión robada no sirve para adivinarla."""
     try:
-        user = authenticate(session, throttle, user.email, current)
+        return authenticate(session, throttle, user.email, current)
     except AuthError as exc:
         if exc.status_code != 401:
             raise
         # Un 401 haría que la interfaz diera la sesión por cerrada.
         raise AuthError(403, "wrong_password", "La contraseña actual no es correcta.") from exc
+
+
+def change_password(
+    session: Session, throttle: LoginThrottle, user: User, current: str, new: str
+) -> LoginResult:
+    """Cambia la contraseña propia y abre una sesión nueva para quien la cambió."""
+    user = confirm_password(session, throttle, user, current)
     set_password(user, new)
     session.commit()
     return open_session(user)

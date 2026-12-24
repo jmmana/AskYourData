@@ -43,6 +43,10 @@ def test_toda_ruta_de_la_api_fuera_de_la_lista_exige_sesion() -> None:
 # modifica algo exige administrador o se agrega aquí a propósito.
 USER_WRITES = {
     ("POST", f"{API_PREFIX}/auth/password"),  # la propia, y pide la actual
+    # Los dos pasos propios: piden la contraseña o un código.
+    ("POST", f"{API_PREFIX}/auth/two-factor/start"),
+    ("POST", f"{API_PREFIX}/auth/two-factor/enable"),
+    ("POST", f"{API_PREFIX}/auth/two-factor/disable"),
     ("POST", f"{API_PREFIX}/chat"),
     ("POST", f"{API_PREFIX}/chat/stream"),
     ("POST", f"{API_PREFIX}/chat/{{turn_id}}/cancel"),

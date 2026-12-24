@@ -616,6 +616,7 @@ class LoginProvider(BaseModel):
 class LoginRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
+    code: str | None = None
     email: str
     password: str
 
@@ -835,6 +836,12 @@ class RatingIn(BaseModel):
     rating: Literal["up", "down"] | None
 
 
+class RecoveryCodes(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    recovery_codes: list[str]
+
+
 class ReplyCreate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -942,6 +949,39 @@ class TokenResponse(BaseModel):
     user: UserInfo
 
 
+class TwoFactorCode(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    code: str
+
+
+class TwoFactorDisable(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    code: str
+    password: str
+
+
+class TwoFactorEnrollment(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    secret: str
+    uri: str
+
+
+class TwoFactorStart(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    password: str
+
+
+class TwoFactorStatus(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    enabled: bool
+    recovery_codes_left: int
+
+
 class UserCreate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -1004,7 +1044,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, ReplyCreate, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, RecoveryCodes, ReplyCreate, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, TwoFactorCode, TwoFactorDisable, TwoFactorEnrollment, TwoFactorStart, TwoFactorStatus, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -1082,6 +1122,7 @@ __all__ = [
     "ProviderUpdate",
     "PublishRequest",
     "RatingIn",
+    "RecoveryCodes",
     "Relationship",
     "ReplyCreate",
     "RetentionIn",
@@ -1097,6 +1138,11 @@ __all__ = [
     "TestResult",
     "ThreadOut",
     "TokenResponse",
+    "TwoFactorCode",
+    "TwoFactorDisable",
+    "TwoFactorEnrollment",
+    "TwoFactorStart",
+    "TwoFactorStatus",
     "UserCreate",
     "UserInfo",
     "UserOut",

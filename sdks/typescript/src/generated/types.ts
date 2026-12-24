@@ -425,6 +425,7 @@ export interface LoginProvider {
 }
 
 export interface LoginRequest {
+  code?: string | null;
   email: string;
   password: string;
 }
@@ -605,6 +606,10 @@ export interface RatingIn {
   rating: "up" | "down" | null;
 }
 
+export interface RecoveryCodes {
+  recovery_codes: Array<string>;
+}
+
 export interface Relationship {
   from: string;
   to: string;
@@ -710,6 +715,29 @@ export interface TokenResponse {
   expires_in: number;
   token_type?: string;
   user: UserInfo;
+}
+
+export interface TwoFactorCode {
+  code: string;
+}
+
+export interface TwoFactorDisable {
+  code: string;
+  password: string;
+}
+
+export interface TwoFactorEnrollment {
+  secret: string;
+  uri: string;
+}
+
+export interface TwoFactorStart {
+  password: string;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  recovery_codes_left: number;
 }
 
 export interface UserCreate {

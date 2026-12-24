@@ -1,66 +1,34 @@
 """Modelos ORM de la base de datos de la app (docs/ARQUITECTURA.md#modelo-de-datos-de-la-app)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     Boolean,
-    DateTime,
     Float,
     ForeignKey,
-    Index,
     Integer,
     LargeBinary,
-    MetaData,
     Numeric,
     String,
     Text,
-    TypeDecorator,
     UniqueConstraint,
     Uuid,
     false,
 )
-from sqlalchemy.engine import Dialect
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-NAMING_CONVENTION = {
-    "ix": "ix_%(column_0_label)s",
-    "uq": "uq_%(table_name)s_%(column_0_name)s",
-    "ck": "ck_%(table_name)s_%(constraint_name)s",
-    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
-    "pk": "pk_%(table_name)s",
-}
-
-
-class Base(DeclarativeBase):
-    metadata = MetaData(naming_convention=NAMING_CONVENTION)
-
-
-class UtcDateTime(TypeDecorator[datetime]):
-    """Fecha en UTC, siempre con zona. SQLite no la guarda y la devolvía sin ella: la API la enviaba
-    así y el navegador la tomaba por hora local."""
-
-    impl = DateTime(timezone=True)
-    cache_ok = True
-
-    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
-        return _as_utc(value)
-
-    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
-        return _as_utc(value)
-
-
-def _as_utc(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-
-
-def _now() -> datetime:
-    return datetime.now(UTC)
+from app.db.account import LoginAttempt as LoginAttempt
+from app.db.account import RevokedSession as RevokedSession
+from app.db.account import TurnHit as TurnHit
+from app.db.account import TwoFactor as TwoFactor
+from app.db.account import UserIdentity as UserIdentity
+from app.db.base import Base as Base
+from app.db.base import UtcDateTime as UtcDateTime
+from app.db.base import now_utc as _now
 
 
 class User(Base):
@@ -74,53 +42,6 @@ class User(Base):
     session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     grants: Mapped[list["Grant"]] = relationship(back_populates="user")
-
-
-class UserIdentity(Base):
-    """Cuenta externa (OpenID Connect) con la que entra un usuario. Se liga la primera vez por el
-    correo y después manda `subject`, que el proveedor nunca reasigna; el correo sí puede cambiar de
-    dueño."""
-
-    __tablename__ = "user_identity"
-    __table_args__ = (UniqueConstraint("user_id", "issuer"),)
-
-    issuer: Mapped[str] = mapped_column(String(255), primary_key=True)
-    subject: Mapped[str] = mapped_column(String(255), primary_key=True)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
-
-
-class LoginAttempt(Base):
-    """Intento de inicio de sesión reciente. En la base y no en memoria para que el bloqueo
-    cuente igual con varias réplicas."""
-
-    __tablename__ = "login_attempt"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    # SHA-256 del correo: lo escribe cualquiera sin sesión, así que no se guarda tal cual.
-    email_hash: Mapped[str] = mapped_column(String(64), index=True)
-    at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
-
-
-class TurnHit(Base):
-    """Turno de chat reciente de un usuario o una API key. En la base y no en memoria para que el
-    límite de uso cuente igual con varias réplicas. Se borra pasado un día."""
-
-    __tablename__ = "turn_hit"
-    __table_args__ = (Index("ix_turn_hit_key_at", "key", "at"),)
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    key: Mapped[str] = mapped_column(String(64))  # `user:<id>` o `key:<id>`
-    at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
-
-
-class RevokedSession(Base):
-    """Sesión cerrada por el usuario. Se guarda hasta que venza su último token posible."""
-
-    __tablename__ = "revoked_session"
-
-    session_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    expires_at: Mapped[float] = mapped_column(Float, index=True)  # segundos desde 1970
 
 
 class ApiKey(Base):
