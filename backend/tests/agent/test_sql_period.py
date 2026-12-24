@@ -20,6 +20,15 @@ EVALS = Path(__file__).parents[3] / "evals"
         ("Cumplimiento de la meta en octubre", "SELECT 1 FROM t WHERE mes = '2025-10-01'"),
         ("Ticket por campaña el año pasado", "SELECT AVG(total) FROM facturas"),
         ("Average ticket by campaign last year", "SELECT AVG(total) FROM facturas"),
+        # Los últimos 12 meses, o 30 días, no son el año ni el mes pasado.
+        ("Ventas del año pasado", "SELECT 1 FROM t WHERE f >= DATE('2026-11-25', '-1 year')"),
+        ("Ventas del año pasado", "SELECT 1 FROM t WHERE f >= CURRENT_DATE - INTERVAL '1 year'"),
+        (
+            "Ventas del año pasado",
+            "SELECT 1 FROM t WHERE f >= DATE('2026-11-25', '-1 year') "
+            "AND f < DATE('2026-11-25', 'start of year')",
+        ),
+        ("Ventas del mes pasado", "SELECT 1 FROM t WHERE f >= DATEADD(month, -1, '2026-11-25')"),
     ],
 )
 def test_avisa_si_falta_el_periodo_o_es_otro_anio(question: str, sql: str) -> None:
@@ -32,6 +41,23 @@ def test_avisa_si_falta_el_periodo_o_es_otro_anio(question: str, sql: str) -> No
         ("Metas de octubre", "SELECT 1 FROM t WHERE mes = '2026-10-01'"),
         ("Clientes de este mes", "SELECT 1 FROM t WHERE f >= DATE('now', 'start of month')"),
         ("¿Cuántos productos hay hoy?", "SELECT COUNT(*) FROM productos"),
+        (
+            "Ventas de los últimos 30 días",
+            "SELECT 1 FROM t WHERE f > DATE('2026-11-25', '-30 day')",
+        ),
+        ("Ventas del año pasado", "SELECT 1 FROM t WHERE YEAR(f) = YEAR(GETDATE()) - 1"),
+        (
+            "Ventas del año pasado",
+            "SELECT 1 FROM t WHERE f >= DATE('2026-11-25', 'start of year', '-1 year')",
+        ),
+        (
+            "Ventas del año pasado",
+            "SELECT 1 FROM t WHERE strftime('%Y', f) = strftime('%Y', DATE('now', '-1 year'))",
+        ),
+        (
+            "Edad de los clientes que compraron el año pasado",
+            "SELECT julianday('2026-11-25') - nacido FROM t WHERE f BETWEEN '2025-01-01' AND 1",
+        ),
         ("Productos de más de 2000 pesos", "SELECT nombre FROM productos WHERE precio > 2000"),
         ("Clientes que compraron en 2024 y no en 2025", "SELECT 1"),  # dos períodos: no se opina
     ],
