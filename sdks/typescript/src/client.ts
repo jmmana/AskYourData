@@ -54,6 +54,13 @@ export interface EmbedSessionParams {
   ttlSeconds?: number;
 }
 
+// Sin expresión regular: `/\/+$/` tarda más que lineal con una URL llena de barras.
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === "/") end -= 1;
+  return url.slice(0, end);
+}
+
 export class AskYourData {
   private readonly baseUrl: string;
   private readonly apiKey: string;
@@ -63,7 +70,7 @@ export class AskYourData {
   private readonly conversations = new Map<string, string>();
 
   constructor(options: AskYourDataOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = withoutTrailingSlashes(options.baseUrl);
     this.apiKey = options.apiKey;
     this.datasource = options.datasource;
     this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
