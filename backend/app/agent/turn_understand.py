@@ -12,12 +12,14 @@ from app.agent.events import (
 )
 from app.agent.plan import Intent, Plan
 from app.agent.planner import PlannerError, plan_question
-from app.agent.turn_base import TurnBase
 from app.agent.turn_state import _Ask, _Fail, _step, _Turn
+from app.agent.turn_values import ValueSteps
+from app.agent.unknown_values import apply_value_reply
 from app.engine.catalog import (
     Catalog,
     CatalogError,
 )
+from app.engine.dialects import SQLGLOT_DIALECT
 
 # Detalles de los pasos: frases cortas para quien pregunta, sin códigos internos, nombres de
 # tablas, reglas ni mensajes de la base. Lo técnico va al plan, a `QUERY_RUN` o al log.
@@ -30,13 +32,16 @@ _INTENTS: dict[Intent, str] = {
 }
 
 
-class UnderstandSteps(TurnBase):
+class UnderstandSteps(ValueSteps):
     """Pasos que convierten la pregunta en un plan."""
 
     def _resume(self, t: _Turn) -> Plan | None:
         """Si el usuario responde una aclaración, completa el plan pendiente sin volver a la IA."""
         if t.pending is None or t.prior_plan is None:
             return None
+        if t.prior_plan.intent == "sql":
+            dialect = SQLGLOT_DIALECT[self.dialect]
+            return apply_value_reply(t.prior_plan, t.pending, t.question, self.model, dialect)
         return apply_reply(
             t.prior_plan, t.pending, t.question, self.model, self.period_config, self.now()
         )
@@ -54,6 +59,7 @@ class UnderstandSteps(TurnBase):
                 last_plan=t.prior_plan,
                 privacy=self.privacy,
                 role=self.role,
+                facts=self._question_facts(t),
             )
         except PlannerError as exc:
             code = "invalid_plan" if exc.kind == "invalid_plan" else "provider_error"

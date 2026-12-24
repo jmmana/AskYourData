@@ -131,6 +131,11 @@ def _asks_unknown_breakdown(question: str, known_terms: Sequence[str]) -> bool:
     return False
 
 
+def asks_breakdown(question: str) -> bool:
+    """Si la pregunta trae alguna palabra que anuncia un desglose («por», «by», «cada»)."""
+    return not _MARKERS.isdisjoint(_WORD.findall(normalize(question)))
+
+
 def _follows_marker(question: str, value: str) -> bool:
     """Si el valor va justo después de un anuncio de desglose: «por gerente regional»."""
     raw = _WORD.findall(normalize(question))

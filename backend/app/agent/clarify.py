@@ -123,7 +123,7 @@ def pending_clarification(messages: Sequence[Message]) -> Pending | None:
 # --------------------------------------------------------------------------- respuesta
 
 
-def _match_option(reply: str, options: Sequence[str]) -> str | None:
+def match_option(reply: str, options: Sequence[str]) -> str | None:
     """La opción que el usuario eligió, con el botón (texto exacto) o escribiéndola."""
     wanted = normalize(reply).strip(" .!¿?")
     for option in options:
@@ -155,7 +155,7 @@ def apply_reply(
             return None
         return plan.model_copy(update={"period_text": text})
     if pending.slot == "metric":
-        choice = _match_option(text, pending.options) or text
+        choice = match_option(text, pending.options) or text
         try:
             metric = Catalog(model).find_metric(choice)
         except CatalogError:  # desconocida o todavía ambigua
@@ -165,7 +165,7 @@ def apply_reply(
         kept = [d for d in plan.dimensions if d in pending.options]
         if normalize(text).strip(" .!") in _NO_BREAKDOWN:
             return plan.model_copy(update={"dimensions": kept})
-        picked = _match_option(text, pending.options)
+        picked = match_option(text, pending.options)
         if picked is None:
             return None
         dimensions = kept if picked in kept else [*kept, picked]
@@ -187,7 +187,7 @@ def _apply_entity_reply(plan: Plan, pending: Pending, field: str, text: str) -> 
     if ALL_OPTION in pending.options and normalize(text).strip(" .!") == normalize(ALL_OPTION):
         chosen = values
     else:
-        picked = _match_option(text, values)
+        picked = match_option(text, values)
         if picked is None:
             return None
         chosen = [picked]

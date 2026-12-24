@@ -8,7 +8,7 @@ IA solo haya pedido el nombre. Se corrigen sin volver a llamar a la IA.
 Quien llama valida el SQL con el guardián antes **y** después: esto no es una regla de seguridad.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 
 import sqlglot
@@ -16,6 +16,7 @@ from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
 from app.agent.entities import Runner, agreeing_values, equal_values, text_column
+from app.agent.sql_days import whole_days
 from app.semantic.schema import SemanticModel
 
 MAX_LOOKUPS = 5  # cada valor buscado es una consulta a la base
@@ -35,12 +36,28 @@ def adjust_sql(
     except SqlglotError:
         return sql
     changed = _fix_today(tree, dialect, today)
+    changed |= whole_days(tree, _types(tree, model))
     if dialect in _INTEGER_DIVISION:
         changed |= _fix_division(tree)
     changed |= _show_order_value(tree, model)
     if run is not None:
         changed |= _fix_values(tree, model, run)
     return tree.sql(dialect=dialect) if changed else sql
+
+
+def _types(tree: exp.Expr, model: SemanticModel) -> Callable[[exp.Column], str | None]:
+    """El tipo de cada columna del SQL según el modelo; `None` si no se sabe de qué tabla sale."""
+    names = _table_names(tree, model)
+    types = {f"{t.name}.{c.name}": c.type for t in model.tables for c in t.columns}
+    return lambda column: types.get(column_field(column, names, model) or "")
+
+
+def _table_names(tree: exp.Expr, model: SemanticModel) -> dict[str, str]:
+    """Tablas del modelo por su nombre en minúsculas, sin las que tapa un CTE."""
+    names = {t.name.lower(): t.name for t in model.tables}
+    for cte in tree.find_all(exp.CTE):
+        names.pop(cte.alias_or_name.lower(), None)
+    return names
 
 
 def _fix_today(tree: exp.Expr, dialect: str, today: date) -> bool:
@@ -95,9 +112,7 @@ def _show_order_value(tree: exp.Expr, model: SemanticModel) -> bool:
     shown = {p.alias_or_name.lower() for p in tree.expressions}
     shown |= {p.unalias().sql().lower() for p in tree.expressions}
     if isinstance(value, exp.Column):
-        names = {t.name.lower(): t.name for t in model.tables}
-        for cte in tree.find_all(exp.CTE):
-            names.pop(cte.alias_or_name.lower(), None)
+        names = _table_names(tree, model)
         field = column_field(value, names, model)
         roles = {f"{t.name}.{c.name}": c.role for t in model.tables for c in t.columns}
         if field is None or roles[field] not in ("measure", "time"):
@@ -120,12 +135,10 @@ def _has_decimals(node: exp.Expr) -> bool:
 
 def _fix_values(tree: exp.Expr, model: SemanticModel, run: Runner) -> bool:
     """Cambia un texto inexistente por el único igual salvo tildes, mayúsculas, plural y género."""
-    names = {t.name.lower(): t.name for t in model.tables}
-    for cte in tree.find_all(exp.CTE):
-        names.pop(cte.alias_or_name.lower(), None)
+    names = _table_names(tree, model)
     changed = False
     known: dict[tuple[str, str], list[str]] = {}
-    for column, literal in _text_filters(tree):
+    for column, literal in text_filters(tree):
         field = column_field(column, names, model)
         if field is None or text_column(model, field) is None:
             continue
@@ -143,7 +156,7 @@ def _fix_values(tree: exp.Expr, model: SemanticModel, run: Runner) -> bool:
     return changed
 
 
-def _text_filters(tree: exp.Expr) -> Iterator[tuple[exp.Column, exp.Literal]]:
+def text_filters(tree: exp.Expr) -> Iterator[tuple[exp.Column, exp.Literal]]:
     pairs: list[tuple[exp.Expr, exp.Expr]] = []
     for node in tree.find_all(exp.EQ, exp.NEQ):
         pairs += [(node.this, node.expression), (node.expression, node.this)]

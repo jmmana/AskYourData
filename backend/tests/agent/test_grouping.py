@@ -16,6 +16,9 @@ from app.agent.grouping import ungrouped_column
         ("SELECT nombre, MAX(precio) FROM productos", None),
         ("SELECT id, SUM(total) OVER (PARTITION BY canal) FROM facturas", None),
         ("SELECT nombre, (SELECT SUM(total) FROM facturas) FROM sucursales", None),
+        ("SELECT fecha FROM facturas ORDER BY SUM(total) DESC LIMIT 1", "fecha"),
+        ("SELECT fecha FROM facturas GROUP BY fecha ORDER BY SUM(total) DESC LIMIT 1", None),
+        ("SELECT id FROM facturas ORDER BY SUM(total) OVER (PARTITION BY canal)", None),
         ("SELECT (", None),
     ],
 )
