@@ -46,6 +46,7 @@ La documentación en [`docs/`](docs/) es el contrato. Antes de escribir código,
 ## Commits y pull requests
 
 - Mensajes de commit en español, en imperativo, explicando el porqué.
+- El único autor es Juan Manuel Castillo Pinto: **no agregues `Co-authored-by`** ni firmas de herramientas o agentes en commits, PR ni versiones.
 - En la descripción del PR: los criterios de aceptación del issue con los cumplidos marcados y **cómo se verificó cada uno**; aparte, lo que no se pudo verificar en el contenedor y por qué.
 - Si cambias un contrato (API, modelo semántico, eventos SSE, configuración), actualiza el documento de `docs/` en el mismo PR.
 

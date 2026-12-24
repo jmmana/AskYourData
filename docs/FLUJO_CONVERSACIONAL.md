@@ -119,6 +119,13 @@ En una consulta a la medida, un texto que no existe no da error: da 0. Antes de 
 
 Funciona con cualquier base: no usa sinónimos ni `sample_values` del modelo.
 
+### El mejor día, mes o año
+
+«¿Qué día se vendió más?» compara el resultado de cada día, no registros sueltos. Se aplica al SQL que escribe la IA, con los roles y los tipos del modelo, sin depender de ninguna tabla:
+
+- Si la consulta ordena registros sin agrupar, se pide una corrección a la IA. No se hace si la fecha es la llave de la tabla (hay un registro por día) ni si se pregunta por un único registro («el pago más alto»).
+- Si agrupa por una columna que guarda la hora, el código la recorta al día sin usar la IA.
+
 ## Resolutor de períodos
 
 Determinista, en español e inglés, con la zona horaria, el inicio de semana y el inicio de año fiscal del modelo semántico. Todos los rangos son **semiabiertos** `[inicio, fin)`: el SQL usa `fecha >= inicio AND fecha < fin`, lo que funciona igual con columnas `date` y `timestamp`.

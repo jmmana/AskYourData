@@ -74,10 +74,6 @@ curl -s http://localhost:8080/api/v1/health
 
 Open <http://localhost:8080> and sign in with that email and password. On first use, as the administrator, you will see **"Load sample data?"**: pick **Ventas (demo)** (7 tables) or **Comercio omnicanal (demo)** (26 tables) and press load. It takes a few seconds, uses no internet (the fictional data is generated on your server) and creates the data source with its semantic model and roles. Prefer scripts or an unattended deploy? Run `POST /api/v1/demos/omnicanal` or set `ASKYOURDATA_DEMO=true|ventas|omnicanal` in `.env` (empty = no demo). To answer, it needs an AI provider: add one under **Providers** (Claude, ChatGPT, Gemini, Ollama...), then ask *"How much did I sell?"*; the agent asks for the period and you answer *"This month"*. The SDKs do not include the demo: it lives in the server image. More: [demo guide](docs/DEMO.md) (in Spanish).
 
-![AskYourData answering "How much did I sell?" on the demo, in the Spanish interface](docs/assets/demo.gif)
-
-*A capture of the demo: the question, the period clarification and the answer with its reasoning and SQL in view.*
-
 No API key for a provider? Run [Ollama](https://ollama.com) on your machine (`ollama pull qwen2.5:7b`) and add it with the URL `http://host.docker.internal:11434`. Compose also has profiles for PostgreSQL, a bundled Ollama and observability; see the header of [`docker-compose.yml`](docker-compose.yml).
 
 The same thing without the browser, as your backend would do it. This is the exact script that was run against a local instance, with `qwen2.5:7b` on Ollama as the provider (added in the UI, or with the two calls below):
@@ -156,6 +152,10 @@ The full threat model, the privacy levels and **what AskYourData does not guaran
 
 ## How it works
 
+![A tour of AskYourData on the demo, in the Spanish interface: question, period clarification, reasoning, answer, chart, SQL, diagram, dashboard and audit log](docs/assets/demo.en.gif)
+
+*Recorded in the app, in its Spanish interface, with the omnichannel demo and `gemma4:31b`: from the question to the answer, the SQL, the diagram, a dashboard and the audit log.*
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-flow-dark.png">
   <img alt="Flow: question, reasoning, safe SQL, result, answer." src="docs/assets/banner-flow-light.png" width="100%">
@@ -172,11 +172,17 @@ flowchart LR
     VE --> BU["Build the SQL<br/>from your catalog, no AI"]
     BU --> GU{"SQL guard<br/>sqlguardllm"}
     FR --> GU
-    GU -->|"rejected"| RP["Repair once<br/>free SQL only"]
+    GU -->|"rejected"| RP["Repair with the AI<br/>free SQL only, limited attempts"]
     RP --> GU
     GU -->|"rejected for good"| ER["Error with the reason"]
-    GU --> EX[("Run on your database<br/>read-only user")]
+    GU -->|"catalog SQL"| EX[("Run on your database<br/>read-only user")]
+    GU -->|"free SQL"| CH{"Check the figure<br/>period · values · grouping"}
+    CH -->|"does not answer the question"| RP
+    CH -->|"value not in the database"| CL
+    CH --> EX
     EX --> AN["Answer<br/>checked against the result"]
+    AN --> AU["Audit log<br/>question, SQL and what the AI received"]
+    AN --> TA["Save the question<br/>and see it on a dashboard, no AI"]
 ```
 
 <picture>
@@ -362,7 +368,7 @@ All of them run in [CI](https://github.com/jmmana/AskYourData/actions/workflows/
 
 The tests against real PostgreSQL, MySQL and SQL Server are skipped locally when there are no servers; CI always runs them.
 
-**Accuracy with a real AI.** With `gemma4:31b`, on 2026-12-23, the omnichannel demo got 102 and 100 of 102 questions right in two runs, and "Ventas" got 142 of 143 in both. The AI varies between runs. How it is measured: [evals/README.md](evals/README.md).
+**Accuracy with a real AI.** With `gemma4:31b`, on 2026-12-24 and in one run, the omnichannel demo got 102 of 102 questions right and "Ventas" got 142 of 143. The AI varies between runs. How it is measured: [evals/README.md](evals/README.md).
 
 ## Documentation
 
