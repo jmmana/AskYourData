@@ -1,24 +1,14 @@
-import {
-  KeyRound,
-  Languages,
-  LogOut,
-  Menu,
-  Monitor,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Sun,
-} from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
 import { useI18n } from "@/lib/i18n";
-import { useTheme, type ThemeMode } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { appRoutes } from "./routes";
+import { SessionFooter } from "./SessionFooter";
 
 const MENU_STORAGE_KEY = "askyourdata.menuCollapsed";
 
@@ -70,164 +60,6 @@ function Nav({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigat
         );
       })}
     </nav>
-  );
-}
-
-const THEME_OPTIONS: { mode: ThemeMode; labelKey: "nav.theme.system" | "nav.theme.light" | "nav.theme.dark"; icon: typeof Sun }[] = [
-  { mode: "system", labelKey: "nav.theme.system", icon: Monitor },
-  { mode: "light", labelKey: "nav.theme.light", icon: Sun },
-  { mode: "dark", labelKey: "nav.theme.dark", icon: Moon },
-];
-
-function ThemeIcon({ mode }: { mode: ThemeMode }) {
-  if (mode === "light") return <Sun className="size-4 shrink-0" aria-hidden />;
-  if (mode === "dark") return <Moon className="size-4 shrink-0" aria-hidden />;
-  return <Monitor className="size-4 shrink-0" aria-hidden />;
-}
-
-function PreferencesControls({ collapsed = false }: { collapsed?: boolean }) {
-  const { theme, setTheme, cycleTheme } = useTheme();
-  const { locale, setLocale, toggleLocale, t } = useI18n();
-
-  if (collapsed) {
-    const themeLabel = t(`nav.theme.${theme}` as const);
-    const langLabel = t(`nav.language.${locale}` as const);
-    return (
-      <div className="flex flex-col items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          title={t("nav.theme.cycle", { current: themeLabel })}
-          aria-label={t("nav.theme.cycle", { current: themeLabel })}
-          onClick={cycleTheme}
-        >
-          <ThemeIcon mode={theme} />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          title={t("nav.language.toggle", { current: langLabel })}
-          aria-label={t("nav.language.toggle", { current: langLabel })}
-          onClick={toggleLocale}
-          className="text-xs font-semibold uppercase"
-        >
-          {locale}
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2" role="group" aria-label={t("nav.preferences")}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("nav.theme")}</span>
-        <div
-          role="group"
-          aria-label={t("nav.theme")}
-          className="inline-flex rounded-md border bg-muted p-0.5"
-        >
-          {THEME_OPTIONS.map(({ mode, labelKey, icon: Icon }) => {
-            const active = theme === mode;
-            const label = t(labelKey);
-            return (
-              <button
-                key={mode}
-                type="button"
-                aria-label={label}
-                aria-pressed={active}
-                title={label}
-                onClick={() => setTheme(mode)}
-                className={cn(
-                  "inline-flex items-center justify-center rounded px-2 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon className="size-3.5" aria-hidden />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Languages className="size-3.5" aria-hidden />
-          {t("nav.language")}
-        </span>
-        <div
-          role="group"
-          aria-label={t("nav.language")}
-          className="inline-flex rounded-md border bg-muted p-0.5"
-        >
-          {(["es", "en"] as const).map((code) => {
-            const active = locale === code;
-            return (
-              <button
-                key={code}
-                type="button"
-                aria-label={`${code} · ${t(`nav.language.${code}`)}`}
-                aria-pressed={active}
-                onClick={() => setLocale(code)}
-                className={cn(
-                  "rounded px-2 py-0.5 text-xs font-medium uppercase transition-colors",
-                  active
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {code}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SessionFooter({ collapsed = false }: { collapsed?: boolean }) {
-  const { user, logout } = useAuth();
-  const { t } = useI18n();
-  const [changing, setChanging] = useState(false);
-  return (
-    <div className={cn("mt-auto flex flex-col gap-3 border-t pt-4", collapsed && "items-center")}>
-      <PreferencesControls collapsed={collapsed} />
-      {!collapsed && user?.email && (
-        <p className="truncate text-xs text-muted-foreground" title={user.email}>
-          {user.email}
-        </p>
-      )}
-      <Button
-        variant="ghost"
-        size={collapsed ? "icon" : "sm"}
-        className={cn(!collapsed && "justify-start")}
-        title={collapsed ? t("password.title") : undefined}
-        aria-label={collapsed ? t("password.title") : undefined}
-        onClick={() => setChanging(true)}
-      >
-        <KeyRound className="size-4" aria-hidden /> {!collapsed && t("password.title")}
-      </Button>
-      {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
-      {collapsed ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t("nav.logout")}
-          aria-label={t("nav.logout")}
-          onClick={() => void logout()}
-        >
-          <LogOut className="size-4" aria-hidden />
-        </Button>
-      ) : (
-        <Button variant="ghost" size="sm" className="justify-start" onClick={() => void logout()}>
-          <LogOut aria-hidden /> {t("nav.logout")}
-        </Button>
-      )}
-    </div>
   );
 }
 

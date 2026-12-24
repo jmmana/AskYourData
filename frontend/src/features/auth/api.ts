@@ -14,6 +14,7 @@ export class AuthApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -45,15 +46,17 @@ async function readSession(response: Response): Promise<AuthUser> {
   return data.user;
 }
 
-export async function login(email: string, password: string): Promise<AuthUser> {
-  const response = await post("login", { email, password });
+/** `code` es el segundo paso; sin él, una cuenta que lo usa responde `two_factor_required`. */
+export async function login(email: string, password: string, code?: string): Promise<AuthUser> {
+  const response = await post("login", { email, password, ...(code && { code }) });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
-      error?: { message?: string };
+      error?: { message?: string; code?: string };
     } | null;
     throw new AuthApiError(
       response.status,
       body?.error?.message ?? "No se pudo iniciar sesión. Inténtalo de nuevo.",
+      body?.error?.code,
     );
   }
   return readSession(response);
