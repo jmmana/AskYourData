@@ -5,14 +5,6 @@ import type { FormEvent, ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -20,12 +12,8 @@ import { AuthApiError, listLoginProviders, loginProviderUrl } from "./api";
 import { useAuth } from "./AuthProvider";
 import { AskYourDataMark, GoogleIcon, MicrosoftIcon } from "./BrandIcons";
 import { LoginCodeField } from "./LoginCodeField";
+import { LoginHelpDialog, type LoginHelp } from "./LoginHelpDialog";
 import { LoginShowcase } from "./LoginShowcase";
-
-type HelperDialogState =
-  | { kind: "forgot" }
-  | { kind: "register" }
-  | null;
 
 const PROVIDER_ICONS: Record<string, () => ReactNode> = {
   google: GoogleIcon,
@@ -57,7 +45,7 @@ export function LoginPage() {
   // Con dos pasos, la contraseña correcta lleva a pedir el código; `null` es que aún no se pide.
   const [code, setCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [helperDialog, setHelperDialog] = useState<HelperDialogState>(null);
+  const [helperDialog, setHelperDialog] = useState<LoginHelp | null>(null);
   const from = (location.state as { from?: string } | null)?.from ?? "/";
 
   if (status === "authenticated") return <Navigate to={from} replace />;
@@ -236,7 +224,7 @@ export function LoginPage() {
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setHelperDialog({ kind: "forgot" })}
+                      onClick={() => setHelperDialog("forgot")}
                       className="text-xs font-medium text-[#4F46E5] transition-colors hover:text-[#4338CA] hover:underline dark:text-indigo-400"
                     >
                       {t("auth.forgotPassword")}
@@ -296,7 +284,7 @@ export function LoginPage() {
             {t("auth.noAccount")}{" "}
             <button
               type="button"
-              onClick={() => setHelperDialog({ kind: "register" })}
+              onClick={() => setHelperDialog("register")}
               className="font-medium text-[#4F46E5] transition-colors hover:text-[#4338CA] hover:underline dark:text-indigo-400"
             >
               {t("auth.register")}
@@ -308,32 +296,9 @@ export function LoginPage() {
         <div aria-hidden="true" className="h-2" />
       </main>
 
-      {/* Diálogo informativo para recuperación de contraseña y registro */}
-      <Dialog open={helperDialog !== null} onOpenChange={(open) => !open && setHelperDialog(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {helperDialog?.kind === "forgot"
-                ? t("auth.helper.forgotTitle")
-                : helperDialog?.kind === "register"
-                  ? t("auth.helper.registerTitle")
-                  : ""}
-            </DialogTitle>
-            <DialogDescription>
-              {helperDialog?.kind === "forgot"
-                ? t("auth.helper.forgotDesc")
-                : helperDialog?.kind === "register"
-                  ? t("auth.helper.registerDesc")
-                  : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" onClick={() => setHelperDialog(null)}>
-              {t("auth.helper.close")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {helperDialog && (
+        <LoginHelpDialog kind={helperDialog} email={email} onClose={() => setHelperDialog(null)} />
+      )}
     </div>
   );
 }

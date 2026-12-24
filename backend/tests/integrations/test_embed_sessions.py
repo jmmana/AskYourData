@@ -28,6 +28,7 @@ from app.security.auth import ALGORITHM, get_secret_key
 from app.security.crypto import encrypt, make_cipher
 from app.semantic.schema import parse_semantic_model
 from app.settings.registry import datasource_uuid
+from tests.security.test_routes import PUBLIC
 
 EXAMPLE = Path(__file__).parents[3] / "examples" / "ventas" / "semantic-model.yaml"
 CIPHER = make_cipher("clave-de-prueba")
@@ -343,19 +344,12 @@ def test_solo_cancela_sus_propios_turnos(client: TestClient, session: Session) -
 
 # --- Alcance: solo chat y conversaciones --------------------------------------------------------
 
-PERMITIDAS = {
+# Y las públicas, como el login: no miran ninguna credencial.
+PERMITIDAS = PUBLIC | {
     ("POST", f"{API_PREFIX}/chat/stream"),
     ("POST", f"{API_PREFIX}/chat/{{turn_id}}/cancel"),
     ("GET", f"{API_PREFIX}/conversations"),
     ("GET", f"{API_PREFIX}/conversations/{{conversation_id}}"),
-    ("GET", f"{API_PREFIX}/health"),
-    ("POST", f"{API_PREFIX}/auth/login"),
-    ("POST", f"{API_PREFIX}/auth/refresh"),
-    ("POST", f"{API_PREFIX}/auth/logout"),
-    # Públicas, como el login: no miran ninguna credencial.
-    ("GET", f"{API_PREFIX}/auth/oidc"),
-    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/start"),
-    ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/callback"),
 }
 
 

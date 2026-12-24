@@ -113,6 +113,11 @@ def create_refresh_token(
     return _encode(user_id, "refresh", REFRESH_TTL, session_id, version)
 
 
+def create_token(user_id: uuid.UUID, kind: str, ttl: timedelta, version: int) -> str:
+    """Token firmado para otro uso, como el enlace de recuperación: no abre una sesión."""
+    return _encode(user_id, kind, ttl, None, version)
+
+
 def decode_token(token: str, kind: str) -> TokenClaims:
     """Valida firma, expiración y tipo. No mira si la sesión se cerró: eso es `user_from_token`."""
     try:

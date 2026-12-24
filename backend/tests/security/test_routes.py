@@ -13,6 +13,10 @@ PUBLIC = {
     ("POST", f"{API_PREFIX}/auth/login"),
     ("POST", f"{API_PREFIX}/auth/refresh"),
     ("POST", f"{API_PREFIX}/auth/logout"),
+    # Recuperar la contraseña: quien la perdió no puede tener sesión.
+    ("GET", f"{API_PREFIX}/auth/password/forgot"),
+    ("POST", f"{API_PREFIX}/auth/password/forgot"),
+    ("POST", f"{API_PREFIX}/auth/password/reset"),
     # Entrar con Google o Microsoft: quien las llama aún no tiene sesión.
     ("GET", f"{API_PREFIX}/auth/oidc"),
     ("GET", f"{API_PREFIX}/auth/oidc/{{provider_id}}/start"),
