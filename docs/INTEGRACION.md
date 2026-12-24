@@ -290,8 +290,8 @@ Una sola imagen, que se construye desde este repositorio, trae la API, el motor,
 ```yaml
 services:
   askyourdata:
-    build: https://github.com/jmmana/AskYourData.git#v1.4.0
-    image: askyourdata:1.4.0
+    build: https://github.com/jmmana/AskYourData.git#v1.4.1
+    image: askyourdata:1.4.1
     environment:
       ASKYOURDATA_SECRET_KEY: ${ASKYOURDATA_SECRET_KEY}
       ASKYOURDATA_CONFIG: /config/askyourdata.yaml
@@ -313,8 +313,8 @@ La base de la app es SQLite en `/data`, suficiente para una réplica. Con varias
 El chart en [`deploy/helm/askyourdata`](../deploy/helm/askyourdata) despliega la imagen única, publica la API mediante un Service y puede crear un Ingress. No hay imagen publicada: constrúyela desde el repositorio y súbela a un registro que tu clúster pueda leer:
 
 ```bash
-docker build -t registro.tuempresa.com/askyourdata:1.4.0 .
-docker push registro.tuempresa.com/askyourdata:1.4.0
+docker build -t registro.tuempresa.com/askyourdata:1.4.1 .
+docker push registro.tuempresa.com/askyourdata:1.4.1
 ```
 
 Crea antes un Secret en el namespace de destino; no guardes credenciales en `values.yaml` ni en el repositorio. El archivo, protegido fuera del repositorio, contiene una línea por variable, por ejemplo `ASKYOURDATA_SECRET_KEY`, `ANTHROPIC_API_KEY` y `VENTAS_DB_URL`:
