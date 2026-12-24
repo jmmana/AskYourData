@@ -173,6 +173,7 @@ class Orchestrator(UnderstandSteps, MetricSteps, RecordSteps):
         conversation_id = str(t.conversation.id)
         yield Event(TurnStarted(turn_id=str(t.assistant.id), conversation_id=conversation_id))
         plan: Plan | None
+        self._load_levels(t)
         if self.saved_plan is not None:
             plan = self.saved_plan.model_copy(deep=True)
             t.plan = plan.model_dump(mode="json")

@@ -29,6 +29,15 @@ def ungrouped_column(sql: str, dialect: str) -> str | None:
                     totals.append(node)
                 elif isinstance(node, exp.Column):
                     loose.append(node)
+        order = select.args.get("order")
+        if order is not None and not totals:
+            # `SELECT fecha … ORDER BY SUM(total) LIMIT 1` sin agrupar: una fecha cualquiera.
+            nodes = order.walk(prune=lambda n: isinstance(n, exp.Query | exp.AggFunc))
+            totals = [
+                n
+                for n in nodes
+                if isinstance(n, exp.AggFunc) and not isinstance(n.parent, exp.Window)
+            ]
         if not totals or not loose:
             continue
         if len(totals) == 1 and isinstance(totals[0], exp.Min | exp.Max):

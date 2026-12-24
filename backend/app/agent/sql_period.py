@@ -54,6 +54,17 @@ def asked_period(
     return (phrase, period) if (period.end_exclusive - period.start).days >= _MIN_DAYS else None
 
 
+def period_hint(question: str, config: PeriodConfig, now: datetime) -> str | None:
+    """Las fechas exactas del período que nombra la pregunta, para que la IA no las calcule."""
+    asked = asked_period(question, config, now)
+    if asked is None:
+        return None
+    phrase, period = asked
+    return (
+        f"«{phrase}» va desde {period.start} (incluido) hasta {period.end_exclusive} (sin incluir)."
+    )
+
+
 def period_problem(question: str, sql: str, config: PeriodConfig, now: datetime) -> str | None:
     """Qué corregir si el SQL no nombra ningún año del período pedido; `None` si está bien.
 

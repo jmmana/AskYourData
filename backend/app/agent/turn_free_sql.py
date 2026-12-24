@@ -12,6 +12,7 @@ from app.agent.free_sql import RepairError, repair_sql
 from app.agent.grouping import ungrouped_column
 from app.agent.hidden import hidden_table_term, hidden_term
 from app.agent.hierarchy import asked_level, base_tables, climb, level_missing
+from app.agent.levels import level_not_listed, level_reason
 from app.agent.plan import Plan
 from app.agent.planner import local_date
 from app.agent.ratios import real_division
@@ -20,7 +21,7 @@ from app.agent.sql_period import period_problem
 from app.agent.sql_values import adjust_sql
 from app.agent.turn_answer import AnswerSteps
 from app.agent.turn_state import _GUARD_OK, _Fail, _Run, _step, _Turn
-from app.agent.turn_verify import PlanChecks, _level_reason
+from app.agent.turn_verify import PlanChecks
 from app.engine.dialects import SQLGLOT_DIALECT
 from app.engine.guard import (
     MISLABELED,
@@ -45,6 +46,7 @@ _PERIOD_UNSURE = (
 )
 _REPAIR_PROBLEM = {
     "period": "La consulta no usa el período de la pregunta: se intenta corregir",
+    "value": "La consulta busca un texto en la columna equivocada: se intenta corregir",
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
 }
@@ -64,7 +66,7 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
         outcome = _Outcome()
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         # El período tiene su propio reintento: otra reparación puede haberlo cambiado.
-        period_repaired = repaired
+        period_repaired = value_repaired = repaired
         while True:
             yield _step("guard", "running")
             dialect = SQLGLOT_DIALECT[self.dialect]
@@ -91,6 +93,17 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
                     t.notes.append(_PERIOD_UNSURE)
                 guarded = self._adjusted(t, sql, guarded)
                 assert guarded.sql is not None
+                known, misplaced = self._known_values(t, sql, guarded.sql)
+                if known != sql:
+                    sql = known
+                    continue
+                if misplaced is not None and not value_repaired:
+                    value_repaired = True
+                    yield _step("guard", "warning", _REPAIR_PROBLEM["value"])
+                    yield _step("repair", "running")
+                    sql = self._repair(t, sql, misplaced)
+                    yield _step("repair", "done")
+                    continue
                 yield _step("guard", "done", _GUARD_OK)
                 yield self._sql_event(t, guarded.sql, None)
                 try:
@@ -151,7 +164,7 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
                 path = path or self._level_path(base, item, parent)
             except _Fail:
                 continue  # el rol no ve esa tabla
-        return f"{_level_reason(item, parent, path)}."
+        return f"{level_reason(item, parent, path)}."
 
     def _repair(self, t: _Turn, sql: str, problem: str) -> str:
         """Pide a la IA una corrección con el mensaje exacto del guardián o de la base."""
@@ -181,18 +194,12 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
         si la base falla, a la IA se le manda su propio SQL, sin valores leídos de los datos.
         """
 
-        def search(query: str) -> list[str]:
-            try:
-                return self._search_values(query)
-            except _Fail:  # columna que el rol no ve, o la base falló: el texto queda como estaba
-                return []
-
         adjusted = adjust_sql(
             sql,
             self.model,
             SQLGLOT_DIALECT[self.dialect],
             local_date(self.model, self.now()),
-            search if self.datasource.execute else None,
+            self._search_or_nothing if self.datasource.execute else None,
         )
         if adjusted == sql:
             return guarded
@@ -236,6 +243,15 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
             message = (
                 f"La pregunta pide el resultado por «{item.value}» y la consulta no usa "
                 f"«{item.field.partition('.')[0]}», donde está ese dato."
+            )
+            return GuardResult(False, None, guarded.tables, (Violation(WRONG_LEVEL, message),))
+        asked = asked_level(self.model, t.question)
+        if asked is not None and level_not_listed(sql, self.model, asked, dialect):
+            t.run.sql_final, t.run.status = sql, "rejected"
+            message = (
+                f"La pregunta pide una fila por cada registro de «{asked[0].value}» y la consulta "
+                f"no la da. Calcula la cifra, muestra su nombre y agrupa por él, no por "
+                f"{asked[0].field}."
             )
             return GuardResult(False, None, guarded.tables, (Violation(WRONG_LEVEL, message),))
         found = repeated_measure(sql, self.model, dialect)

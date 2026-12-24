@@ -33,6 +33,7 @@ from app.llm.privacy import PrivacyGateway, PrivacyLog, parse_level
 from app.llm.routing import LlmClient, Router, TaskGateway
 from app.security.grants import ViewAs, resolve_access
 from app.semantic.context import Privacy
+from app.semantic.roles import with_roles
 from app.semantic.schema import SemanticModel
 
 
@@ -64,7 +65,8 @@ class TurnBase:
         self.session = session
         self.gateway = gateway
         self.datasource = datasource
-        self.model = model
+        # Una base recién conectada no dice qué es cada columna: se deduce de su tipo y sus llaves.
+        self.model = with_roles(model)
         self.version = version
         self.url = url
         self.role = role or model.security.default_role

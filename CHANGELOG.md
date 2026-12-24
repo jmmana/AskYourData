@@ -4,8 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+Exactitud en bases recién conectadas, sin modelo revisado a mano. Varias comprobaciones solo funcionaban con las demos, porque dependían de datos que el modelo automático no trae.
+
+### Añadido
+
+- Si un filtro busca un texto que la columna no tiene («perro» donde la base dice `Dog`), se busca su equivalente y la respuesta lo dice; si no hay uno claro, se pregunta con los valores reales. Antes respondía 0. A la IA no se le envían los valores de la base.
+- «Por gerente regional» también funciona sin declarar los cargos en el modelo, si la tabla tiene la llave foránea a sí misma.
+
 ### Corregido
 
+- El modelo automático no decía qué era cada columna, y por eso no se corregían mayúsculas, tildes ni plurales. Ahora se deduce del tipo y de las llaves, también en las fuentes ya conectadas.
+- «Hasta el 31 de diciembre» incluye todo ese día cuando la columna guarda la hora.
+- La IA recibe ya calculadas las fechas del período de la pregunta: «el trimestre pasado» salía con otros meses o vacío.
+- Una consulta que ordena por un total sin agrupar se corrige: elegía una fila cualquiera.
 - «Ventas por gerente regional» ya no pregunta por otro desglose cuando la IA escribe el nivel tal cual en vez de una columna.
 - «El año pasado» y «el mes pasado» se corrigen cuando la IA los calcula restando a la fecha de hoy: daba los últimos 12 meses o 30 días, sin avisar.
 

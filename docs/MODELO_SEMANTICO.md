@@ -34,6 +34,8 @@ Reglas:
 - No se publica un modelo vacío: una base sin tablas visibles (o un archivo SQLite que no existe) es un error que se puede reintentar. Con más de 500 tablas también es un error: conecta con un usuario que vea solo las tablas del negocio.
 - Los usuarios que no son administradores siguen necesitando un permiso por fuente; el rol `lectura` sirve para dárselo.
 
+Mientras una columna siga con rol `other`, el agente deduce su rol del tipo y de las llaves en cada pregunta (`backend/app/semantic/roles.py`), sin cambiar el modelo guardado. Las relaciones salen solo de las llaves foráneas: si la base no las declara, conviene dibujarlas en el Estudio, sobre todo las de una tabla consigo misma (jefes, categorías).
+
 Para mejores respuestas, el modelo se completa después en el Estudio: descripciones, sinónimos, métricas oficiales y roles con filtros. Cada cambio publica una versión nueva sobre la automática.
 
 ## Importar la estructura
