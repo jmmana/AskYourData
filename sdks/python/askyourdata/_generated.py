@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SPEC_VERSION = "1.3.2"
+SPEC_VERSION = "1.4.0"
 
 
 class AnnotationsRequest(BaseModel):
