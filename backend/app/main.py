@@ -30,6 +30,7 @@ from app.api import (
     password_reset,
     preview,
     providers,
+    report_schedules,
     saved_questions,
     semantic,
     two_factor,
@@ -40,7 +41,9 @@ from app.api.errors import register_error_handlers
 from app.audit.retention import run_daily
 from app.db.session import get_engine
 from app.integrations.cors import EmbedCORSMiddleware
+from app.mail.sender import mail_enabled
 from app.observability import configure_logging, render_metrics, setup_tracing, shutdown_tracing
+from app.reports.runner import run_scheduled
 from app.security.auth import AuthError, ensure_initial_admin, get_current_user, require_admin
 from app.security.headers import SecurityHeadersMiddleware
 from app.settings.env import get_settings
@@ -60,13 +63,16 @@ async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
     setup_tracing(settings.otel_endpoint, settings.otel_service_name)
     with Session(get_engine()) as session:
         ensure_initial_admin(session)
-    retention = asyncio.create_task(run_daily(get_engine()))
+    background = [asyncio.create_task(run_daily(get_engine()))]
+    if mail_enabled(settings):
+        background.append(asyncio.create_task(run_scheduled(get_engine())))
     try:
         yield
     finally:
-        retention.cancel()
-        with suppress(asyncio.CancelledError):
-            await retention
+        for task in background:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
         shutdown_tracing()
 
 
@@ -152,6 +158,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     application.include_router(semantic.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(saved_questions.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(dashboards.router, prefix=API_PREFIX, dependencies=protected)
+    application.include_router(report_schedules.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(diagrams.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(metrics.router, prefix=API_PREFIX, dependencies=protected)
     application.include_router(preview.router, prefix=API_PREFIX, dependencies=protected)

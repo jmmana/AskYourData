@@ -664,6 +664,29 @@ export interface SavedQuestionOut {
   name: string;
 }
 
+export interface ScheduleIn {
+  day?: number;
+  frequency: "daily" | "weekly" | "monthly";
+  hour: number;
+  timezone: string;
+}
+
+export interface ScheduleOut {
+  day: number;
+  frequency: "daily" | "weekly" | "monthly";
+  hour: number;
+  last_error: string | null;
+  last_sent_at: string | null;
+  next_run_at: string;
+  timezone: string;
+}
+
+export interface ScheduleStatus {
+  email: string;
+  enabled: boolean;
+  schedule: ScheduleOut | null;
+}
+
 export interface SuggestRequest {
   tables?: Array<string> | null;
 }
