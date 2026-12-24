@@ -31,6 +31,14 @@ export const accountEs = {
   "twoFactor.finish": "Ya los guardé",
   "twoFactor.disable": "Desactivar",
   "twoFactor.failed": "No se pudo completar. Inténtalo de nuevo.",
+  "forgot.desc": "Escribe tu correo y te enviaremos un enlace para poner una contraseña nueva.",
+  "forgot.send": "Enviar enlace",
+  "forgot.sent": "Si ese correo tiene cuenta, el enlace llegará en unos minutos. Vence en 30 minutos.",
+  "reset.title": "Pon una contraseña nueva",
+  "reset.desc": "Se cerrará tu sesión en todos los dispositivos.",
+  "reset.done": "Contraseña cambiada. Ya puedes entrar con ella.",
+  "reset.login": "Ir a iniciar sesión",
+  "reset.noToken": "Este enlace está incompleto. Ábrelo de nuevo desde el correo o pide otro.",
 } as const;
 
 export const accountEn: Record<keyof typeof accountEs, string> = {
@@ -65,4 +73,12 @@ export const accountEn: Record<keyof typeof accountEs, string> = {
   "twoFactor.finish": "I saved them",
   "twoFactor.disable": "Turn off",
   "twoFactor.failed": "Could not complete it. Try again.",
+  "forgot.desc": "Enter your email and we will send you a link to set a new password.",
+  "forgot.send": "Send link",
+  "forgot.sent": "If that email has an account, the link will arrive in a few minutes. It expires in 30 minutes.",
+  "reset.title": "Set a new password",
+  "reset.desc": "You will be signed out on all your devices.",
+  "reset.done": "Password changed. You can now sign in with it.",
+  "reset.login": "Go to sign in",
+  "reset.noToken": "This link is incomplete. Open it again from the email or request another one.",
 };

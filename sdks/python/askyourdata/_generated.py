@@ -493,6 +493,18 @@ class FilterIn(BaseModel):
     value: Any | None = None
 
 
+class ForgotRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    email: str
+
+
+class ForgotStatus(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    enabled: bool
+
+
 class GrantIn(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -848,6 +860,13 @@ class ReplyCreate(BaseModel):
     text: str
 
 
+class ResetRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    new_password: str
+    token: str
+
+
 class RetentionIn(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -1044,7 +1063,7 @@ class VersionOut(BaseModel):
 
 
 
-for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, RecoveryCodes, ReplyCreate, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, TwoFactorCode, TwoFactorDisable, TwoFactorEnrollment, TwoFactorStart, TwoFactorStatus, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
+for _model in (AnnotationsRequest, ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyUpdate, AuditEntryOut, AuditPage, Body_import_semantic_api_v1_datasources__datasource_id__semantic_import_post, CancelOut, EndUser, ViewAs, ChatRequest, Column, CommentCreate, CommentOut, MessageOut, ConversationDetail, ConversationOut, ConversationUpdate, DashboardIn, SavedQuestionOut, DashboardOut, DashboardPatch, DatasourceCreate, DatasourceCreated, DatasourceOut, DatasourceUpdate, DemoOut, Position, Layout, DiagramCreate, DiagramOut, DiagramUpdate, EmbedSessionOut, EmbedSessionRequest, EvalProviderOut, EvalRunCreate, EvalRunOut, ExpiredOut, FieldOption, FilterApplied, FilterIn, ForgotRequest, ForgotStatus, GrantIn, GrantOut, GrantsIn, ViolationOut, GuardOut, ValidationError, HTTPValidationError, HealthResponse, ImportPreview, Relationship, TableStructure, IssueOut, IntrospectPreview, IntrospectRequest, LoginProvider, LoginRequest, SuggestedMetric, MetricsOut, ModelsResult, NoteCreate, NoteOut, NoteUpdate, PasswordChange, PeriodOut, PreviewOut, PreviewRequest, ProbeResult, PromptMessageOut, PromptOut, PromptsOut, ProviderCreate, ProviderField, ProviderOut, ProviderSpec, ProviderTestIn, ProviderUpdate, PublishRequest, RatingIn, RecoveryCodes, ReplyCreate, ResetRequest, RetentionIn, RetentionOut, RoutingIn, SavedQuestionIn, SuggestRequest, Suggestion, TestError, TestResult, ThreadOut, UserInfo, TokenResponse, TwoFactorCode, TwoFactorDisable, TwoFactorEnrollment, TwoFactorStart, TwoFactorStatus, UserCreate, UserOut, UserUpdate, ValidateSqlOut, ValidateSqlRequest, VersionInfo, VersionOut, ):
     _model.model_rebuild()
 
 __all__ = [
@@ -1086,6 +1105,8 @@ __all__ = [
     "FieldOption",
     "FilterApplied",
     "FilterIn",
+    "ForgotRequest",
+    "ForgotStatus",
     "GrantIn",
     "GrantOut",
     "GrantsIn",
@@ -1125,6 +1146,7 @@ __all__ = [
     "RecoveryCodes",
     "Relationship",
     "ReplyCreate",
+    "ResetRequest",
     "RetentionIn",
     "RetentionOut",
     "RoutingIn",

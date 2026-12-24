@@ -357,6 +357,14 @@ export interface FilterIn {
   value?: unknown;
 }
 
+export interface ForgotRequest {
+  email: string;
+}
+
+export interface ForgotStatus {
+  enabled: boolean;
+}
+
 export interface GrantIn {
   attributes?: Record<string, string | number | boolean | Array<string | number>>;
   datasource_id: string;
@@ -617,6 +625,11 @@ export interface Relationship {
 
 export interface ReplyCreate {
   text: string;
+}
+
+export interface ResetRequest {
+  new_password: string;
+  token: string;
 }
 
 export interface RetentionIn {

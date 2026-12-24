@@ -5,6 +5,7 @@ import { AuditPage } from "@/features/admin/audit/AuditPage";
 import { UsersPage } from "@/features/admin/users/UsersPage";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { LoginPage } from "@/features/auth/LoginPage";
+import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { RequireAdmin } from "@/features/auth/RequireAdmin";
 import { RequireAuth } from "@/features/auth/RequireAuth";
 import { SemanticStudio } from "@/features/semantic/SemanticStudio";
@@ -31,6 +32,7 @@ export function App() {
             <AuthProvider>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/restablecer" element={<ResetPasswordPage />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<Layout />}>
                     <Route index element={<Navigate to={appRoutes[0].path} replace />} />

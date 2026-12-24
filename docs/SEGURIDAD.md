@@ -130,6 +130,15 @@ Opcional, además del correo y la contraseña. Usa OpenID Connect (código de au
 - **Quitar el acceso:** elimina el usuario en AskYourData. Bloquearlo solo en Google o Microsoft impide entradas nuevas por esa vía, pero no cierra una sesión abierta ni anula su contraseña.
 - El motivo de un rechazo queda en el registro, sin el correo.
 
+## Recuperar la contraseña
+
+Solo si el servidor [envía correos](DESPLIEGUE.md#correo). Si no, la cambia un administrador desde Usuarios.
+
+- El enlace vence en 30 minutos y sirve una vez. Al usarlo se cierran todas las sesiones y no se abre ninguna: al entrar se piden los [dos pasos](#verificación-en-dos-pasos), si la cuenta los usa.
+- La respuesta es la misma tenga o no cuenta ese correo, y el envío ocurre después de responder.
+- Se envían como máximo tres enlaces por correo y hora. Pedirlos no bloquea la entrada.
+- El token va en el fragmento de la dirección (`/restablecer#…`): el navegador no lo envía al servidor y no queda en los registros.
+
 ## Verificación en dos pasos
 
 Opcional y por persona, en **Verificación en dos pasos**, al pie del menú. Además de la contraseña se pide un código de una app autenticadora (TOTP, RFC 6238: 6 dígitos cada 30 segundos).
