@@ -72,11 +72,7 @@ curl -s http://localhost:8080/api/v1/health
 {"status":"ok","version":"1.4.1"}
 ```
 
-Abre <http://localhost:8080> e inicia sesión con ese correo y esa clave. La primera vez, como administrador, verás **«¿Cargar datos de ejemplo?»**: elige **Ventas (demo)** (7 tablas) o **Comercio omnicanal (demo)** (18 tablas) y pulsa cargar. Tarda unos segundos, no usa internet (los datos ficticios se generan en tu servidor) y crea la fuente con su modelo semántico y sus roles. ¿Prefieres un script o un despliegue sin intervención? Usa `POST /api/v1/demos/omnicanal` o fija `ASKYOURDATA_DEMO=true|ventas|omnicanal` en `.env` (vacío = sin demo). Para responder necesita un proveedor de IA: añade uno en **Proveedores** (Claude, ChatGPT, Gemini, Ollama…) y pregunta *«¿Cuánto vendí?»*; el agente pide el período y respondes *«Este mes»*. Los SDKs no incluyen la demo: vive en la imagen del servidor. Más en la [guía de la demo](docs/DEMO.md).
-
-![AskYourData respondiendo «¿Cuánto vendí?» con la demo](docs/assets/demo.gif)
-
-*Captura real de la demo: la pregunta, la aclaración del período y la respuesta con su razonamiento y su SQL a la vista.*
+Abre <http://localhost:8080> e inicia sesión con ese correo y esa clave. La primera vez, como administrador, verás **«¿Cargar datos de ejemplo?»**: elige **Ventas (demo)** (7 tablas) o **Comercio omnicanal (demo)** (26 tablas) y pulsa cargar. Tarda unos segundos, no usa internet (los datos ficticios se generan en tu servidor) y crea la fuente con su modelo semántico y sus roles. ¿Prefieres un script o un despliegue sin intervención? Usa `POST /api/v1/demos/omnicanal` o fija `ASKYOURDATA_DEMO=true|ventas|omnicanal` en `.env` (vacío = sin demo). Para responder necesita un proveedor de IA: añade uno en **Proveedores** (Claude, ChatGPT, Gemini, Ollama…) y pregunta *«¿Cuánto vendí?»*; el agente pide el período y respondes *«Este mes»*. Los SDKs no incluyen la demo: vive en la imagen del servidor. Más en la [guía de la demo](docs/DEMO.md).
 
 ¿Sin clave de un proveedor? Ejecuta [Ollama](https://ollama.com) en tu máquina (`ollama pull qwen2.5:7b`) y añádelo con la URL `http://host.docker.internal:11434`. Compose también trae perfiles para PostgreSQL, un Ollama incluido y observabilidad; mira el encabezado de [`docker-compose.yml`](docker-compose.yml).
 
@@ -156,6 +152,10 @@ El modelo de amenazas completo, los niveles de privacidad y **lo que AskYourData
 
 ## Cómo funciona
 
+![Recorrido por AskYourData con la demo: pregunta, aclaración del período, razonamiento, respuesta, gráfico, SQL, diagrama, tablero y auditoría](docs/assets/demo.gif)
+
+*Grabado en la app con la demo omnicanal y `gemma4:31b`: de la pregunta a la respuesta, el SQL, el diagrama, un tablero y la auditoría.*
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-flow-dark.png">
   <img alt="Flujo: pregunta, razonamiento, SQL seguro, resultado, respuesta." src="docs/assets/banner-flow-light.png" width="100%">
@@ -172,11 +172,17 @@ flowchart LR
     VE --> BU["Construir el SQL<br/>desde tu catálogo, sin IA"]
     BU --> GU{"Guardián SQL<br/>sqlguardllm"}
     FR --> GU
-    GU -->|"rechazado"| RP["Reparar una vez<br/>solo SQL libre"]
+    GU -->|"rechazado"| RP["Reparar con la IA<br/>solo SQL libre, intentos limitados"]
     RP --> GU
     GU -->|"rechazo definitivo"| ER["Error con el motivo"]
-    GU --> EX[("Ejecutar en tu base<br/>usuario de solo lectura")]
+    GU -->|"SQL del catálogo"| EX[("Ejecutar en tu base<br/>usuario de solo lectura")]
+    GU -->|"SQL libre"| CH{"Comprobar la cifra<br/>período · valores · agrupación"}
+    CH -->|"no responde lo preguntado"| RP
+    CH -->|"valor que la base no tiene"| CL
+    CH --> EX
     EX --> AN["Responder<br/>contrastado con el resultado"]
+    AN --> AU["Auditoría<br/>pregunta, SQL y lo enviado a la IA"]
+    AN --> TA["Guardar la pregunta<br/>y verla en un tablero, sin IA"]
 ```
 
 <picture>
@@ -362,7 +368,7 @@ Todas corren en el [CI](https://github.com/jmmana/AskYourData/actions/workflows/
 
 Las pruebas contra PostgreSQL, MySQL y SQL Server reales se omiten en local si no hay servidores; el CI las corre siempre.
 
-**Exactitud con una IA real.** Con `gemma4:31b`, el 2026-12-23, la demo omnicanal acertó 102 y 100 de 102 preguntas en dos corridas, y «Ventas», 142 de 143 en las dos. La IA varía entre corridas. Cómo se mide: [evals/README.md](evals/README.md).
+**Exactitud con una IA real.** Con `gemma4:31b`, el 2026-12-24 y en una corrida, la demo omnicanal acertó 102 de 102 preguntas y «Ventas», 142 de 143. La IA varía entre corridas. Cómo se mide: [evals/README.md](evals/README.md).
 
 ## Documentación
 

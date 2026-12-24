@@ -4,6 +4,7 @@ import logging
 from collections.abc import Iterator
 
 from app.agent.answer import Outcome as _Outcome
+from app.agent.best_unit import by_day, single_record
 from app.agent.counts import count_distinct
 from app.agent.events import (
     Event,
@@ -47,6 +48,7 @@ _PERIOD_UNSURE = (
 _REPAIR_PROBLEM = {
     "period": "La consulta no usa el período de la pregunta: se intenta corregir",
     "value": "La consulta busca un texto en la columna equivocada: se intenta corregir",
+    "unit": "La consulta compara registros sueltos, no períodos completos: se intenta corregir",
     "guard": "La consulta no pasó la revisión de seguridad: se intenta corregir",
     "execute": "La base de datos rechazó la consulta: se intenta corregir",
 }
@@ -66,12 +68,13 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
         outcome = _Outcome()
         repaired = self.saved_plan is not None  # una pregunta guardada no se repara con IA
         # El período tiene su propio reintento: otra reparación puede haberlo cambiado.
-        period_repaired = value_repaired = repaired
+        period_repaired = value_repaired = unit_repaired = repaired
         while True:
             yield _step("guard", "running")
             dialect = SQLGLOT_DIALECT[self.dialect]
             sql = real_division(self._climb(t.question, sql), dialect)
             sql = count_distinct(sql, self.model, t.question, dialect)
+            sql = by_day(sql, self.model, t.question, dialect)
             t.last_plan["sql"] = sql  # el plan que queda es el que se ejecuta
             guarded = self._check_measures(t, sql, self._validate(t, sql))
             # El guardián ya rechaza el SQL que usa la columna o la tabla oculta; el que no la usa
@@ -102,6 +105,14 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
                     yield _step("guard", "warning", _REPAIR_PROBLEM["value"])
                     yield _step("repair", "running")
                     sql = self._repair(t, sql, misplaced)
+                    yield _step("repair", "done")
+                    continue
+                loose = None if unit_repaired else self._single_record(t, sql)
+                if loose is not None:
+                    unit_repaired = True
+                    yield _step("guard", "warning", _REPAIR_PROBLEM["unit"])
+                    yield _step("repair", "running")
+                    sql = self._repair(t, sql, loose)
                     yield _step("repair", "done")
                     continue
                 yield _step("guard", "done", _GUARD_OK)
@@ -150,6 +161,9 @@ class FreeSqlSteps(PlanChecks, AnswerSteps):
             return sql
         dialect = SQLGLOT_DIALECT[self.dialect]
         return climb(sql, self.model, question, dialect, self._search_values)
+
+    def _single_record(self, t: _Turn, sql: str) -> str | None:
+        return single_record(sql, self.model, t.question, SQLGLOT_DIALECT[self.dialect])
 
     def _level_hint(self, question: str, sql: str) -> str | None:
         """Cómo llegar al nivel de la jerarquía que pide la pregunta, contado en la base."""
