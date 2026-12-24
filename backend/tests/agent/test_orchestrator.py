@@ -1105,7 +1105,7 @@ def test_el_motivo_tecnico_del_enrutamiento_queda_en_el_log(
     conversation = _conversation(session, datasource)
     gateway = _gateway(METRIC_PLAN, "Listo.")
     orchestrator = _orchestrator(session, model, datasource, gateway, demo_url, query_executor)
-    caplog.set_level(logging.INFO, logger="app.agent.orchestrator")
+    caplog.set_level(logging.INFO, logger="app.agent")
 
     _turn(orchestrator, conversation, "¿Cuánto vendí este mes?")
 

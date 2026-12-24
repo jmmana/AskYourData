@@ -11,6 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 ### Cambiado
 
 - Dependencias al día, entre ellas FastAPI 0.168, LiteLLM 1.114, sqlglot 30.41 y cryptography 51.
+- El orquestador del turno y el diagrama de tablas están divididos por propósito, sin cambios de comportamiento. Desde ahora el CI no admite archivos de código nuevos de más de 300 líneas, y los que ya se pasaban solo pueden encoger.
 
 ### Corregido
 
